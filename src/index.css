@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  /* Override blue palette → #00b8a7 teal */
+  --color-blue-50: #f0fdfa;
+  --color-blue-100: #ccfbf1;
+  --color-blue-200: #99f6e4;
+  --color-blue-300: #5eead4;
+  --color-blue-400: #2dd4bf;
+  --color-blue-500: #00b8a7;
+  --color-blue-600: #00a899;
+  --color-blue-700: #00897b;
+  --color-blue-800: #006b62;
+  --color-blue-900: #004d47;
+}

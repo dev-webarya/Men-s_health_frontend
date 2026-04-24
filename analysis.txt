@@ -1,0 +1,34 @@
+TOTAL LINES: 512
+
+LINES 350-380:
+L350:                 {[['Live', 'Real-time responses'], ['Now / Later', 'Flexible timings'], ['₹399+', 'Starting fee']].map(([v, l]) => (
+L351:                   <div key={l} className="bg-white/15 border border-white/30 rounded-2xl px-4 py-2 backdrop-blur-sm text-center sm:text-right">
+L352:                     <p className="text-white font-semibold text-base">{v}</p>
+L353:                     <p className="text-white/70 text-base">{l}</p>
+L354:                   </div>
+L355:                 ))}
+L356:               </div>
+L357:             </div>
+L358:             
+L359:             <div className="flex items-center gap-2 flex-wrap">
+L360:               {[
+L361:                 { num: 1, label: 'Patient Info' },
+L362:                 { num: 2, label: 'Payment' },
+L363:                 { num: 3, label: 'Chat' },
+L364:               ].map((s, i) => (
+L365:                 <React.Fragment key={s.num}>
+L366:                   <button className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-base transition-all ${
+L367:                     (step === 'patientInfo' && i === 0) || (step === 'payment' && i === 1) || (step === 'chat' && i === 2)
+L368:                       ? 'bg-white text-emerald-600'
+L369:                       : 'bg-white/20 text-white hover:bg-white/30'
+L370:                   }`}>
+L371:                     <span className="w-4 h-4 rounded-full flex items-center justify-center bg-current/20 font-bold text-base">{s.num}</span>
+L372:                     {s.label}
+L373:                   </button>
+L374:                   {i < 2 && <span className="text-white/40">›</span>}
+L375:                 </React.Fragment>
+L376:               ))}
+L377:             </div>
+L378:           </div>
+L379:         </section>
+L380:       )}

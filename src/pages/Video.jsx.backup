@@ -1,0 +1,1896 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Clock, MapPin, Star, Users, CheckCircle, Mic, MicOff, Video, VideoOff, Phone, MessageSquare, ChevronRight, Shield, FileText, Calendar, CreditCard, User, Lock, Eye, EyeOff } from 'lucide-react';
+import { openRazorpay } from '../utils/razorpay';
+import { useAuth } from '../context/AuthContext';
+import BackButton from '../components/common/BackButton';
+import Footer from '../components/layout/Footer';
+
+// ============================================================================
+// MOCK DATA - Doctors
+// ============================================================================
+const DOCTORS = [
+  {
+    id: 1,
+    name: 'Dr. Arjun Sharma',
+    initials: 'AS',
+    specialty: "Men's Health & Urology",
+    experience: 14,
+    rating: 4.9,
+    reviews: 2341,
+    available: true,
+    waitTime: '< 5 min',
+    color: 'blue',
+    price: 799,
+    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80',
+    tags: ['Erectile Dysfunction', 'Sexual Health']
+  },
+  {
+    id: 2,
+    name: 'Dr. Ravi Mehta',
+    initials: 'RM',
+    specialty: 'Andrology & Sexual Medicine',
+    experience: 10,
+    rating: 4.8,
+    reviews: 1874,
+    available: true,
+    waitTime: '~10 min',
+    color: 'emerald',
+    price: 849,
+    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
+    tags: ['Premature Ejaculation', 'Male Infertility']
+  },
+  {
+    id: 3,
+    name: 'Dr. Suresh Nair',
+    initials: 'SN',
+    specialty: 'Sexual Health & Psychiatry',
+    experience: 8,
+    rating: 4.7,
+    reviews: 1102,
+    available: false,
+    waitTime: 'Today 5:00 PM',
+    color: 'purple',
+    price: 899,
+    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&q=80',
+    tags: ['Performance Anxiety', 'Stress']
+  },
+  {
+    id: 4,
+    name: 'Dr. Pradeep Gupta',
+    initials: 'PG',
+    specialty: "Urology & Men's Reconstructive Surgery",
+    experience: 18,
+    rating: 4.9,
+    reviews: 3210,
+    available: true,
+    waitTime: '< 5 min',
+    color: 'orange',
+    price: 999,
+    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&q=80',
+    tags: ['Penile Disorders', 'Prostate']
+  },
+];
+
+// ============================================================================
+// CONSULTATION LANDING PAGE
+// ============================================================================
+function ConsultationLandingPage({ onStartConsultation }) {
+  const [activeFAQ, setActiveFAQ] = useState(null);
+
+  const faqs = [
+    {
+      id: 1,
+      question: "How does the video consultation work?",
+      answer: "Our system automatically connects you with an available specialist. Once payment is confirmed, you'll be connected through secure video. No need to wait or search for doctors."
+    },
+    {
+      id: 2,
+      question: "What happens if I need a prescription?",
+      answer: "After your consultation, the specialist will provide a digital prescription that you can download, share, or use at any pharmacy. Everything is documented in your account."
+    },
+    {
+      id: 3,
+      question: "How is my privacy protected?",
+      answer: "All consultations are encrypted end-to-end. Only verified specialists can access your health records. You remain anonymous throughout the process if you choose."
+    },
+    {
+      id: 4,
+      question: "Can I get follow-up consultations?",
+      answer: "Yes! After your consultation, you can schedule follow-ups, message your specialist, and access your complete medical history from your dashboard."
+    },
+    {
+      id: 5,
+      question: "What if the specialist is not available?",
+      answer: "We maintain 24/7 availability of verified specialists. If one is unavailable, another equally qualified specialist will be assigned to you automatically."
+    },
+    {
+      id: 6,
+      question: "What payment methods are accepted?",
+      answer: "We accept all major credit/debit cards, UPI, net banking, and digital wallets. Payment is secure and encrypted."
+    }
+  ];
+
+  const testimonials = [
+    {
+      name: "Amit Kumar",
+      location: "Mumbai",
+      text: "Quick, convenient, and very professional. Got my issue resolved in one consultation. Highly recommended!",
+      rating: 5
+    },
+    {
+      name: "Rajesh Singh",
+      location: "Delhi",
+      text: "Best video consultation service I've used. The specialist was thorough and helpful. Great experience!",
+      rating: 5
+    },
+    {
+      name: "Vikram Patel",
+      location: "Bangalore",
+      text: "Saved me a lot of time and money. No waiting, direct consultation with a qualified specialist.",
+      rating: 5
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Hero Section - Compact with Background Image */}
+      <div className="relative text-white px-6 overflow-hidden" style={{ height: '280px', display: 'flex', alignItems: 'center', backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <div className="absolute inset-0 bg-linear-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
+        <div className="absolute top-4 left-6 z-20">
+          <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20" />
+        </div>
+        <div className="max-w-7xl mx-auto w-full relative z-10">
+          <div className="grid grid-cols-1 gap-4 items-center">
+            <div className="space-y-3">
+              <div className="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full border border-white/30">
+                <p className="text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
+              </div>
+              <h1 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Video Consultations </h1>
+              <p className="text-base text-teal-50 leading-relaxed max-w-2xl">Expert medical advice via video call for men's health issues - skin, hair loss, sexual health & fitness. Connect with specialists in minutes. 24/7 available.</p>
+              <button onClick={onStartConsultation} className="bg-white text-teal-600 px-8 py-2 rounded-lg font-bold text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl"> Start Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Benefits Section with Enhanced Text */}
+      <div className="py-10 px-6 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Video Consultations?</h2>
+          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Experience healthcare reimagined with our convenient, secure, and affordable video consultation platform. No waiting, no appointments, just instant access to qualified specialists.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {  title: "Instant Access", desc: "Connect within minutes, not days. Skip long waits and get expert advice when you need it most.", subdesc: "Average wait time: < 5 minutes", image: "https://plus.unsplash.com/premium_photo-1661670286182-594fc380db0e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8b25saW5lJTIwY29uc3VsdGF0aW9uJTIwd2l0aCUyMGRvY3RvciUyMEluc3RhbnQlMjBBY2Nlc3N8ZW58MHx8MHx8fDA%3D" },
+              { title: "100% Private", desc: "Your conversations are encrypted end-to-end. Your health data remains confidential and secure.", subdesc: "Military-grade encryption", image: "https://images.unsplash.com/photo-1758691463333-c79215e8bc3b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8b25saW5lJTIwY29uc3VsdGF0aW9uJTIwd2l0aCUyMGRvY3RvciUyMDEwMCUyNSUyMFByaXZhdGV8ZW58MHx8MHx8fDA%3D" },
+              { title: "Affordable", desc: "Quality healthcare at transparent pricing. No hidden charges, no surprise fees.", subdesc: "Save up to 50% vs clinic visits", image: "https://plus.unsplash.com/premium_photo-1661720744861-caa87c576e2f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTd8fG9ubGluZSUyMGNvbnN1bHRhdGlvbiUyMHdpdGglMjBkb2N0b3IlMjBBZmZvcmRhYmxlfGVufDB8fDB8fHww" }
+            ].map((item, idx) => (
+              <div key={idx} className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all border border-slate-200">
+                <img src={item.image} alt={item.title} className="w-full h-40 object-cover" />
+                <div className="p-5">
+                  <div className="text-3xl mb-2">{item.icon}</div>
+                  <h3 className="font-bold text-slate-900 mb-2 text-xl">{item.title}</h3>
+                  <p className="text-slate-700 text-base mb-2">{item.desc}</p>
+                  <p className="text-teal-600 font-semibold text-sm">{item.subdesc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Why Men Choose Our Platform */}
+      <div className="py-10 px-6 bg-gradient-to-b from-white via-teal-50 to-white">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-5xl font-bold text-slate-900 mb-4 text-center">Why Men Choose Our Platform</h2>
+          <p className="text-center text-slate-700 text-lg mb-16 max-w-3xl mx-auto font-medium">For men concerned about intimate health issues, skin problems, hair loss, or fitness - getting professional help shouldn't be embarrassing or time-consuming. Our platform makes men's healthcare easy, private, and accessible.</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                icon: "⚡",
+                title: "Lightning Fast",
+                description: "Get connected with a specialist in under 5 minutes. No long waiting times at clinics. Perfect for busy professionals."
+              },
+              {
+                icon: "🔒",
+                title: "100% Secure & Private",
+                description: "Military-grade encryption protects your personal health information. Your concerns remain between you and your doctor. No embarrassment."
+              },
+              {
+                icon: "💰",
+                title: "Affordable Pricing",
+                description: "Quality men's healthcare at transparent, competitive pricing with no hidden fees. Save 40-50% compared to clinic visits."
+              },
+              {
+                icon: "👨‍⚕️",
+                title: "Specialized Doctors",
+                description: "All doctors are verified specialists experienced in men's health issues - dermatology, andrology, sexual health, and more."
+              },
+              {
+                icon: "🌍",
+                title: "Anytime, Anywhere",
+                description: "Consult from home, office, or anywhere with internet. No need to take time off work or travel to clinics."
+              },
+              {
+                icon: "📋",
+                title: "Complete Medical Records",
+                description: "All prescriptions, consultation notes, and medical history stored securely. Track your health progress over time."
+              }
+            ].map((item, idx) => (
+              <div key={idx} className="bg-white rounded-2xl p-7 border-2 border-teal-200 hover:bg-[#00b8a7] hover:border-[#00b8a7] hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 group">
+                <h3 className="text-2xl font-bold text-slate-900 mb-3 group-hover:text-white">{item.title}</h3>
+                <p className="text-slate-700 leading-relaxed text-base group-hover:text-white">{item.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Features - With Images & Men's Health Focus */}
+      <div className="py-10 px-6 bg-slate-50">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">Our Features</h2>
+          <p className="text-center text-slate-700 text-base mb-3 max-w-3xl mx-auto font-medium">Everything you need for a seamless video consultation experience. From booking to prescription delivery, we've got you covered.</p>
+          <p className="text-center text-slate-700 text-base mb-10 max-w-3xl mx-auto">Specialized care for men's health concerns including skin conditions, hair loss, sexual health issues, fitness guidance, and more - all from the privacy of your home.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              {title: "Men's Health Specialists", desc: "Dermatologists, andrologists, and nutritionists experienced in treating men's health issues. Licensed, verified, and dedicated to men's wellness.", image: "https://media.istockphoto.com/id/1368396561/photo/doctor-with-smartphone-having-video-call-at-clinic.webp?a=1&b=1&s=612x612&w=0&k=20&c=qlmBgnGqohX7f8XyJXbH80Z5C4PkF3kwICGXgZvzYp0=" },
+              {title: "Instant Booking", desc: "Book consultations for skin issues, hair loss, sexual health, or general fitness advice in seconds. Choose your time, get immediate confirmation.", image: "https://media.istockphoto.com/id/1226795201/photo/man-booking-online-appointment-with-doctor-at-home.webp?a=1&b=1&s=612x612&w=0&k=20&c=NB1Lq9oAYUA3Qc_TZtHo8o3-newEh1g3mGRrv4TNCtg=" },
+              {title: "Prescriptions & Treatment Plans", desc: "Receive digital prescriptions, customized treatment plans, and follow-up recommendations delivered directly to your phone.", image: "https://images.unsplash.com/photo-1695462131731-a96edd225ead?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fFByZXNjcmlwdGlvbnMlMjAlMjYlMjBUcmVhdG1lbnQlMjBQbGFucyUyMHZlZGlvJTIwY29uc3VsdHxlbnwwfHwwfHx8MA%3D%3D" },
+              {title: "24/7 Round-the-Clock", desc: "Whether it's midnight or early morning, consult experienced doctors anytime. Perfect for busy professionals and shift workers.", image: "https://media.istockphoto.com/id/1705803223/photo/24-hours-a-day-for-service-3d-render.webp?a=1&b=1&s=612x612&w=0&k=20&c=7Deop9JLnO3aSjnCBppOqJvqGXed6oQlcoWhanvwpb8=" },
+              {title: "100% Confidential", desc: "Your health concerns remain completely private. Military-grade encryption ensures no one sees your consultations or medical history.", image: "https://images.unsplash.com/photo-1740818576269-2e6e20dbf7f0?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+              {title: "Medical Records & History", desc: "All prescriptions, consultation notes, and medical records stored securely. Access your complete health history anytime, anywhere.", image: "https://plus.unsplash.com/premium_photo-1723629650989-e9c3c4760b1e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8TWVkaWNhbCUyMFJlY29yZHMlMjAlMjYlMjBIaXN0b3J5JTIwdmVkaW8lMjBjb25zdWx0fGVufDB8fDB8fHww" }
+            ].map((item, idx) => (
+              <div key={idx} className="bg-white rounded-lg overflow-hidden shadow-sm border-l-4 border-teal-600 hover:shadow-lg transition-all h-full flex flex-col">
+                <img src={item.image} alt={item.title} className="w-full h-32 object-cover" />
+                <div className="p-5 flex flex-col flex-grow">
+                  <div className="text-3xl mb-3">{item.icon}</div>
+                  <h4 className="font-bold text-slate-900 text-lg mb-3">{item.title}</h4>
+                  <p className="text-slate-700 text-base leading-relaxed flex-grow">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Testimonials - Men's Health Focused */}
+      <div className="py-10 px-6 bg-teal-50">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">What Our Patients Say</h2>
+          <p className="text-center text-slate-700 text-base mb-2 max-w-3xl mx-auto font-medium">Join thousands of men who've found solutions for their health concerns with video consultations.</p>
+          <p className="text-center text-slate-700 text-base mb-10 max-w-3xl mx-auto">From dermatology to sexual health, hair loss treatments to fitness guidance - our patients have experienced life-changing results with complete privacy and convenience.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {testimonials.map((testimonial, idx) => (
+              <div key={idx} className="bg-white rounded-xl p-6 shadow-md border-l-4 border-amber-400 hover:shadow-lg transition-all">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-lg">{testimonial.name[0]}</div>
+                  <div>
+                    <p className="font-bold text-slate-900 text-base">{testimonial.name}</p>
+                    <p className="text-slate-500 text-sm">📍 {testimonial.location}</p>
+                  </div>
+                </div>
+                <div className="flex mb-3">{[...Array(testimonial.rating)].map((_, i) => (<span key={i} className="text-yellow-400 text-lg">★</span>))}</div>
+                <p className="text-slate-700 text-base italic">"{testimonial.text}"</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Section - Men's Health */}
+      <div className="py-16 px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
+        <div className="max-w-6xl mx-auto">
+          <p className="text-center text-teal-200 text-base mb-4 max-w-3xl mx-auto font-medium">Trusted by thousands of men for professional, discreet healthcare. Our men's health specialists have helped treat countless cases of skin conditions, hair loss, sexual health issues, and fitness concerns.</p>
+          <p className="text-center text-slate-300 text-base mb-10 max-w-3xl mx-auto">With zero judgment, complete confidentiality, and expert guidance - men's health has never been easier to access.</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            <div><div className="text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-base">Healthy Men</p></div>
+            <div><div className="text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-base">Men's Specialists</p></div>
+            <div><div className="text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-base">Rating</p></div>
+            <div><div className="text-4xl font-bold text-teal-400 mb-1">24/7</div><p className="text-slate-300 text-base">Available</p></div>
+          </div>
+        </div>
+      </div>
+
+      {/* Final CTA - Men's Health with White Background */}
+      <div className="py-20 px-6 bg-white border-t-4 border-teal-600">
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="text-5xl font-bold text-slate-900 mb-4">Ready to Get Professional Help?</h2>
+          <div className="h-1 w-24 bg-gradient-to-r from-teal-600 to-emerald-600 rounded-full mx-auto mb-6"></div>
+          <p className="text-xl text-slate-800 mb-4 font-semibold">Stop delaying. Get expert medical advice from specialized men's health doctors in minutes. Completely confidential.</p>
+          <p className="text-lg text-slate-700 mb-6">Treating specialized conditions including:</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8 max-w-7xl mx-auto">
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-lg px-16 py-4 border-l-4 border-teal-600">
+              <p className="text-teal-700 font-semibold text-base">🔴 Skin Issues</p>
+              <p className="text-slate-700 text-base">Acne, eczema, fungal</p>
+            </div>
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-lg p-4 border-l-4 border-teal-600">
+              <p className="text-teal-700 font-semibold text-base">💇 Hair Loss</p>
+              <p className="text-slate-700 text-base">Androgenetic alopecia</p>
+            </div>
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-lg p-4 border-l-4 border-teal-600">
+              <p className="text-teal-700 font-semibold text-base">❤️ Sexual Health</p>
+              <p className="text-slate-700 text-base">Discreet & professional</p>
+            </div>
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-lg p-4 border-l-4 border-teal-600">
+              <p className="text-teal-700 font-semibold text-base">💪 Fitness Guidance</p>
+              <p className="text-slate-700 text-base">Nutrition & wellness</p>
+            </div>
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-lg p-4 border-l-4 border-teal-600">
+              <p className="text-teal-700 font-semibold text-base">🧠 Mental Wellness</p>
+              <p className="text-slate-700 text-base">Stress & anxiety</p>
+            </div>
+            <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-lg p-4 border-l-4 border-teal-600">
+              <p className="text-teal-700 font-semibold text-base">➕ And More</p>
+              <p className="text-slate-700 text-base">Other health concerns</p>
+            </div>
+          </div>
+          <p className="text-base text-slate-700 mb-8 bg-emerald-50 p-4 rounded-lg border border-emerald-200 font-medium">Get expert medical advice for your men's health concerns in minutes. Discreet, affordable, and immediate. No judgment. Complete privacy.</p>
+          <button onClick={onStartConsultation} className="bg-linear-to-r from-teal-600 to-emerald-600 text-white px-12 py-4 rounded-xl font-bold text-lg hover:from-teal-700 hover:to-emerald-700 transition-all transform hover:scale-105 shadow-lg">🎬 Start Your Consultation Now</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// AUTO-ASSIGN DOCTOR PAGE (Finding Available Doctor)
+// ============================================================================
+function AssignDoctorPage({ onDoctorAssigned }) {
+  const [isSearching, setIsSearching] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    // Simulate finding an available doctor from backend
+    const findAvailableDoctor = setTimeout(() => {
+      const availableDoctors = DOCTORS.filter(doc => doc.available);
+      
+      if (availableDoctors.length > 0) {
+        // Auto-assign a random available doctor
+        const randomDoctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
+        // Auto-proceed without showing doctor details
+        onDoctorAssigned(randomDoctor);
+      } else {
+        setError('No doctors available right now. Please try again later.');
+        setIsSearching(false);
+      }
+    }, 2000); // Simulate 2-second backend search
+
+    return () => clearTimeout(findAvailableDoctor);
+  }, [onDoctorAssigned]);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50 flex items-center justify-center px-6 py-8">
+      <div className="max-w-md w-full">
+        {isSearching ? (
+          <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+            <div className="mb-6 flex justify-center">
+              <div className="relative w-16 h-16">
+                <div className="absolute inset-0 bg-teal-100 rounded-full animate-pulse"></div>
+                <div className="absolute inset-2 bg-teal-600 rounded-full animate-spin" style={{ animationDuration: '2s' }}></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Users className="w-8 h-8 text-white" />
+                </div>
+              </div>
+            </div>
+            
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Finding Available Doctor</h2>
+            <p className="text-slate-600 text-base mb-2">Connecting you with an online specialist...</p>
+            <p className="text-slate-400 text-sm">Please wait while we match you</p>
+
+            <div className="mt-8 space-y-3">
+              <div className="bg-teal-50 rounded-lg p-3 flex items-center gap-3">
+                <CheckCircle className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                <span className="text-sm text-teal-700">Checking available doctors</span>
+              </div>
+              <div className="bg-teal-50 rounded-lg p-3 flex items-center gap-3">
+                <Clock className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                <span className="text-sm text-teal-700">Verifying online status</span>
+              </div>
+              <div className="bg-teal-50 rounded-lg p-3 flex items-center gap-3">
+                <Users className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                <span className="text-sm text-teal-700">Automatic assignment in progress</span>
+              </div>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+            <div className="mb-6 flex justify-center">
+              <div className="bg-red-100 p-4 rounded-full">
+                <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 mb-3">No Doctors Online</h2>
+            <p className="text-slate-600 text-base mb-6">Sorry, no verified doctors are available right now. Please try again in a few moments.</p>
+            <button
+              onClick={() => window.location.href = '/'}
+              className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-colors text-base"
+            >
+              Back to Home
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// BOOKING FLOW
+// ============================================================================
+function ConsultationBookingPage({ doctor, onBack, onConfirm }) {
+  const [mode, setMode] = useState('now');
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedTime, setSelectedTime] = useState(null);
+
+  const generateTimeSlots = () => {
+    const slots = [];
+    for (let h = 9; h <= 19; h++) {
+      for (let m = 0; m < 60; m += 20) {
+        const hour12 = h > 12 ? h - 12 : h === 12 ? 12 : h;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        slots.push(`${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`);
+      }
+    }
+    return slots;
+  };
+
+  const timeSlots = generateTimeSlots();
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-6">
+      <div className="max-w-2xl mx-auto">
+        {/* Booking Options */}
+        <div className="bg-white rounded-2xl shadow-lg p-8">
+          <div className="mb-6 pb-6 border-b border-slate-200">
+            <h3 className="text-2xl font-bold text-slate-900 mb-4">Book Your Consultation</h3>
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-bold text-lg border-2 border-teal-200">
+                {doctor?.initials}
+              </div>
+              <div>
+                <p className="font-semibold text-slate-900 text-base">Dr. {doctor?.name}</p>
+                <p className="text-slate-600 text-sm">{doctor?.specialty}</p>
+              </div>
+            </div>
+          </div>
+          <p className="text-slate-600 text-base mb-6">You have been assigned to this specialist. Choose your preferred time:</p>
+
+          {/* Mode Selection */}
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            {[
+              { value: 'now', label: 'Start consultation', desc: 'Connect immediately' },
+              { value: 'schedule', label: 'Schedule', desc: 'Choose date & time' }
+            ].map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setMode(opt.value)}
+                className={`p-4 rounded-xl border-2 text-left transition-all ${
+                  mode === opt.value
+                    ? 'border-teal-600 bg-teal-50'
+                    : 'border-slate-200 bg-white hover:border-teal-300'
+                }`}
+              >
+                <p className="font-bold text-slate-900 text-base">{opt.label}</p>
+                <p className="text-slate-500 text-sm">{opt.desc}</p>
+              </button>
+            ))}
+          </div>
+
+          {/* Schedule Options */}
+          {mode === 'schedule' && (
+            <>
+              <div className="mb-6">
+                <label className="block text-base font-semibold text-slate-700 mb-3">Select Date</label>
+                <input
+                  type="date"
+                  value={selectedDate || ''}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-base"
+                />
+              </div>
+
+              {selectedDate && (
+                <div className="mb-6">
+                  <label className="block text-base font-semibold text-slate-700 mb-3">Select Time</label>
+                  <div className="grid grid-cols-4 gap-2 max-h-64 overflow-y-auto">
+                    {timeSlots.map(time => (
+                      <button
+                        key={time}
+                        onClick={() => setSelectedTime(time)}
+                        className={`px-3 py-2 rounded-lg border font-semibold text-sm transition-all ${
+                          selectedTime === time
+                            ? 'border-teal-600 bg-teal-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-teal-300'
+                        }`}
+                      >
+                        {time}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex gap-3 mt-8">
+            <button
+              onClick={onBack}
+              className="flex-1 border border-slate-200 text-slate-700 font-bold px-6 py-3 rounded-xl hover:bg-slate-50 transition-colors text-base"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => onConfirm(mode, selectedDate, selectedTime)}
+              disabled={mode === 'schedule' && (!selectedDate || !selectedTime)}
+              className="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold px-6 py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-base"
+            >
+              Continue to Payment
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// PAYMENT PAGE
+// ============================================================================
+function PaymentPage({ doctor, mode, date, time, onBack, onPaymentSuccess }) {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('free');
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  const handlePaymentNow = () => {
+    setIsProcessing(true);
+    openRazorpay({
+      amount: doctor.price,
+      doctorName: doctor.name,
+      consultType: 'Video',
+      onSuccess: (paymentId) => {
+        setIsProcessing(false);
+        onPaymentSuccess(paymentId);
+      },
+      onDismiss: () => {
+        setIsProcessing(false);
+      },
+    });
+  };
+
+  const handlePayLater = () => {
+    setShowSuccess(true);
+    setTimeout(() => {
+      onPaymentSuccess('pay-later');
+    }, 3000);
+  };
+
+  const handleFreConsultation = () => {
+    onPaymentSuccess('free-consultation');
+  };
+
+  if (showSuccess) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-teal-50 to-blue-50 flex items-center justify-center px-6">
+        <div className="text-center max-w-md">
+          <div className="mb-6 flex justify-center">
+            <div className="bg-green-100 p-6 rounded-full animate-bounce">
+              <CheckCircle className="w-16 h-16 text-green-600" />
+            </div>
+          </div>
+          <h2 className="text-3xl font-bold text-slate-900 mb-3">Appointment Confirmed! ✅</h2>
+          <p className="text-slate-600 text-lg mb-6">Your appointment has been scheduled successfully.</p>
+          <p className="text-slate-500 text-base">Connecting to specialist in a moment...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-6">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-lg p-8 mb-6">
+          <h3 className="text-2xl font-bold text-slate-900 mb-2">Choose Your Consultation Option</h3>
+          <p className="text-slate-600 text-base mb-6">Your first consultation is completely FREE!</p>
+
+          {/* Payment Options */}
+          <div className="space-y-3 mb-6">
+            
+            {/* Option 2: Pay Now */}
+            <button
+              onClick={() => setPaymentMethod('now')}
+              className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                paymentMethod === 'now'
+                  ? 'border-teal-600 bg-teal-50'
+                  : 'border-slate-200 hover:border-teal-300'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-bold text-slate-900 text-base">💳 Pay Now</p>
+                  <p className="text-slate-600 text-sm mt-1">Get priority support & follow-ups (Optional)</p>
+                </div>
+                <div className={`w-5 h-5 rounded-full border-2 ${paymentMethod === 'now' ? 'border-teal-600 bg-teal-600' : 'border-slate-300'}`}></div>
+              </div>
+            </button>
+
+            {/* Option 3: Pay Later */}
+            <button
+              onClick={() => setPaymentMethod('later')}
+              className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                paymentMethod === 'later'
+                  ? 'border-teal-600 bg-teal-50'
+                  : 'border-slate-200 hover:border-teal-300'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-bold text-slate-900 text-base">⏰ Pay Later</p>
+                  <p className="text-slate-600 text-sm mt-1">Decide after consultation</p>
+                </div>
+                <div className={`w-5 h-5 rounded-full border-2 ${paymentMethod === 'later' ? 'border-teal-600 bg-teal-600' : 'border-slate-300'}`}></div>
+              </div>
+            </button>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={onBack}
+              className="flex-1 border border-slate-200 text-slate-700 font-bold px-6 py-3 rounded-xl hover:bg-slate-50 transition-colors text-base"
+            >
+              Back
+            </button>
+            <button
+              onClick={() => {
+                if (paymentMethod === 'free') {
+                  handleFreConsultation();
+                } else if (paymentMethod === 'now') {
+                  handlePaymentNow();
+                } else {
+                  handlePayLater();
+                }
+              }}
+              disabled={isProcessing}
+              className="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold px-6 py-3 rounded-xl transition-colors disabled:opacity-70 text-base flex items-center justify-center gap-2"
+            >
+              {isProcessing ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                  Processing...
+                </>
+              ) : paymentMethod === 'free' ? (
+                '🎬 Start Free Consultation'
+              ) : paymentMethod === 'now' ? (
+                `💳 Pay ₹${doctor.price}`
+              ) : (
+                '➜ Proceed'
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// VideoCallInterface component with WebRTC - WhatsApp Style
+const VideoCallInterface = ({ onEndCall, doctor, patientInfo }) => {
+    const [isMuted, setIsMuted] = useState(false);
+    const [isVideoOn, setIsVideoOn] = useState(true);
+    const [isFlashlightOn, setIsFlashlightOn] = useState(false);
+    const [isRecording, setIsRecording] = useState(false);
+    const [isLocalVideoEnlarged, setIsLocalVideoEnlarged] = useState(false);
+    const localVideoRef = useRef(null);
+    const remoteVideoRef = useRef(null);
+    const [isCallActive, setIsCallActive] = useState(true);
+    const [callDuration, setCallDuration] = useState(0);
+    
+    // WebRTC refs
+    const peerConnectionRef = useRef(null);
+    const localStreamRef = useRef(null);
+    const remoteStreamRef = useRef(new MediaStream());
+
+    // Start call timer
+    useEffect(() => {
+      setIsCallActive(true);
+      let timer;
+      if (isCallActive) {
+        timer = setInterval(() => {
+          setCallDuration(prev => prev + 1);
+        }, 1000);
+      }
+      return () => clearInterval(timer);
+    }, [isCallActive]);
+
+    const formatDuration = (seconds) => {
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    };
+
+    // Initialize WebRTC and video stream
+    useEffect(() => {
+      const initializeWebRTC = async () => {
+        try {
+          // Get local media stream
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: true,
+          });
+          
+          localStreamRef.current = stream;
+          if (localVideoRef.current) {
+            localVideoRef.current.srcObject = stream;
+          }
+
+          // Create RTCPeerConnection
+          const peerConnection = new RTCPeerConnection({
+            iceServers: [
+              { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+            ]
+          });
+
+          peerConnectionRef.current = peerConnection;
+
+          // Add local stream tracks to peer connection
+          stream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, stream);
+          });
+
+          // Handle remote stream
+          peerConnection.ontrack = (event) => {
+            console.log('Remote track received:', event.track.kind);
+            remoteStreamRef.current.addTrack(event.track);
+            if (remoteVideoRef.current) {
+              remoteVideoRef.current.srcObject = remoteStreamRef.current;
+            }
+          };
+
+          // Handle ICE candidates
+          peerConnection.onicecandidate = (event) => {
+            if (event.candidate) {
+              console.log('ICE candidate:', event.candidate);
+            }
+          };
+
+          // Handle connection state changes
+          peerConnection.onconnectionstatechange = () => {
+            console.log('Connection state:', peerConnection.connectionState);
+          };
+
+          setIsCallActive(true);
+        } catch (err) {
+          console.error('Error initializing WebRTC:', err);
+          alert('Unable to access camera/microphone. Please check permissions.');
+        }
+      };
+
+      initializeWebRTC();
+
+      return () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getTracks().forEach(track => track.stop());
+        }
+        if (peerConnectionRef.current) {
+          peerConnectionRef.current.close();
+        }
+      };
+    }, []);
+
+    // Ensure video srcObject is maintained when switching between enlarged/normal views
+    useEffect(() => {
+      if (localVideoRef.current && localStreamRef.current) {
+        localVideoRef.current.srcObject = localStreamRef.current;
+      }
+      if (remoteVideoRef.current && remoteStreamRef.current) {
+        remoteVideoRef.current.srcObject = remoteStreamRef.current;
+      }
+    }, [isLocalVideoEnlarged]);
+
+    const handleToggleMute = () => {
+      if (localStreamRef.current) {
+        const audioTracks = localStreamRef.current.getAudioTracks();
+        audioTracks.forEach(track => {
+          track.enabled = !track.enabled;
+        });
+        setIsMuted(!isMuted);
+      }
+    };
+
+    const handleToggleVideo = () => {
+      if (localStreamRef.current) {
+        const videoTracks = localStreamRef.current.getVideoTracks();
+        videoTracks.forEach(track => {
+          track.enabled = !track.enabled;
+        });
+        setIsVideoOn(!isVideoOn);
+      }
+    };
+
+    const handleToggleFlashlight = async () => {
+      if (localStreamRef.current) {
+        const videoTracks = localStreamRef.current.getVideoTracks();
+        if (videoTracks.length > 0) {
+          try {
+            const settings = videoTracks[0].getSettings();
+            if (settings.torch !== undefined) {
+              // Apply torch constraint
+              await videoTracks[0].applyConstraints({
+                torch: !isFlashlightOn
+              });
+              setIsFlashlightOn(!isFlashlightOn);
+            } else {
+              alert('Flashlight not supported on this device');
+            }
+          } catch (err) {
+            console.error('Error toggling flashlight:', err);
+          }
+        }
+      }
+    };
+
+    const handleEndCall = async () => {
+      // Stop all tracks immediately
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach(track => {
+          track.enabled = false; // Disable track
+          track.stop(); // Stop track
+        });
+      }
+      
+      // Turn off flashlight when ending call
+      if (isFlashlightOn) {
+        try {
+          if (localStreamRef.current) {
+            const videoTracks = localStreamRef.current.getVideoTracks();
+            if (videoTracks.length > 0) {
+              await videoTracks[0].applyConstraints({ torch: false });
+            }
+          }
+        } catch (err) {
+          console.error('Error turning off flashlight:', err);
+        }
+      }
+      
+      // Clear video elements
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = null;
+      }
+      if (remoteVideoRef.current) {
+        remoteVideoRef.current.srcObject = null;
+      }
+      
+      // Close peer connection
+      if (peerConnectionRef.current) {
+        peerConnectionRef.current.close();
+      }
+      
+      // Call parent end handler
+      setTimeout(() => {
+        onEndCall();
+      }, 500);
+    };
+
+    // Cleanup on component unmount
+    useEffect(() => {
+      return () => {
+        // Final cleanup when component is unmounted
+        if (localStreamRef.current) {
+          localStreamRef.current.getTracks().forEach(track => {
+            track.enabled = false;
+            track.stop();
+          });
+        }
+        if (peerConnectionRef.current) {
+          peerConnectionRef.current.close();
+        }
+      };
+    }, []);
+
+    return (
+      <div className="fixed inset-0 bg-black flex flex-col pt-16">
+        {/* Recording Section - Below Navbar */}
+        {isRecording && (
+          <div className="bg-red-600/90 px-6 py-3 flex items-center justify-center gap-3 text-white backdrop-blur">
+            <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+            <span className="font-semibold text-base">🎥 Recording in progress • {formatDuration(callDuration)}</span>
+          </div>
+        )}
+
+        {/* Video Container */}
+        <div className="flex-1 relative bg-black">
+          {/* Always render both videos, just change z-index and size based on state */}
+          {isLocalVideoEnlarged ? (
+            <>
+              {/* Local Video - Full Screen (Enlarged) */}
+              <video
+                ref={localVideoRef}
+                key="local-video"
+                autoPlay
+                playsInline
+                muted
+                onClick={() => setIsLocalVideoEnlarged(false)}
+                className="w-full h-full object-cover cursor-pointer absolute inset-0"
+              />
+              
+              {/* Remote Video - Bottom Right Corner (Picture-in-Picture) */}
+              <video
+                ref={remoteVideoRef}
+                key="remote-video"
+                autoPlay
+                playsInline
+                onClick={() => setIsLocalVideoEnlarged(false)}
+                className="absolute bottom-24 right-4 w-32 h-40 rounded-lg object-cover cursor-pointer"
+                style={{
+                  border: '2px solid rgb(71, 85, 105)',
+                  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                }}
+              />
+              
+              {/* Doctor Label */}
+              <div className="absolute bottom-24 right-4 w-32 h-40 rounded-lg flex items-end pointer-events-none">
+                <div className="bg-slate-900/70 px-2 py-1 rounded text-white text-xs font-semibold w-full text-center">
+                  👨‍⚕️ Doctor
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Remote Video - Full Screen */}
+              <video
+                ref={remoteVideoRef}
+                key="remote-video"
+                autoPlay
+                playsInline
+                onClick={() => setIsLocalVideoEnlarged(true)}
+                className="w-full h-full object-cover cursor-pointer absolute inset-0"
+              />
+              
+              {/* Specialist Placeholder */}
+              {!remoteVideoRef.current?.srcObject && (
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
+                  <div className="text-center">
+                    <div className="w-40 h-40 rounded-full bg-teal-600/30 flex items-center justify-center border-4 border-teal-600/50 mx-auto mb-4">
+                      <Users className="w-20 h-20 text-teal-300" />
+                    </div>
+                    <p className="text-white text-lg font-semibold">Connecting...</p>
+                  </div>
+                </div>
+              )}
+              
+              {/* Local Video - Bottom Right Corner (Picture-in-Picture) */}
+              <video
+                ref={localVideoRef}
+                key="local-video"
+                autoPlay
+                playsInline
+                muted
+                onClick={() => setIsLocalVideoEnlarged(true)}
+                className="absolute bottom-24 right-4 w-32 h-40 rounded-lg object-cover cursor-pointer"
+                style={{
+                  border: '2px solid rgb(71, 85, 105)',
+                  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                  display: isVideoOn ? 'block' : 'none'
+                }}
+              />
+              
+              {/* Video Off Placeholder */}
+              {!isVideoOn && (
+                <div className="absolute bottom-24 right-4 w-32 h-40 bg-slate-700 rounded-lg flex items-center justify-center border-2 border-slate-600 shadow-lg">
+                  <VideoOff className="w-8 h-8 text-slate-400" />
+                </div>
+              )}
+              
+              {/* You Label */}
+              <div className="absolute bottom-24 right-4 w-32 h-40 rounded-lg flex items-end pointer-events-none">
+                <div className="bg-slate-900/70 px-2 py-1 rounded text-white text-xs font-semibold w-full text-center">
+                  👤 You
+                </div>
+              </div>
+            </>
+          )}
+          
+          {/* Duration Timer - Top Right */}
+          <div className="absolute top-6 right-6 bg-red-600/80 text-white px-4 py-2 rounded-full font-bold text-base flex items-center gap-2 backdrop-blur">
+            <div className="w-2 h-2 bg-red-300 rounded-full animate-pulse"></div>
+            {formatDuration(callDuration)}
+          </div>
+        </div>
+
+        {/* Controls - Bottom Center */}
+        <div className="bg-gradient-to-t from-slate-900 to-transparent p-6 flex items-center justify-center gap-8">
+          {/* Mute Button */}
+          <button
+            onClick={handleToggleMute}
+            title={isMuted ? 'Unmute' : 'Mute'}
+            className={`w-14 h-14 rounded-full flex items-center justify-center transition-all font-bold ${
+              isMuted
+                ? 'bg-red-600 text-white'
+                : 'bg-slate-700 hover:bg-slate-600 text-white'
+            }`}
+          >
+            {isMuted ? (
+              <MicOff className="w-6 h-6" />
+            ) : (
+              <Mic className="w-6 h-6" />
+            )}
+          </button>
+
+          {/* Camera Button */}
+          <button
+            onClick={handleToggleVideo}
+            title={isVideoOn ? 'Turn off camera' : 'Turn on camera'}
+            className={`w-14 h-14 rounded-full flex items-center justify-center transition-all font-bold ${
+              !isVideoOn
+                ? 'bg-red-600 text-white'
+                : 'bg-slate-700 hover:bg-slate-600 text-white'
+            }`}
+          >
+            {isVideoOn ? (
+              <Video className="w-6 h-6" />
+            ) : (
+              <VideoOff className="w-6 h-6" />
+            )}
+          </button>
+
+          {/* Recording Button */}
+          <button
+            onClick={() => setIsRecording(!isRecording)}
+            title={isRecording ? 'Stop recording' : 'Start recording'}
+            className={`w-14 h-14 rounded-full flex items-center justify-center transition-all font-bold text-lg ${
+              isRecording
+                ? 'bg-red-600 text-white animate-pulse'
+                : 'bg-slate-700 hover:bg-slate-600 text-white'
+            }`}
+          >
+            🎥
+          </button>
+
+          {/* End Call Button */}
+          <button
+            onClick={handleEndCall}
+            className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 flex items-center justify-center transition-all font-bold text-white"
+          >
+            <Phone className="w-6 h-6" />
+          </button>
+        </div>
+      </div>
+    );
+}
+// ============================================================================
+// PATIENT DETAILS PAGE
+// ============================================================================
+function PatientDetailsPage({ onContinue, onBack, initialData }) {
+  const [step, setStep] = useState('phoneVerification'); // phoneVerification or fullForm
+  const [formData, setFormData] = useState({
+    phoneNumber: initialData?.phoneNumber || '',
+    fullName: initialData?.fullName || '',
+    email: initialData?.email || '',
+    gender: initialData?.gender || '',
+    age: initialData?.age || '',
+    medicalConditions: initialData?.medicalConditions || [],
+    currentMedications: initialData?.currentMedications || '',
+    allergies: initialData?.allergies || ''
+  });
+  const [otp, setOtp] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [error, setError] = useState('');
+  const [resendTimer, setResendTimer] = useState(0);
+
+  const medicalConditionsList = [
+    'Skin Issues (Acne, Eczema, Fungus)',
+    'Hair Loss',
+    'Sexual Health Issues',
+    'Fitness & Nutrition',
+    'Mental Wellness',
+    'Diabetes Management',
+    'Blood Pressure',
+    'Others'
+  ];
+
+
+
+  // Phone verification handlers
+  const handlePhoneSubmit = () => {
+    if (!formData.phoneNumber || formData.phoneNumber.length !== 10) {
+      setError('Please enter a valid 10-digit phone number');
+      return;
+    }
+    setError('');
+    setResendTimer(30);
+  };
+
+  const handleOTPVerify = () => {
+    if (otp.length !== 6) {
+      setError('Please enter 6-digit OTP');
+      return;
+    }
+    setIsVerifying(true);
+    // Simulate OTP verification
+    setTimeout(() => {
+      setIsVerifying(false);
+      setError('');
+      setStep('fullForm');
+    }, 2000);
+  };
+
+  const handleResendOTP = () => {
+    setOtp('');
+    setError('');
+    setResendTimer(30);
+  };
+
+  useEffect(() => {
+    let timer;
+    if (resendTimer > 0) {
+      timer = setInterval(() => {
+        setResendTimer(prev => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [resendTimer]);
+
+  const handleConditionToggle = (condition) => {
+    setFormData(prev => ({
+      ...prev,
+      medicalConditions: prev.medicalConditions.includes(condition)
+        ? prev.medicalConditions.filter(c => c !== condition)
+        : [...prev.medicalConditions, condition]
+    }));
+  };
+
+  const handleFormSubmit = () => {
+    if (!formData.email || !formData.gender || !formData.age || formData.medicalConditions.length === 0) {
+      alert('Please fill all required fields');
+      return;
+    }
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      alert('Please enter a valid email address');
+      return;
+    }
+    onContinue(formData);
+  };
+
+  if (step === 'phoneVerification') {
+    return (
+      <div className="min-h-screen bg-slate-50 py-8 px-6">
+        <div className="max-w-md mx-auto">
+          <div className="bg-white rounded-2xl shadow-lg p-8">
+            {/* Back Button */}
+            <button
+              onClick={onBack}
+              className="mb-6 text-teal-600 hover:text-teal-700 font-semibold text-base flex items-center gap-2"
+            >
+              ← Back
+            </button>
+
+            {/* Phone Input */}
+            <div className="mb-6">
+              <label className="block text-base font-semibold text-slate-700 mb-3 text-left">Phone Number *</label>
+              <div className="relative">
+                <input
+                  type="tel"
+                  value={formData.phoneNumber}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                    setFormData({...formData, phoneNumber: val});
+                    setError('');
+                  }}
+                  disabled={resendTimer > 0}
+                  placeholder="Enter 10-digit mobile"
+                  maxLength="10"
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl text-center text-xl font-semibold tracking-wider focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+              {resendTimer > 0 && (
+                <div className="mt-2 flex items-center gap-2 text-green-600 font-semibold text-sm">
+                  <CheckCircle className="w-4 h-4" />
+                  <span>Mobile number verified</span>
+                </div>
+              )}
+              {error && <p className="text-red-600 text-sm mt-2 font-semibold">{error}</p>}
+            </div>
+
+            {/* Get OTP Button */}
+            {resendTimer === 0 && (
+              <button
+                onClick={handlePhoneSubmit}
+                disabled={!formData.phoneNumber || formData.phoneNumber.length !== 10}
+                className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-base"
+              >
+                Send OTP
+              </button>
+            )}
+
+            {resendTimer > 0 && (
+              <>
+                {/* OTP Input */}
+                <div className="mt-6 pt-6 border-t border-slate-200">
+                  <label className="block text-base font-semibold text-slate-700 mb-3 text-left">Enter 6-digit OTP</label>
+                  <input
+                    type="text"
+                    value={otp}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      setOtp(val);
+                      setError('');
+                    }}
+                    placeholder="000000"
+                    maxLength="6"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-xl text-center text-2xl font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500 mb-4"
+                  />
+                  {error && <p className="text-red-600 text-sm mb-4 font-semibold">{error}</p>}
+
+                  <button
+                    onClick={handleOTPVerify}
+                    disabled={isVerifying || otp.length !== 6}
+                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-base flex items-center justify-center gap-2"
+                  >
+                    {isVerifying ? (
+                      <>
+                        <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                        Verifying...
+                      </>
+                    ) : (
+                      'Verify OTP'
+                    )}
+                  </button>
+
+                  <p className="text-slate-600 text-sm mt-3">OTP expires in {resendTimer}s</p>
+                </div>
+              </>
+            )}
+
+            {resendTimer === 0 && formData.phoneNumber && (
+              <div className="mt-6 pt-6 border-t border-slate-200">
+                <button
+                  onClick={handleResendOTP}
+                  className="text-teal-600 hover:text-teal-700 font-semibold text-base"
+                >
+                  Resend OTP
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Full Form - After OTP verification
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-6 pb-20">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-lg p-8">
+          <h3 className="text-2xl font-bold text-slate-900 mb-2">Your Health Information</h3>
+          <p className="text-slate-600 text-base mb-6">Please provide your details so we can connect you with the right specialist</p>
+
+          <div className="space-y-5">
+            {/* Phone Number (Read-only after verification) */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Phone Number ✓</label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="tel"
+                  value={formData.phoneNumber}
+                  disabled
+                  className="flex-1 px-4 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-700 text-base"
+                />
+                <div className="flex items-center gap-2 text-green-600 font-semibold text-sm">
+                  <CheckCircle className="w-5 h-5" />
+                  <span>Verified</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Full Name */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Full Name (Optional)</label>
+              <input
+                type="text"
+                value={formData.fullName}
+                onChange={(e) => setFormData({...formData, fullName: e.target.value})}
+                placeholder="Enter your full name (or skip if you prefer)"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-base"
+              />
+            </div>
+
+            {/* Email */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Email *</label>
+              <input
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                placeholder="Enter your email address"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-base"
+              />
+            </div>
+
+            {/* Gender */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Gender *</label>
+              <div className="flex gap-3">
+                {['Male', 'Other'].map(g => (
+                  <button
+                    key={g}
+                    onClick={() => setFormData({...formData, gender: g})}
+                    className={`flex-1 px-4 py-2 rounded-xl border-2 font-semibold transition-all ${
+                      formData.gender === g
+                        ? 'border-teal-600 bg-teal-50 text-teal-700'
+                        : 'border-slate-200 text-slate-700 hover:border-teal-300'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Age */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Age (Years) *</label>
+              <input
+                type="number"
+                value={formData.age}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '' || parseInt(val) >= 0) {
+                    setFormData({...formData, age: val});
+                  }
+                }}
+                placeholder="Enter your age"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-base"
+              />
+            </div>
+
+            {/* Medical Conditions */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-3">Health Concerns *</label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {medicalConditionsList.map(condition => (
+                  <button
+                    key={condition}
+                    onClick={() => handleConditionToggle(condition)}
+                    className={`text-left px-4 py-2 rounded-lg border-2 font-semibold text-sm transition-all ${
+                      formData.medicalConditions.includes(condition)
+                        ? 'border-teal-600 bg-teal-50 text-teal-700'
+                        : 'border-slate-200 text-slate-700 hover:border-teal-300'
+                    }`}
+                  >
+                    {formData.medicalConditions.includes(condition) && '✓ '}{condition}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Current Medications */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Current Medications (if any)</label>
+              <textarea
+                value={formData.currentMedications}
+                onChange={(e) => setFormData({...formData, currentMedications: e.target.value})}
+                placeholder="List any medicines you're currently taking"
+                rows="3"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-base"
+              />
+            </div>
+
+            {/* Allergies */}
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Allergies (if any)</label>
+              <textarea
+                value={formData.allergies}
+                onChange={(e) => setFormData({...formData, allergies: e.target.value})}
+                placeholder="List any known allergies"
+                rows="2"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-base"
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 mt-8 pt-6 border-t border-slate-200">
+              <button
+                onClick={() => setStep('phoneVerification')}
+                className="flex-1 border border-slate-200 text-slate-700 font-bold px-6 py-3 rounded-xl hover:bg-slate-50 transition-colors text-base"
+              >
+                Change Phone
+              </button>
+              <button
+                onClick={handleFormSubmit}
+                className="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold px-6 py-3 rounded-xl transition-colors text-base"
+              >
+                Continue to Booking
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// OTP VERIFICATION PAGE
+// ============================================================================
+function OTPVerificationPage({ phoneNumber, onVerified, onBack }) {
+  const [otp, setOtp] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [error, setError] = useState('');
+  const [resendTimer, setResendTimer] = useState(0);
+
+  useEffect(() => {
+    let timer;
+    if (resendTimer > 0) {
+      timer = setInterval(() => {
+        setResendTimer(prev => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [resendTimer]);
+
+  const handleVerify = () => {
+    if (otp.length !== 6) {
+      setError('Please enter 6-digit OTP');
+      return;
+    }
+    setIsVerifying(true);
+    // Simulate OTP verification
+    setTimeout(() => {
+      setIsVerifying(false);
+      onVerified();
+    }, 2000);
+  };
+
+  const handleResend = () => {
+    setOtp('');
+    setError('');
+    setResendTimer(30);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-6">
+      <div className="max-w-md mx-auto">
+        <button
+          onClick={onBack}
+          className="mb-6 text-slate-600 hover:text-slate-900 flex items-center gap-2 font-semibold text-base"
+        >
+          ← Back
+        </button>
+
+        <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+          <div className="mb-6 flex justify-center">
+            <div className="bg-teal-100 p-4 rounded-full">
+              <CheckCircle className="w-10 h-10 text-teal-600" />
+            </div>
+          </div>
+
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Verify Your Phone</h2>
+          <p className="text-slate-600 text-base mb-6">We've sent a 6-digit OTP to</p>
+          <p className="text-slate-900 font-semibold text-base mb-6">+91 {phoneNumber}</p>
+
+          <div>
+            <label className="block text-base font-semibold text-slate-700 mb-3">Enter OTP</label>
+            <input
+              type="text"
+              value={otp}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setOtp(val);
+                setError('');
+              }}
+              placeholder="000000"
+              maxLength="6"
+              className="w-full px-4 py-3 border border-slate-200 rounded-xl text-center text-2xl font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            {error && <p className="text-red-600 text-sm mt-2 font-semibold">{error}</p>}
+          </div>
+
+          <button
+            onClick={handleVerify}
+            disabled={isVerifying || otp.length !== 6}
+            className="w-full mt-6 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-base flex items-center justify-center gap-2"
+          >
+            {isVerifying ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                Verifying...
+              </>
+            ) : (
+              'Verify OTP'
+            )}
+          </button>
+
+          <div className="mt-6 pt-6 border-t border-slate-200">
+            <p className="text-slate-600 text-base mb-3">Didn't receive OTP?</p>
+            <button
+              onClick={handleResend}
+              disabled={resendTimer > 0}
+              className="text-teal-600 hover:text-teal-700 font-semibold text-base disabled:opacity-50"
+            >
+              {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend OTP'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MAIN VIDEO PAGE
+// ============================================================================
+export default function VideoPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { setCurrentStep } = useConsultationStep();
+  
+  // Get step from URL, or restore from localStorage if URL is empty
+  const urlStep = searchParams.get('step');
+  const savedStep = localStorage.getItem('consultation_lastStep');
+  // Normalize 'hero' to 'landing' for consistency
+  const normalizedUrlStep = urlStep === 'hero' ? 'landing' : urlStep;
+  const step = normalizedUrlStep || savedStep || 'landing';
+  
+  // If URL doesn't have step but we have a saved step, navigate to restore it
+  useEffect(() => {
+    if (!urlStep && savedStep && savedStep !== 'landing') {
+      navigate(`/video?step=${savedStep}`, { replace: true });
+    }
+  }, [urlStep, savedStep, navigate]);
+  
+  // Initialize state from localStorage
+  const [selectedDoctor, setSelectedDoctor] = useState(() => {
+    try {
+      const saved = localStorage.getItem('consultation_selectedDoctor');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  
+  const [bookingDetails, setBookingDetails] = useState(() => {
+    try {
+      const saved = localStorage.getItem('consultation_bookingDetails');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  
+  const [paymentId, setPaymentId] = useState(() => {
+    try {
+      const saved = localStorage.getItem('consultation_paymentId');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  
+  const [paymentMethod, setPaymentMethod] = useState(null);
+  
+  const [patientInfo, setPatientInfo] = useState(() => {
+    try {
+      const saved = localStorage.getItem('consultation_patientInfo');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  
+  const [patientFormData, setPatientFormData] = useState(() => {
+    try {
+      const saved = localStorage.getItem('consultation_patientFormData');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  // Persist selectedDoctor to localStorage whenever it changes
+  useEffect(() => {
+    if (selectedDoctor) {
+      localStorage.setItem('consultation_selectedDoctor', JSON.stringify(selectedDoctor));
+    } else {
+      localStorage.removeItem('consultation_selectedDoctor');
+    }
+  }, [selectedDoctor]);
+
+  // Persist bookingDetails to localStorage whenever it changes
+  useEffect(() => {
+    if (bookingDetails) {
+      localStorage.setItem('consultation_bookingDetails', JSON.stringify(bookingDetails));
+    } else {
+      localStorage.removeItem('consultation_bookingDetails');
+    }
+  }, [bookingDetails]);
+
+  // Persist paymentId to localStorage whenever it changes
+  useEffect(() => {
+    if (paymentId) {
+      localStorage.setItem('consultation_paymentId', JSON.stringify(paymentId));
+    } else {
+      localStorage.removeItem('consultation_paymentId');
+    }
+  }, [paymentId]);
+
+  // Persist patientInfo to localStorage whenever it changes
+  useEffect(() => {
+    if (patientInfo) {
+      localStorage.setItem('consultation_patientInfo', JSON.stringify(patientInfo));
+    } else {
+      localStorage.removeItem('consultation_patientInfo');
+    }
+  }, [patientInfo]);
+
+  // Persist patientFormData to localStorage whenever it changes
+  useEffect(() => {
+    if (patientFormData) {
+      localStorage.setItem('consultation_patientFormData', JSON.stringify(patientFormData));
+    } else {
+      localStorage.removeItem('consultation_patientFormData');
+    }
+  }, [patientFormData]);
+
+  // Helper function to navigate to a step
+  const navigateToStep = (newStep) => {
+    // Save step to localStorage as well
+    localStorage.setItem('consultation_lastStep', newStep);
+    navigate(`/video?step=${newStep}`, { replace: true });
+  };
+
+  // Update layout step when internal step changes
+  useEffect(() => {
+    setCurrentStep(step);
+  }, [step, setCurrentStep]);
+
+  const handleStartConsultation = () => {
+    navigateToStep('patientDetails');
+  };
+
+  const handlePatientDetailsSubmit = (details) => {
+    setPatientInfo(details);
+    setPatientFormData(details); // Store for persistence
+    // Auto-assign doctor silently after OTP verification
+    const availableDoctors = DOCTORS.filter(doc => doc.available);
+    if (availableDoctors.length > 0) {
+      const randomDoctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
+      setSelectedDoctor(randomDoctor);
+      navigateToStep('booking');
+    }
+  };
+
+  const handleDoctorAssigned = (doctor) => {
+    setSelectedDoctor(doctor);
+    navigateToStep('booking');
+  };
+
+  const handleConfirmBooking = (mode, date, time) => {
+    setBookingDetails({ mode, date, time });
+    navigateToStep('payment');
+  };
+
+  const handlePaymentSuccess = (pid) => {
+    setPaymentId(pid);
+    // Check if booking was for 'now' or 'schedule'
+    if (bookingDetails && bookingDetails.mode === 'schedule') {
+      // For scheduled bookings, show confirmation instead of starting call
+      setPaymentMethod(pid === 'pay-later' ? 'pay-later' : 'instant');
+      navigateToStep('booked');
+    } else if (pid === 'pay-later') {
+      // Pay later option
+      setPaymentMethod('pay-later');
+      navigateToStep('scheduled');
+    } else {
+      // For 'now' mode, start call immediately after payment
+      setPaymentMethod('instant');
+      navigateToStep('call');
+    }
+  };
+
+  const handleEndCall = () => {
+    navigateToStep('completed');
+  };
+
+  const handleBackFromBooking = () => {
+    // Go back to patient details but keep form data
+    navigateToStep('patientDetails');
+  };
+
+  const handleBackFromPayment = () => {
+    navigateToStep('booking');
+  };
+
+  const handleBackToDoctors = () => {
+    navigateToStep('landing');
+    setSelectedDoctor(null);
+    setBookingDetails(null);
+    setPaymentId(null);
+    setPatientInfo(null);
+    setPatientFormData(null);
+    // Clear localStorage when user intentionally goes back to landing
+    localStorage.removeItem('consultation_selectedDoctor');
+    localStorage.removeItem('consultation_bookingDetails');
+    localStorage.removeItem('consultation_paymentId');
+    localStorage.removeItem('consultation_patientInfo');
+    localStorage.removeItem('consultation_patientFormData');
+    localStorage.removeItem('consultation_lastStep');
+  };
+
+  return (
+    <>
+      {step === 'landing' && (
+        <ConsultationLandingPage onStartConsultation={handleStartConsultation} />
+      )}
+
+      {step === 'patientDetails' && (
+        <PatientDetailsPage
+          initialData={patientFormData}
+          onContinue={handlePatientDetailsSubmit}
+          onBack={handleBackToDoctors}
+        />
+      )}
+      
+      {step === 'booking' && selectedDoctor && (
+        <ConsultationBookingPage
+          doctor={selectedDoctor}
+          onBack={handleBackFromBooking}
+          onConfirm={handleConfirmBooking}
+        />
+      )}
+      
+      {step === 'payment' && selectedDoctor && bookingDetails && (
+        <PaymentPage
+          doctor={selectedDoctor}
+          mode={bookingDetails.mode}
+          date={bookingDetails.date}
+          time={bookingDetails.time}
+          onBack={handleBackFromPayment}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
+      )}
+      
+      {step === 'call' && selectedDoctor && patientInfo && (
+        <VideoCallInterface
+          doctor={selectedDoctor}
+          patientInfo={patientInfo}
+          onEndCall={handleEndCall}
+        />
+      )}
+      
+      {step === 'scheduled' && selectedDoctor && (
+        <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50 flex items-center justify-center px-6 py-8">
+          <div className="max-w-md w-full text-center">
+            <div className="bg-white rounded-2xl shadow-lg p-8">
+              <div className="mb-6 flex justify-center">
+                <div className="bg-blue-100 p-4 rounded-full">
+                  <Clock className="w-12 h-12 text-blue-600" />
+                </div>
+              </div>
+              
+              <h2 className="text-2xl font-bold text-slate-900 mb-2">Consultation Scheduled ✓</h2>
+              <p className="text-slate-600 text-base mb-6">
+                Your consultation has been scheduled. The doctor will call you at the selected time.
+              </p>
+
+              <div className="bg-blue-50 rounded-xl p-4 mb-6 text-left text-base border-l-4 border-blue-600">
+                <p className="text-slate-700 mb-3 font-semibold">Consultation Details:</p>
+                <ul className="space-y-2 text-slate-600 text-sm">
+                  <li>• <strong>Doctor:</strong> {selectedDoctor?.name}</li>
+                  <li>• <strong>Specialty:</strong> {selectedDoctor?.specialty}</li>
+                  <li>• <strong>Scheduled Date:</strong> {bookingDetails?.date}</li>
+                  <li>• <strong>Time:</strong> {bookingDetails?.time}</li>
+                </ul>
+              </div>
+
+              
+
+              <button
+                onClick={handleBackToDoctors}
+                className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-colors text-base"
+              >
+                Back Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {step === 'booked' && selectedDoctor && bookingDetails && (
+        <div className="min-h-screen bg-gradient-to-br from-teal-50 to-emerald-50 flex items-center justify-center px-6 py-8">
+          <div className="max-w-md w-full">
+            <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+
+              <h2 className="text-3xl font-bold text-slate-900 mb-3">Your Appointment Booked! ✅</h2>
+              <p className="text-slate-600 text-base mb-8">Your consultation has been scheduled successfully. Doctor will call you at the scheduled time.</p>
+
+              <div className="bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl p-6 mb-6 border-2 border-teal-200 space-y-4 text-left">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-600 font-semibold">Doctor</span>
+                  <span className="text-slate-900 font-bold">Dr. {selectedDoctor.name}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-600 font-semibold">Specialty</span>
+                  <span className="text-slate-900 font-bold">{selectedDoctor.specialty}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-600 font-semibold">Scheduled Date</span>
+                  <span className="text-slate-900 font-bold">{bookingDetails.date}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-600 font-semibold">Time</span>
+                  <span className="text-slate-900 font-bold">{bookingDetails.time}</span>
+                </div>
+                <div className="border-t border-teal-200 pt-4 flex justify-between items-center">
+                  <span className="text-slate-600 font-semibold">Consultation Fee</span>
+                  <span className="text-teal-600 font-bold text-lg">₹{selectedDoctor.price}</span>
+                </div>
+              </div>
+
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleBackToDoctors}
+                  className="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold py-3 rounded-xl transition-colors text-base"
+                >
+                  Back to Home
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === 'completed' && (
+        <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50 flex items-center justify-center px-6 py-8">
+          <div className="max-w-md w-full text-center">
+            <div className="bg-white rounded-2xl shadow-lg p-8">
+              <div className="mb-6 flex justify-center">
+                <div className="bg-green-100 p-4 rounded-full">
+                  <CheckCircle className="w-12 h-12 text-green-600" />
+                </div>
+              </div>
+              
+              <h2 className="text-2xl font-bold text-slate-900 mb-2">Consultation Completed</h2>
+              <p className="text-slate-600 text-base mb-6">
+                Thank you for consulting with our specialist. Your health records and prescription have been saved.
+              </p>
+
+              <div className="bg-slate-50 rounded-xl p-4 mb-6 text-left text-base">
+                <p className="text-slate-600 mb-3"><strong>What Next?</strong></p>
+                <ul className="space-y-2 text-slate-600 text-sm">
+                  <li>✓ View your consultation notes and prescription</li>
+                  <li>✓ Download consultation report</li>
+                  <li>✓ Schedule follow-up if needed</li>
+                  <li>✓ Access chat support within 24 hours (free)</li>
+                </ul>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={handleBackToDoctors}
+                  className="flex-1 border border-slate-200 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-50 transition-colors text-base"
+                >
+                  Back Home
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {step === 'landing' && <Footer />}
+    </>
+  );
+}

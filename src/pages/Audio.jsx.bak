@@ -1,0 +1,818 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { colorMap } from '../utils/constants/mockDoctors';
+import { openRazorpay } from '../utils/razorpay';
+
+const DOCTORS = [
+  {
+    id: 1,
+    name: 'Dr. Arjun Kapoor',
+    initials: 'AK',
+    specialty: "Men's Health Specialist",
+    experience: 12,
+    rating: 4.9,
+    reviews: 3450,
+    available: true,
+    waitTime: '2-3 min',
+    color: 'blue',
+    price: 499,
+    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80',
+    tags: ['Skin', 'Hair', 'Sexual Health']
+  },
+  {
+    id: 2,
+    name: 'Dr. Rajesh Sharma',
+    initials: 'RS',
+    specialty: 'Dermatology & Men\'s Health',
+    experience: 10,
+    rating: 4.8,
+    reviews: 2890,
+    available: true,
+    waitTime: '5-7 min',
+    color: 'emerald',
+    price: 549,
+    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
+    tags: ['Skin Issues', 'General Health']
+  },
+  {
+    id: 3,
+    name: 'Dr. Vikram Patel',
+    initials: 'VP',
+    specialty: 'Sexual Health Specialist',
+    experience: 15,
+    rating: 4.9,
+    reviews: 4200,
+    available: true,
+    waitTime: '< 2 min',
+    color: 'purple',
+    price: 599,
+    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&q=80',
+    tags: ['Sexual Health', 'Fertility']
+  },
+];
+
+const DEFAULT_DOCTOR = DOCTORS[0];
+
+// Landing Page Component
+function AudioConsultationLanding({ onStartConsultation }) {
+  const [activeFAQ, setActiveFAQ] = useState(null);
+
+  const faqs = [
+    {
+      q: "How does audio consultation work?",
+      a: "After payment confirmation, our doctor calls you directly on your registered phone number. You'll have a private, encrypted conversation without needing video. Perfect for those who prefer voice-only consultations."
+    },
+    {
+      q: "Is my conversation really private?",
+      a: "Yes, all conversations are 256-bit SSL encrypted and end-to-end encrypted. We don't record anything without your consent, and only the doctor can access your health records."
+    },
+    {
+      q: "What if I miss the call?",
+      a: "You'll get an SMS with a reschedule link. You can reschedule for free within 24 hours. If rescheduled within 2 hours, you get ₹100 credit back."
+    },
+    {
+      q: "Can I get a prescription?",
+      a: "Absolutely. After consultation, the doctor will send you a digital prescription via email and SMS. You can share it at any pharmacy or use our partner pharmacies."
+    },
+    {
+      q: "What's the duration of consultation?",
+      a: "Standard audio consultations are 15-30 minutes depending on your concern. For complex cases, doctors may extend the call free of charge."
+    },
+    {
+      q: "What if I have follow-up questions?",
+      a: "You get 7 days of free chat support with the same doctor. Ask follow-up questions anytime without additional charges."
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Hero Section */}
+      <div 
+        className="relative text-white px-6 overflow-hidden" 
+        style={{
+          height: '320px',
+          display: 'flex',
+          alignItems: 'center',
+          backgroundImage: 'url(https://images.unsplash.com/photo-1576091160550-112173f7f477?q=80&w=2070&auto=format&fit=crop)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed'
+        }}
+      >
+        <div className="absolute inset-0 bg-linear-to-r from-blue-600/85 via-blue-500/80 to-cyan-600/75"></div>
+        <div className="max-w-7xl mx-auto w-full relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div className="space-y-4">
+              <div className="inline-block bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full border border-white/30">
+                <p className="text-sm font-semibold text-white">🎙️ Private Audio Consultation</p>
+              </div>
+              <h1 className="text-5xl md:text-6xl font-extrabold leading-tight tracking-tight">Expert Medical Advice by Phone</h1>
+              <p className="text-lg text-blue-50 leading-relaxed max-w-2xl">Talk to certified men's health specialists without video. Completely private, encrypted, and convenient. Get expert advice for skin, hair, sexual health & more.</p>
+              <div className="flex gap-3 pt-2">
+                <button 
+                  onClick={onStartConsultation} 
+                  className="bg-white text-blue-600 px-8 py-3 rounded-xl font-extrabold text-base hover:bg-blue-50 transition-all transform hover:scale-105 shadow-2xl"
+                >
+                  🎙️ Start Consultation
+                </button>
+                <button className="border-2 border-white text-white px-8 py-3 rounded-xl font-extrabold text-base hover:bg-white/10 transition-all">
+                  View Plans
+                </button>
+              </div>
+            </div>
+            <div className="hidden md:block">
+              <img 
+                src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&q=80" 
+                alt="Audio consultation" 
+                className="rounded-2xl shadow-2xl"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Why Audio Consultation Section */}
+      <div className="py-16 px-6 bg-slate-50">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-extrabold text-slate-900 mb-4 text-center">Why Choose Audio Consultation?</h2>
+          <p className="text-center text-slate-600 text-lg mb-12 max-w-3xl mx-auto">Perfect for those who value privacy, convenience, and straightforward medical advice without unnecessary video hassles.</p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                icon: '🔒',
+                title: 'Maximum Privacy',
+                desc: 'No video required. Voice-only consultation means no visual screening anxiety. Perfect for sensitive health concerns.',
+                color: 'from-blue-50 to-blue-100'
+              },
+              {
+                icon: '⚡',
+                title: 'Instant Connection',
+                desc: 'Get connected within 2-3 minutes. No waiting rooms, no appointments. Direct call from the doctor to your phone.',
+                color: 'from-cyan-50 to-cyan-100'
+              },
+              {
+                icon: '💰',
+                title: 'Most Affordable',
+                desc: 'Audio consultations from ₹499. Saves time and money compared to clinic visits and other formats.',
+                color: 'from-emerald-50 to-emerald-100'
+              },
+              {
+                icon: '🤐',
+                title: 'Completely Anonymous',
+                desc: 'Option to consult anonymously. Doctors only know what you share. Your identity remains private.',
+                color: 'from-purple-50 to-purple-100'
+              },
+              {
+                icon: '📱',
+                title: 'Mobile-First',
+                desc: 'Works on any phone. No app installation needed. Take consultation anywhere, anytime.',
+                color: 'from-orange-50 to-orange-100'
+              },
+              {
+                icon: '✓',
+                title: 'Prescription Included',
+                desc: 'Get digital prescriptions, medical records, and 7 days of free follow-up chat support.',
+                color: 'from-pink-50 to-pink-100'
+              }
+            ].map((item, idx) => (
+              <div 
+                key={idx} 
+                className={`bg-gradient-to-br ${item.color} rounded-2xl p-6 border-l-4 border-blue-500 hover:shadow-lg transition-all duration-300`}
+              >
+                <div className="text-4xl mb-3">{item.icon}</div>
+                <h3 className="font-bold text-slate-900 mb-2 text-lg">{item.title}</h3>
+                <p className="text-slate-700 text-base leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Audio Consultation Features */}
+      <div className="py-16 px-6 bg-white">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-extrabold text-slate-900 mb-4 text-center">What You Get</h2>
+          <p className="text-center text-slate-600 text-lg mb-12 max-w-3xl mx-auto">Complete consultation experience with everything included in one package.</p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { icon: '🎙️', title: 'Direct Phone Call', desc: 'Doctor calls you on your registered number. Private & secure conversation.' },
+              { icon: '📝', title: 'Digital Prescription', desc: 'Instant prescription sent via email. Share with any pharmacy.' },
+              { icon: '📋', title: 'Medical Records', desc: 'Complete consultation notes stored securely. Access anytime.' },
+              { icon: '💬', title: '7-Day Chat Support', desc: 'Ask follow-up questions via chat for 7 days. No extra charges.' },
+              { icon: '🔄', title: 'Free Reschedule', desc: 'Miss the call? Reschedule free within 24 hours.' },
+              { icon: '✅', title: 'Verified Doctors', desc: 'Licensed specialists with 10+ years experience verified by us.' }
+            ].map((feature, idx) => (
+              <div key={idx} className="bg-slate-50 rounded-xl p-5 border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 transition-all">
+                <div className="text-3xl mb-2">{feature.icon}</div>
+                <h4 className="font-bold text-slate-900 text-base mb-2">{feature.title}</h4>
+                <p className="text-slate-600 text-sm leading-relaxed">{feature.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Health Concerns We Treat */}
+      <div className="py-16 px-6 bg-gradient-to-b from-blue-50 to-white">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-extrabold text-slate-900 mb-4 text-center">We Help With</h2>
+          <p className="text-center text-slate-600 text-lg mb-12 max-w-3xl mx-auto">Consult specialists for any men's health concern. Complete confidentiality guaranteed.</p>
+          
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { emoji: '🔴', name: 'Skin Issues', color: 'from-red-100 to-red-50' },
+              { emoji: '💇', name: 'Hair Loss', color: 'from-orange-100 to-orange-50' },
+              { emoji: '❤️', name: 'Sexual Health', color: 'from-pink-100 to-pink-50' },
+              { emoji: '💪', name: 'Fitness', color: 'from-green-100 to-green-50' },
+              { emoji: '🧠', name: 'Mental Wellness', color: 'from-purple-100 to-purple-50' },
+              { emoji: '⚕️', name: 'General Health', color: 'from-blue-100 to-blue-50' }
+            ].map((concern, idx) => (
+              <button 
+                key={idx}
+                className={`bg-gradient-to-br ${concern.color} rounded-xl p-4 text-center border border-transparent hover:border-blue-300 transition-all hover:shadow-md`}
+              >
+                <div className="text-3xl mb-2">{concern.emoji}</div>
+                <p className="font-semibold text-slate-700 text-sm">{concern.name}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Testimonials Section */}
+      <div className="py-16 px-6 bg-slate-50">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-extrabold text-slate-900 mb-4 text-center">What Patients Say</h2>
+          <p className="text-center text-slate-600 text-lg mb-12 max-w-3xl mx-auto">Real experiences from men who trusted us with their health concerns.</p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                name: 'Amit Kumar',
+                location: 'Mumbai',
+                concern: 'Skin Issues',
+                text: 'Exactly what I needed. No awkward video call, just a professional doctor on phone. Got prescribed treatment within 15 minutes. Highly satisfied!',
+                rating: 5,
+                image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80'
+              },
+              {
+                name: 'Rajesh Singh',
+                location: 'Delhi',
+                concern: 'Hair Loss',
+                text: 'Best decision for consultation. Audio format was so convenient. Doctor was very knowledgeable and prescribed a proper treatment plan. Will recommend!',
+                rating: 5,
+                image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80'
+              },
+              {
+                name: 'Vikram Patel',
+                location: 'Bangalore',
+                concern: 'Sexual Health',
+                text: 'Finally got honest, non-judgmental advice. Audio consultation helped me feel comfortable discussing sensitive health issues. Very grateful!',
+                rating: 5,
+                image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&q=80'
+              }
+            ].map((testimonial, idx) => (
+              <div key={idx} className="bg-white rounded-2xl p-6 border border-slate-200 hover:shadow-lg transition-all">
+                <div className="flex items-center gap-3 mb-4">
+                  <img src={testimonial.image} alt={testimonial.name} className="w-12 h-12 rounded-full object-cover" />
+                  <div>
+                    <p className="font-bold text-slate-900 text-base">{testimonial.name}</p>
+                    <p className="text-slate-500 text-sm">{testimonial.concern} • {testimonial.location}</p>
+                  </div>
+                </div>
+                <div className="flex mb-3 gap-0.5">
+                  {[...Array(testimonial.rating)].map((_, i) => (
+                    <span key={i} className="text-yellow-400 text-lg">★</span>
+                  ))}
+                </div>
+                <p className="text-slate-700 text-base italic">"{testimonial.text}"</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Section */}
+      <div className="py-16 px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            <div>
+              <div className="text-4xl md:text-5xl font-extrabold text-blue-400 mb-2">75K+</div>
+              <p className="text-slate-300 text-base">Audio Consultations</p>
+            </div>
+            <div>
+              <div className="text-4xl md:text-5xl font-extrabold text-cyan-400 mb-2">150+</div>
+              <p className="text-slate-300 text-base">Verified Doctors</p>
+            </div>
+            <div>
+              <div className="text-4xl md:text-5xl font-extrabold text-emerald-400 mb-2">4.9★</div>
+              <p className="text-slate-300 text-base">Rating</p>
+            </div>
+            <div>
+              <div className="text-4xl md:text-5xl font-extrabold text-purple-400 mb-2">24/7</div>
+              <p className="text-slate-300 text-base">Available</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* FAQ Section */}
+      <div className="py-16 px-6 bg-white">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="text-4xl font-extrabold text-slate-900 mb-4 text-center">Frequently Asked Questions</h2>
+          <p className="text-center text-slate-600 text-lg mb-12">Everything you need to know about audio consultations.</p>
+          
+          <div className="space-y-3">
+            {faqs.map((faq, idx) => (
+              <button
+                key={idx}
+                onClick={() => setActiveFAQ(activeFAQ === idx ? null : idx)}
+                className="w-full text-left bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl p-5 transition-all"
+              >
+                <div className="flex items-start justify-between">
+                  <h3 className="font-bold text-slate-900 text-base flex-1">{faq.q}</h3>
+                  <span className={`text-blue-600 text-xl font-bold flex-shrink-0 ml-3 transition-transform ${activeFAQ === idx ? 'rotate-180' : ''}`}>›</span>
+                </div>
+                {activeFAQ === idx && (
+                  <p className="text-slate-600 text-base mt-3 leading-relaxed">{faq.a}</p>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Final CTA Section */}
+      <div className="py-20 px-6 bg-gradient-to-r from-blue-600 to-cyan-600 text-white">
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="text-5xl font-extrabold mb-4">Ready for Expert Medical Advice?</h2>
+          <div className="h-1 w-24 bg-white rounded-full mx-auto mb-6"></div>
+          <p className="text-xl text-blue-50 mb-8 leading-relaxed">Get professional consultation from verified doctors. Audio format ensures complete privacy. No embarrassment, just honest medical advice.</p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 border border-white/30">
+              <p className="text-white/90 text-sm">✓ 2-3 min average wait time</p>
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 border border-white/30">
+              <p className="text-white/90 text-sm">✓ 256-bit encrypted & private</p>
+            </div>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 border border-white/30">
+              <p className="text-white/90 text-sm">✓ ₹499+ with 7-day support</p>
+            </div>
+          </div>
+
+          <button 
+            onClick={onStartConsultation}
+            className="bg-white text-blue-600 px-12 py-4 rounded-xl font-extrabold text-lg hover:bg-blue-50 transition-all transform hover:scale-105 shadow-2xl inline-block"
+          >
+            🎙️ Start Audio Consultation Now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Revised PatientInfoForm
+function PatientInfoForm({ onSubmit, onBack }) {
+  const [fullName, setFullName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [age, setAge] = useState('');
+  const [email, setEmail] = useState('');
+  const [problem, setProblem] = useState('');
+  const [errors, setErrors] = useState({});
+
+  const validateForm = () => {
+    const newErrors = {};
+    if (!fullName.trim()) newErrors.fullName = 'Please enter your full name';
+    if (!mobile.trim()) newErrors.mobile = 'Please enter your mobile number';
+    if (!/^[6-9]\d{9}$/.test(mobile)) newErrors.mobile = 'Please enter a valid 10-digit mobile number';
+    if (!age || age < 18 || age > 100) newErrors.age = 'Please enter a valid age (18-100)';
+    if (!email.trim()) newErrors.email = 'Please enter your email';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = 'Please enter a valid email';
+    if (!problem.trim()) newErrors.problem = 'Please describe your problem or concern';
+    return newErrors;
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const newErrors = validateForm();
+    if (Object.keys(newErrors).length === 0) {
+      onSubmit({ fullName, mobile, age, email, problem });
+    } else {
+      setErrors(newErrors);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h2 className="font-extrabold text-slate-800 text-lg mb-1">Your Details</h2>
+        <p className="text-slate-500 text-base mb-6">Share your information and describe your concern</p>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-base font-semibold text-slate-700 mb-2">Full Name *</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Enter your full name"
+              className={`w-full px-4 py-3 border rounded-xl text-base outline-none transition-colors ${
+                errors.fullName ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:bg-blue-50'
+              }`}
+            />
+            {errors.fullName && <p className="text-red-500 text-sm mt-1 font-semibold">{errors.fullName}</p>}
+          </div>
+
+          <div>
+            <label className="block text-base font-semibold text-slate-700 mb-2">Mobile Number *</label>
+            <input
+              type="tel"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              placeholder="10-digit mobile number"
+              maxLength="10"
+              className={`w-full px-4 py-3 border rounded-xl text-base outline-none transition-colors ${
+                errors.mobile ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:bg-blue-50'
+              }`}
+            />
+            {errors.mobile && <p className="text-red-500 text-sm mt-1 font-semibold">{errors.mobile}</p>}
+          </div>
+
+          <div>
+            <label className="block text-base font-semibold text-slate-700 mb-2">Age *</label>
+            <input
+              type="number"
+              value={age}
+              onChange={(e) => setAge(e.target.value)}
+              placeholder="Your age"
+              min="18"
+              max="100"
+              className={`w-full px-4 py-3 border rounded-xl text-base outline-none transition-colors ${
+                errors.age ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:bg-blue-50'
+              }`}
+            />
+            {errors.age && <p className="text-red-500 text-sm mt-1 font-semibold">{errors.age}</p>}
+          </div>
+
+          <div>
+            <label className="block text-base font-semibold text-slate-700 mb-2">Email Address *</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="your.email@example.com"
+              className={`w-full px-4 py-3 border rounded-xl text-base outline-none transition-colors ${
+                errors.email ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:bg-blue-50'
+              }`}
+            />
+            {errors.email && <p className="text-red-500 text-sm mt-1 font-semibold">{errors.email}</p>}
+          </div>
+
+          <div>
+            <label className="block text-base font-semibold text-slate-700 mb-2">What's your concern? *</label>
+            <textarea
+              value={problem}
+              onChange={(e) => setProblem(e.target.value)}
+              placeholder="Describe your problem, symptoms, or health concern..."
+              rows="4"
+              className={`w-full px-4 py-3 border rounded-xl text-base outline-none transition-colors resize-none ${
+                errors.problem ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:bg-blue-50'
+              }`}
+            />
+            {errors.problem && <p className="text-red-500 text-sm mt-1 font-semibold">{errors.problem}</p>}
+          </div>
+
+          <div className="flex gap-3 mt-6 pt-3 border-t border-slate-100">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex-1 border border-slate-200 text-slate-600 font-semibold px-4 py-3 rounded-xl hover:bg-slate-50 text-base transition-colors"
+              >
+                Back
+              </button>
+            )}
+            <button
+              type="submit"
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-base transition-colors shadow-md"
+            >
+              Proceed
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function SchedulePicker({ doctor, onBack, onConfirm }) {
+  const [mode, setMode] = useState('now');
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [time, setTime] = useState(null);
+
+  const generateSlots = () => {
+    const slots = [];
+    const startHour = 9;
+    const endHour = 19;
+    for (let h = startHour; h <= endHour; h++) {
+      for (let m = 0; m < 60; m += 20) {
+        const hour12 = h > 12 ? h - 12 : h;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const timeStr = `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+        slots.push(timeStr);
+      }
+    }
+    return slots;
+  };
+  const SLOTS = generateSlots();
+  const UNAVAIL = new Set([2, 7, 12]);
+
+  return (
+    <div className="max-w-xl mx-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base bg-slate-100 text-slate-700">{doctor.initials}</div>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-slate-800 text-base truncate">{doctor.name}</p>
+            <p className="text-slate-400 text-base">{doctor.specialty} · {doctor.experience} yrs exp</p>
+          </div>
+          <span className="text-base font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+            Online Now
+          </span>
+        </div>
+
+        <div>
+          <p className="text-base font-semibold text-slate-400 uppercase tracking-wider mb-3">Consultation Time</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { v:'now', label:'Call Now', sub: `Approx. wait: ${doctor.waitTime}`, disabled: false },
+              { v:'later', label:'Schedule Call', sub:'Pick your preferred date & slot', disabled: false },
+            ].map(({ v, label, sub, disabled }) => (
+              <button key={v} onClick={() => !disabled && setMode(v)} disabled={disabled}
+                className={`relative p-4 rounded-xl border-2 text-left transition-all ${mode===v?'border-blue-600 bg-blue-50':'border-slate-200 hover:border-slate-300 bg-white'} ${disabled?'opacity-40 cursor-not-allowed':''}`}>
+                {mode===v && (
+                  <span className="absolute top-2.5 right-2.5 w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
+                    <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/></svg>
+                  </span>
+                )}
+                <p className={`text-base font-bold mb-0.5 ${mode===v?'text-blue-700':'text-slate-700'}`}>{label}</p>
+                <p className="text-base text-slate-400">{sub}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {mode==='later' && (
+          <div className="space-y-4">
+            <div>
+              <p className="text-base font-semibold text-slate-400 uppercase tracking-wider mb-2">Select Date</p>
+              <input
+                type="date"
+                value={selectedDate ? selectedDate.toISOString().split('T')[0] : ''}
+                onChange={(e) => { setSelectedDate(new Date(e.target.value)); setTime(null); }}
+                min={new Date().toISOString().split('T')[0]}
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-base outline-none focus:border-blue-500 focus:bg-blue-50 transition-colors"
+              />
+            </div>
+            {selectedDate && (
+              <div>
+                <p className="text-base font-semibold text-slate-400 uppercase tracking-wider mb-2">Available Slots</p>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {SLOTS.map((s, i) => (
+                    <button key={s} onClick={() => !UNAVAIL.has(i) && setTime(s)} disabled={UNAVAIL.has(i)}
+                      className={`py-2 rounded-xl border text-base font-medium transition-all ${UNAVAIL.has(i)?'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed':time===s?'bg-blue-600 border-blue-600 text-white':'border-slate-200 text-slate-600 hover:border-blue-300'}`}>{s}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex gap-3 pt-1">
+          <button onClick={onBack} className="border border-slate-200 text-slate-600 font-semibold px-5 py-2.5 rounded-xl hover:bg-slate-50 text-base">Back</button>
+          <button onClick={() => onConfirm(mode, selectedDate?.toLocaleDateString('en-IN'), time)} disabled={mode==='later'&&(!selectedDate||!time)}
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-base transition-colors disabled:opacity-40 shadow-md">
+            Proceed
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PaymentStep({ doctor, mode, day, time, onBack, onPaid }) {
+  const [loading, setLoading] = useState(false);
+  const amount = 499;
+
+  const handlePay = () => {
+    setLoading(true);
+    openRazorpay({
+      amount,
+      doctorName: doctor.name,
+      consultType: 'Audio',
+      onSuccess: (pid) => { 
+        setLoading(false); 
+        onPaid(pid); 
+      },
+      onDismiss: () => {
+        setLoading(false);
+      },
+    });
+  };
+
+  return (
+    <div className="max-w-md mx-auto space-y-4">
+      <h2 className="font-extrabold text-slate-800 text-base">Review & Pay</h2>
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div className="flex items-center gap-3 pb-4 border-b border-slate-100 mb-4">
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base bg-slate-100 text-slate-700">{doctor.initials}</div>
+          <div>
+            <p className="font-bold text-slate-800 text-base">{doctor.name}</p>
+            <p className="text-slate-400 text-base">{doctor.specialty}</p>
+          </div>
+        </div>
+        <div className="space-y-2.5 mb-4">
+          <div className="flex justify-between"><span className="text-slate-500 text-base">Consultation type</span><span className="font-semibold text-slate-700 text-base">Audio Call</span></div>
+          <div className="flex justify-between"><span className="text-slate-500 text-base">Timing</span><span className="font-semibold text-slate-700 text-base">{mode==='now' ? 'Immediately after payment' : `${day}, ${time}`}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500 text-base">Duration</span><span className="font-semibold text-slate-700 text-base">Up to 30 minutes</span></div>
+          <div className="flex justify-between"><span className="text-slate-500 text-base">Privacy</span><span className="font-semibold text-slate-700 text-base">Fully encrypted</span></div>
+          <div className="flex justify-between"><span className="text-slate-500 text-base">Platform fee</span><span className="font-semibold text-emerald-600 text-base">Free</span></div>
+        </div>
+        <div className="border-t border-slate-100 pt-3 flex justify-between items-center">
+          <span className="font-extrabold text-slate-800 text-base">Total Payable</span>
+          <span className="font-extrabold text-blue-600 text-base">₹{amount}</span>
+        </div>
+      </div>
+
+      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-start gap-2 text-base text-slate-500">
+        <svg className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        Secure payment via Razorpay – 256-bit SSL encrypted – UPI, Cards, Net Banking & Wallets accepted.
+      </div>
+
+      <div className="flex gap-3">
+        <button onClick={onBack} className="border border-slate-200 text-slate-600 font-semibold px-5 py-3 rounded-xl hover:bg-slate-50 text-base">Back</button>
+        <button onClick={handlePay} disabled={loading}
+          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-base disabled:opacity-70 shadow-md flex items-center justify-center gap-2 transition-colors">
+          {loading
+            ? <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>Opening Payment...</>
+            : <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>Pay ₹{amount}</>
+          }
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function AudioPage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlStep = searchParams.get('step') || 'schedule';
+  
+  const [step, setStepState] = useState(urlStep);
+  const [doctor] = useState(DEFAULT_DOCTOR);
+  const [schedMode, setSchedMode] = useState('now');
+  const [schedDay, setSchedDay] = useState(null);
+  const [schedTime, setSchedTime] = useState(null);
+  const [callEnded, setCallEnded] = useState(false);
+  
+  const setStep = (newStep) => {
+    setStepState(newStep);
+    setSearchParams({ step: newStep }, { replace: false });
+  };
+
+  useEffect(() => {
+    if (urlStep && urlStep !== step) {
+      setStepState(urlStep);
+    }
+  }, [urlStep]);
+
+  // Call Ended
+  if (callEnded) return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 max-w-md w-full text-center">
+        <div className="w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg className="w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+        </div>
+        <h2 className="text-base font-extrabold text-slate-800 mb-1">Call Ended</h2>
+        <p className="text-slate-400 text-base mb-6">Audio consultation completed • Prescription saved</p>
+        <button onClick={() => navigate('/')} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-colors text-base mb-2">Back to Home</button>
+        <button onClick={() => { setCallEnded(false); setStep('schedule'); }} className="w-full border border-slate-200 text-slate-600 font-semibold py-3 rounded-xl hover:bg-slate-50 text-base">New Consultation</button>
+      </div>
+    </div>
+  );
+
+  // Appointment Booked
+  if (step === 'booked') return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 max-w-md w-full text-center">
+        <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg className="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h2 className="text-base font-extrabold text-slate-800 mb-1">Appointment Confirmed!</h2>
+        <p className="text-slate-500 text-base mb-5">Confirmation sent to your registered mobile number</p>
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left space-y-2.5 mb-5">
+          <div className="flex justify-between text-base"><span className="text-slate-400">Type</span><span className="font-semibold text-slate-700">Audio Consultation</span></div>
+          <div className="flex justify-between text-base"><span className="text-slate-400">Scheduled</span><span className="font-semibold text-slate-700">{schedDay}, {schedTime}</span></div>
+          <div className="flex justify-between text-base"><span className="text-slate-400">Payment</span><span className="font-semibold text-emerald-600">Paid • ₹{doctor.price.audio}</span></div>
+        </div>
+        <div className="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl p-3 mb-5 text-base text-blue-700">
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          You will receive a call join link via SMS 5 minutes before your appointment.
+        </div>
+        <button onClick={() => navigate('/')} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-colors text-base">Back to Home</button>
+      </div>
+    </div>
+  );
+
+  // Main Flow
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Hero Section */}
+      {step === 'schedule' && (
+        <section className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-8 px-4">
+          <div className="max-w-7xl mx-auto">
+            {/* Top row: Title + Badges */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+              <div className="flex-1">
+                <div className="flex items-center gap-4 mb-3">
+                  <div className="w-16 h-16 rounded-full bg-white/20 border-2 border-white flex items-center justify-center">
+                    <span className="text-2xl font-extrabold text-white">{doctor.initials}</span>
+                  </div>
+                </div>
+                <p className="text-blue-100 text-base">Private, encrypted audio call. No video required.</p>
+              </div>
+              
+              {/* Right Side - Info Badges */}
+              <div className="flex flex-row gap-2 sm:gap-3">
+                {[['Private','No recording'],['Now / Later','Flexible timings'],['₹499+','Starting fee']].map(([v,l]) => (
+                  <div key={l} className="bg-white/15 border border-white/30 rounded-2xl px-4 py-2 backdrop-blur-sm text-center sm:text-right">
+                    <p className="text-white font-semibold text-base">{v}</p>
+                    <p className="text-white/70 text-base">{l}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            {/* Bottom row: Step Indicators */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {[
+                { num: 1, label: 'Schedule' },
+                { num: 2, label: 'Patient Info' },
+                { num: 3, label: 'Payment' },
+              ].map((s, i) => (
+                <React.Fragment key={s.num}>
+                  <button className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-base transition-all ${
+                    (step === 'schedule' && i === 0) || (step === 'info' && i === 1) || (step === 'payment' && i === 2)
+                      ? 'bg-white text-blue-600' 
+                      : 'bg-white/20 text-white hover:bg-white/30'
+                  }`}>
+                    <span className="w-4 h-4 rounded-full flex items-center justify-center bg-current/20 font-bold text-base">{s.num}</span>
+                    {s.label}
+                  </button>
+                  {i < 2 && <span className="text-white/40">›</span>}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        {step === 'schedule' && (
+          <SchedulePicker 
+            doctor={doctor}
+            onBack={() => navigate('/')}
+            onConfirm={(mode, day, time) => {
+              setSchedMode(mode);
+              setSchedDay(day);
+              setSchedTime(time);
+              setStep('info');
+            }}
+          />
+        )}
+
+        {step === 'info' && (
+          <PatientInfoForm
+            onBack={() => setStep('schedule')}
+            onSubmit={() => setStep('payment')}
+          />
+        )}
+
+        {step === 'payment' && (
+          <PaymentStep
+            doctor={doctor}
+            mode={schedMode}
+            day={schedDay}
+            time={schedTime}
+            onBack={() => setStep('info')}
+            onPaid={() => setStep('booked')}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

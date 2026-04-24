@@ -1,0 +1,10 @@
+Found pattern at line: 73
+
+Line 73 and next 5 lines:
+
+73 : export default function AudioPage() {
+74 :   const navigate = useNavigate();
+75 :   const [params, setParams] = useSearchParams();
+76 :   const [doctor, setDoctor] = useState(() => {
+77 :     const saved = localStorage.getItem('consultation_audio_doctor');
+78 :     return saved ? JSON.parse(saved) : null;

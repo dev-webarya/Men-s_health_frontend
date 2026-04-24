@@ -1,0 +1,31 @@
+                {[['Live', 'Real-time responses'], ['Now / Later', 'Flexible timings'], ['?399+', 'Starting fee']].map(([v, l]) => (
+                  <div key={l} className="bg-white/15 border border-white/30 rounded-2xl px-4 py-2 backdrop-blur-sm text-center sm:text-right">
+                    <p className="text-white font-semibold text-base">{v}</p>
+                    <p className="text-white/70 text-base">{l}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2 flex-wrap">
+              {[
+                { num: 1, label: 'Patient Info' },
+                { num: 2, label: 'Payment' },
+                { num: 3, label: 'Chat' },
+              ].map((s, i) => (
+                <React.Fragment key={s.num}>
+                  <button className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-base transition-all ${
+                    (step === 'patientInfo' && i === 0) || (step === 'payment' && i === 1) || (step === 'chat' && i === 2)
+                      ? 'bg-white text-emerald-600'
+                      : 'bg-white/20 text-white hover:bg-white/30'
+                  }`}>
+                    <span className="w-4 h-4 rounded-full flex items-center justify-center bg-current/20 font-bold text-base">{s.num}</span>
+                    {s.label}
+                  </button>
+                  {i < 2 && <span className="text-white/40">›</span>}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}

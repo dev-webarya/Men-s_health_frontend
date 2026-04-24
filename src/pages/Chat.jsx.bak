@@ -1,0 +1,565 @@
+﻿import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { colorMap } from '../utils/constants/mockDoctors';
+import { openRazorpay } from '../utils/razorpay';
+
+// Default doctor
+const DEFAULT_DOCTOR = {
+  id: 1,
+  name: 'Dr. Arjun Kapoor',
+  initials: 'AK',
+  specialty: 'Mens Health Specialist',
+  experience: 8,
+  available: true,
+  waitTime: '2-3 mins',
+  nextSlot: 'Now',
+  color: 'emerald',
+  price: { audio: 499, video: 799, chat: 399, message: 199 }
+};
+
+const AUTO_REPLIES = [
+  'Hello! Thank you for connecting. I have read your concern. Could you tell me how long you have been experiencing this?',
+  'I understand. This is more common than most men think. Approximately what is your age?',
+  'Thank you for sharing that. Are you currently taking any medications, supplements, or have any existing health conditions?',
+  'Got it. Based on what you have shared so far, this could be related to a few different factors. Let me ask one more thing — have you noticed any other associated symptoms like fatigue, mood changes, or changes in weight?',
+  'I appreciate your honesty. Everything you share here is completely confidential. I am going to recommend a treatment plan. Please give me a moment.',
+  'Based on our conversation, I would recommend the following steps: 1) Get a basic testosterone panel done 2) Lifestyle modifications 3) A specific medication that I will prescribe. Shall I share the full prescription?',
+];
+
+let replyIndex = 0;
+
+export default function ChatPage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlStep = searchParams.get('step') || 'schedule';
+  
+  const [step, setStepState] = useState(urlStep);
+  const [doctor, setDoctor] = useState(DEFAULT_DOCTOR);
+  const [schedMode, setSchedMode] = useState('now');
+  const [schedDay, setSchedDay] = useState(null);
+  const [schedTime, setSchedTime] = useState(null);
+  const [patientInfo, setPatientInfo] = useState(null);
+  const [msgs, setMsgs] = useState([]);
+  const [input, setInput] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [anon, setAnon] = useState(false);
+  const endRef = useRef(null);
+  const ANON_ID = 'User4829';
+  
+  // Helper function to update step and URL
+  const setStep = (newStep) => {
+    setStepState(newStep);
+    setSearchParams({ step: newStep }, { replace: false });
+  };
+
+  // Sync URL to state on mount and when URL changes
+  useEffect(() => {
+    if (urlStep && urlStep !== step) {
+      setStepState(urlStep);
+    }
+  }, [urlStep]);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, typing]);
+
+  const startChat = (doc) => {
+    setDoctor(doc);
+    setStep('schedule');
+  };
+
+  // SchedulePicker Component
+  const SchedulePicker = ({ doctor, onBack, onConfirm }) => {
+    const [mode, setMode] = useState('now');
+    const [day, setDay] = useState(null);
+    const [time, setTime] = useState(null);
+    const [showDayPicker, setShowDayPicker] = useState(false);
+    
+    const generateSlots = () => {
+      const slots = [];
+      const startHour = 9;
+      const endHour = 19;
+      for (let h = startHour; h <= endHour; h++) {
+        for (let m = 0; m < 60; m += 20) {
+          const hour12 = h > 12 ? h - 12 : h;
+          const ampm = h >= 12 ? 'PM' : 'AM';
+          const timeStr = `${String(hour12).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ampm}`;
+          slots.push(timeStr);
+        }
+      }
+      return slots;
+    };
+    const SLOTS = generateSlots();
+    const UNAVAIL = new Set([2, 7, 12]);
+
+    return (
+      <div className="max-w-xl mx-auto">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base ${colorMap[doctor.color].bg} ${colorMap[doctor.color].text}`}>{doctor.initials}</div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-slate-800 text-base truncate">{doctor.name}</p>
+              <p className="text-slate-400 text-base">{doctor.specialty} · {doctor.experience} yrs exp</p>
+            </div>
+            <span className={`text-base font-semibold px-2.5 py-1 rounded-full ${doctor.available?'bg-emerald-50 text-emerald-700 border border-emerald-200':'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+              {doctor.available ? 'Online Now' : doctor.nextSlot}
+            </span>
+          </div>
+
+          <div>
+            <p className="text-base font-semibold text-slate-400 uppercase tracking-wider mb-3">Consultation Time</p>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { v:'now', label:'Chat Now', sub: doctor.available ? `Approx. wait: ${doctor.waitTime}` : 'Doctor currently offline', disabled: !doctor.available },
+                { v:'later', label:'Schedule Chat', sub:'Pick your preferred date & slot', disabled: false },
+              ].map(({ v, label, sub, disabled }) => (
+                <button key={v} onClick={() => !disabled && setMode(v)} disabled={disabled}
+                  className={`relative p-4 rounded-xl border-2 text-left transition-all ${mode===v?'border-emerald-600 bg-emerald-50':'border-slate-200 hover:border-slate-300 bg-white'} ${disabled?'opacity-40 cursor-not-allowed':''}`}>
+                  {mode===v && (
+                    <span className="absolute top-2.5 right-2.5 w-4 h-4 bg-emerald-600 rounded-full flex items-center justify-center">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/></svg>
+                    </span>
+                  )}
+                  <p className={`text-base font-bold mb-0.5 ${mode===v?'text-emerald-700':'text-slate-700'}`}>{label}</p>
+                  <p className="text-base text-slate-400">{sub}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {mode==='later' && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-base font-semibold text-slate-400 uppercase tracking-wider mb-2">Select Date</label>
+                <input type="date" value={day||''} onChange={e => setDay(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+              </div>
+              {day && (
+                <div>
+                  <label className="block text-base font-semibold text-slate-400 uppercase tracking-wider mb-2">Select Time</label>
+                  <div className="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto">
+                    {SLOTS.map((t, i) => (
+                      <button key={t} onClick={() => setTime(t)} disabled={UNAVAIL.has(i)}
+                        className={`text-base font-semibold px-3 py-2 rounded-xl border transition-all ${time===t?'border-emerald-600 bg-emerald-50 text-emerald-700':'border-slate-200 hover:border-emerald-300 text-slate-700'} ${UNAVAIL.has(i)?'opacity-30 cursor-not-allowed':''}`}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-3 border-t border-slate-100">
+            <button onClick={onBack} className="flex-1 border border-slate-200 text-slate-600 font-semibold px-6 py-2.5 rounded-xl hover:bg-slate-50 text-base transition-colors">Back</button>
+            <button onClick={() => onConfirm(mode, day, time)} disabled={mode==='later' && (!day || !time)} className="flex-1 bg-emerald-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-emerald-700 text-base transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              Proceed ? {mode==='now' ? '' : `${day} ${time}`}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // PatientInfoForm Component
+  const PatientInfoForm = ({ onSubmit, onBack }) => {
+    const [fullName, setFullName] = useState('');
+    const [mobile, setMobile] = useState('');
+    const [age, setAge] = useState('');
+    const [email, setEmail] = useState('');
+    const [problem, setProblem] = useState('');
+    const [errors, setErrors] = useState({});
+
+    const validateForm = () => {
+      const newErrors = {};
+      if (!fullName.trim()) newErrors.fullName = 'Please enter your full name';
+      if (!mobile.trim()) newErrors.mobile = 'Please enter your mobile number';
+      if (!/^[6-9]\d{9}$/.test(mobile)) newErrors.mobile = 'Please enter a valid 10-digit mobile number';
+      if (!age || age < 18 || age > 100) newErrors.age = 'Please enter a valid age (18-100)';
+      if (!email.trim()) newErrors.email = 'Please enter your email';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = 'Please enter a valid email';
+      if (!problem.trim()) newErrors.problem = 'Please describe your problem or concern';
+      return newErrors;
+    };
+
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      const newErrors = validateForm();
+      if (Object.keys(newErrors).length === 0) {
+        onSubmit({ fullName, mobile, age, email, problem });
+      } else {
+        setErrors(newErrors);
+      }
+    };
+
+    return (
+      <div className="max-w-md mx-auto">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <h2 className="font-extrabold text-slate-800 text-base mb-1">Your Details</h2>
+          <p className="text-slate-500 text-base mb-6">Share your information and describe your concern</p>
+          
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Full Name *</label>
+              <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
+                placeholder="Enter your full name"
+                className={`w-full px-4 py-2.5 border rounded-xl text-base outline-none transition-colors ${
+                  errors.fullName ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-emerald-500'
+                }`}
+              />
+              {errors.fullName && <p className="text-red-500 text-base mt-1">{errors.fullName}</p>}
+            </div>
+
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Mobile Number *</label>
+              <input type="tel" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="10-digit mobile number" maxLength="10"
+                className={`w-full px-4 py-2.5 border rounded-xl text-base outline-none transition-colors ${
+                  errors.mobile ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-emerald-500'
+                }`}
+              />
+              {errors.mobile && <p className="text-red-500 text-base mt-1">{errors.mobile}</p>}
+            </div>
+
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Age *</label>
+              <input type="number" value={age} onChange={(e) => setAge(e.target.value)}
+                placeholder="Your age" min="18" max="100"
+                className={`w-full px-4 py-2.5 border rounded-xl text-base outline-none transition-colors ${
+                  errors.age ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-emerald-500'
+                }`}
+              />
+              {errors.age && <p className="text-red-500 text-base mt-1">{errors.age}</p>}
+            </div>
+
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">Email Address *</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder="your.email@example.com"
+                className={`w-full px-4 py-2.5 border rounded-xl text-base outline-none transition-colors ${
+                  errors.email ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-emerald-500'
+                }`}
+              />
+              {errors.email && <p className="text-red-500 text-base mt-1">{errors.email}</p>}
+            </div>
+
+            <div>
+              <label className="block text-base font-semibold text-slate-700 mb-2">What's your concern? *</label>
+              <textarea value={problem} onChange={(e) => setProblem(e.target.value)}
+                placeholder="Describe your health concern or question..." rows={4}
+                className={`w-full px-4 py-2.5 border rounded-xl text-base outline-none transition-colors resize-none ${
+                  errors.problem ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:border-slate-300 focus:border-emerald-500'
+                }`}
+              />
+              {errors.problem && <p className="text-red-500 text-base mt-1">{errors.problem}</p>}
+            </div>
+
+            <div className="flex gap-3 pt-3 border-t border-slate-100">
+              <button type="button" onClick={onBack} className="flex-1 border border-slate-200 text-slate-600 font-semibold px-6 py-2.5 rounded-xl hover:bg-slate-50 text-base transition-colors">Back</button>
+              <button type="submit" className="flex-1 bg-emerald-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-emerald-700 text-base transition-colors">Proceed ?</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  // -- Payment Step ---------------------------------------------------------------
+  function PaymentStep({ doctor, mode, day, time, onBack, onPaid }) {
+    const [loading, setLoading] = useState(false);
+    const amount = 399;
+
+    const handlePay = () => {
+      setLoading(true);
+      openRazorpay({
+        amount,
+        doctorName: doctor.name,
+        consultType: 'Chat',
+        onSuccess: (pid) => { 
+          setLoading(false); 
+          onPaid(pid); 
+        },
+        onDismiss: () => {
+          setLoading(false);
+        },
+      });
+    };
+
+    return (
+      <div className="max-w-md mx-auto space-y-4">
+        <h2 className="font-extrabold text-slate-800 text-base">Review & Pay</h2>
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100 mb-4">
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base ${colorMap[doctor.color].bg} ${colorMap[doctor.color].text}`}>{doctor.initials}</div>
+            <div>
+              <p className="font-bold text-slate-800 text-base">{doctor.name}</p>
+              <p className="text-slate-400 text-base">{doctor.specialty}</p>
+            </div>
+          </div>
+          <div className="space-y-2.5 mb-4">
+            <div className="flex justify-between"><span className="text-slate-500 text-base">Consultation type</span><span className="font-semibold text-slate-700 text-base">Live Chat</span></div>
+            <div className="flex justify-between"><span className="text-slate-500 text-base">Timing</span><span className="font-semibold text-slate-700 text-base">{mode==='now' ? 'Immediately after payment' : `${day}, ${time}`}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500 text-base">Duration</span><span className="font-semibold text-slate-700 text-base">Unlimited duration</span></div>
+            <div className="flex justify-between"><span className="text-slate-500 text-base">Privacy</span><span className="font-semibold text-slate-700 text-base">Fully encrypted</span></div>
+            <div className="flex justify-between"><span className="text-slate-500 text-base">Platform fee</span><span className="font-semibold text-emerald-600 text-base">Free</span></div>
+          </div>
+          <div className="border-t border-slate-100 pt-3 flex justify-between items-center">
+            <span className="font-extrabold text-slate-800 text-base">Total Payable</span>
+            <span className="font-extrabold text-[#00897b] text-base">₹{amount}</span>
+          </div>
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-start gap-2 text-base text-slate-500">
+          <svg className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+          Secure payment via Razorpay – 256-bit SSL encrypted – UPI, Cards, Net Banking & Wallets accepted.
+        </div>
+
+        <div className="flex gap-3">
+          <button onClick={onBack} className="border border-slate-200 text-slate-600 font-semibold px-5 py-3 rounded-xl hover:bg-slate-50 text-base">Back</button>
+          <button onClick={handlePay} disabled={loading}
+            className="flex-1 bg-[#00897b] hover:bg-[#004d47] text-white font-bold py-3 rounded-xl text-base disabled:opacity-70 shadow-md flex items-center justify-center gap-2 transition-colors">
+            {loading
+              ? <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>Opening Payment...</>
+              : <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>Pay ₹{amount}</>
+            }
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const send = () => {
+    if (!input.trim()) return;
+    const userMsg = { id: Date.now(), from: 'user', text: input.trim(), time: new Date() };
+    setMsgs(m => [...m, userMsg]);
+    setInput('');
+    setTyping(true);
+    const reply = AUTO_REPLIES[replyIndex % AUTO_REPLIES.length];
+    replyIndex++;
+    setTimeout(() => {
+      setTyping(false);
+      setMsgs(m => [...m, { id: Date.now() + 1, from: 'doctor', text: reply, time: new Date() }]);
+    }, 1500 + Math.random() * 1000);
+  };
+
+  const fmt = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  if (ended) return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 max-w-md w-full text-center">
+        <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg className="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+        </div>
+        <h2 className="text-base font-extrabold text-slate-800 mb-2">Chat Session Ended</h2>
+        <p className="text-slate-500 text-base mb-6">The chat transcript has been saved securely in your consultation history.</p>
+        <div className="flex items-center justify-center gap-2 bg-blue-50 border border-blue-100 rounded-xl p-3 mb-5 text-base text-blue-700">
+          <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" /></svg>
+          All messages encrypted & securely stored
+        </div>
+        <button onClick={() => navigate('/')} className="w-full bg-[#00b8a7] text-white font-bold py-3 rounded-xl hover:bg-[#009e8f] transition-colors">Back to Home</button>
+        <button onClick={() => { setEnded(false); setStep('select'); setMsgs([]); }} className="w-full mt-2 border border-slate-200 text-slate-600 font-semibold py-3 rounded-xl hover:bg-slate-50 text-base transition-colors">Start a New Chat</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Hero Section */}
+      {step === 'select' && (
+        <section className="bg-gradient-to-b from-emerald-600/90 via-[#004d47]/85 to-[#00897b]/80 px-4 sm:px-6 lg:px-8 py-6">
+          <div className="max-w-7xl mx-auto">
+            {/* Top row: Title + Badges */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+              <div className="flex-1">
+                <div className="flex items-center gap-4 mb-3">
+                  <div className="w-16 h-16 rounded-full bg-white/20 border-2 border-white flex items-center justify-center">
+                    <span className="text-2xl font-extrabold text-white">{doctor?.initials}</span>
+                  </div>
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-white mb-1">{doctor?.name}</h1>
+                    <p className="text-white/90 text-base">{doctor?.specialty} · {doctor?.experience} yrs exp</p>
+                  </div>
+                </div>
+                <p className="text-white/90 text-base mt-3">Instant text consultation with a verified doctor. Get answers in real-time.</p>
+              </div>
+              
+              {/* Right Side - Info Badges */}
+              <div className="flex flex-row gap-2 sm:gap-3">
+                {[
+                  { label: 'Live', sub: 'Real-time responses' },
+                  { label: 'Now / Later', sub: 'Flexible timings' },
+                  { label: '₹399+', sub: 'Starting fee' }
+                ].map((badge) => (
+                  <div key={badge.label} className="bg-white/15 border border-white/30 rounded-2xl px-4 py-2 backdrop-blur-sm text-center sm:text-right">
+                    <p className="text-white font-semibold text-base">{badge.label}</p>
+                    <p className="text-white/70 text-base">{badge.sub}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            {/* Bottom row: Step Indicators */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {[
+                { num: 1, label: 'Choose Doctor' },
+                { num: 2, label: 'Schedule' },
+                { num: 3, label: 'Payment' },
+                { num: 4, label: 'Live Chat' }
+              ].map((s, i) => (
+                <React.Fragment key={s.num}>
+                  <button className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-base transition-all ${
+                    i === 0
+                      ? 'bg-white text-emerald-600' 
+                      : 'bg-white/20 text-white hover:bg-white/30'
+                  }`}>
+                    <span className="w-4 h-4 rounded-full flex items-center justify-center bg-current/20 font-bold text-base">{s.num}</span>
+                    {s.label}
+                  </button>
+                  {i < 3 && <span className="text-white/40">›</span>}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* Step 1 - Choose Doctor */}
+        {step==='select' && (
+          <>
+            <div className="grid md:grid-cols-3 gap-5 mb-8">
+              <div className="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                <p className="font-bold text-slate-800 text-base mb-4">Why choose Live Chat?</p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {['Instant responses from the doctor','Ask follow-up questions freely','No need to wait hours for a reply','Emoji & clarity of back-and-forth','Fully private & encrypted','Works on any device'].map(t => (
+                    <div key={t} className="flex items-center gap-2 text-base text-slate-600"><span className="text-emerald-500 font-bold">✓</span>{t}</div>
+                  ))}
+                </div>
+              </div>
+              <div className={`border-2 rounded-2xl p-6 transition-all ${anon ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <p className={`font-bold text-base ${anon ? 'text-emerald-800' : 'text-slate-800'}`}>Anonymous Mode</p>
+                  <button onClick={() => setAnon(a=>!a)} className={`relative w-11 h-6 rounded-full transition-colors ${anon ? 'bg-emerald-500' : 'bg-slate-300'}`}>
+                    <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${anon ? 'translate-x-5' : ''}`} />
+                  </button>
+                </div>
+                <p className="text-base text-slate-500">Doctor won't see your name</p>
+                {anon && <div className="mt-3 text-base text-emerald-700 bg-white border border-emerald-200 rounded-xl px-3 py-2 font-mono">{ANON_ID}</div>}
+              </div>
+            </div>
+            <h2 className="font-extrabold text-slate-800 text-base mb-5">Select a Doctor for Live Chat</h2>
+            <DoctorSelect mode="chat" modeLabel="Start Chat" onSelect={d => { setDoctor(d); setStep('schedule'); }} />
+          </>
+        )}
+
+        {/* Step 2 – Schedule */}
+        {step==='schedule' && doctor && (
+          <SchedulePicker doctor={doctor} onBack={() => setStep('select')}
+            onConfirm={(m, d, t) => { setSchedMode(m); setSchedDay(d); setSchedTime(t); setStep('info'); }}
+          />
+        )}
+
+        {/* Step 3 – Patient Details */}
+        {step==='info' && doctor && (
+          <PatientInfoForm onSubmit={(info) => { setPatientInfo(info); setStep('payment'); }} onBack={() => setStep('schedule')} />
+        )}
+
+        {/* Step 4 – Payment */}
+        {step==='payment' && doctor && (
+          <PaymentStep doctor={doctor} mode={schedMode} day={schedDay} time={schedTime}
+            onBack={() => setStep('info')}
+            onPaid={(paymentId) => { setStep('chat'); }}
+          />
+        )}
+      </div>
+
+      {/* Step 5 - Live Chat */}
+      {step === 'chat' && doctor && (
+        <div className="flex-1 flex flex-col max-w-3xl mx-auto w-full">
+          {/* Chat header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3 sticky top-0 z-10 shadow-sm">
+            <button onClick={() => setStep('payment')} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-base ${colorMap[doctor.color].bg} ${colorMap[doctor.color].text}`}>{doctor.initials}</div>
+            <div className="flex-1">
+              <p className="font-bold text-slate-800 text-base">{doctor.name}</p>
+              <p className="text-base text-emerald-600 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />Online · {doctor.specialty}
+              </p>
+            </div>
+            {anon && <span className="bg-emerald-50 text-emerald-700 text-base font-medium px-2 py-1 rounded-full border border-emerald-200">Anon: {ANON_ID}</span>}
+            <span className="bg-slate-100 text-slate-500 text-base font-medium px-2 py-1 rounded-full hidden sm:block">Encrypted</span>
+            <button onClick={() => setEnded(true)} className="text-base text-red-500 border border-red-200 rounded-xl px-3 py-1.5 hover:bg-red-50 font-medium">End Chat</button>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4 bg-slate-50" style={{ minHeight: 400 }}>
+            {/* System message */}
+            <div className="text-center">
+              <span className="bg-white border border-slate-200 text-slate-400 text-base px-4 py-2 rounded-full inline-block shadow-sm">
+                Chat with {doctor.name} · {new Date().toLocaleDateString('en-IN', { weekday:'long', hour:'2-digit', minute:'2-digit' })}
+              </span>
+            </div>
+
+            {/* Initial doctor message */}
+            <div className="flex items-end gap-2">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0 ${colorMap[doctor.color].bg} ${colorMap[doctor.color].text}`}>{doctor.initials}</div>
+              <div className="bg-white border border-slate-200 text-slate-700 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm max-w-xs">
+                <p className="text-base leading-relaxed">Hi{anon ? '' : ' '+patientInfo?.fullName?.split(' ')[0]}! I'm {doctor.name}. How can I help you with {patientInfo?.problem || 'your concern'} today?</p>
+              </div>
+            </div>
+
+            {msgs.map(m => (
+              <div key={m.id} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'} items-end gap-2`}>
+                {m.from === 'doctor' && (
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0 ${colorMap[doctor.color].bg} ${colorMap[doctor.color].text}`}>{doctor.initials}</div>
+                )}
+                <div className={`max-w-xs sm:max-w-sm lg:max-w-md rounded-2xl px-4 py-3 ${m.from === 'user' ? 'bg-emerald-600 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-700 rounded-bl-sm shadow-sm'}`}>
+                  <p className="text-base leading-relaxed">{m.text}</p>
+                  <p className={`text-base mt-1.5 ${m.from === 'user' ? 'text-emerald-200 text-right' : 'text-slate-400'}`}>{fmt(m.time)}</p>
+                </div>
+                {m.from === 'user' && (
+                  <div className="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold text-base flex-shrink-0">
+                    {anon ? 'U' : 'Me'}
+                  </div>
+                )}
+              </div>
+            ))}
+            {typing && (
+              <div className="flex items-end gap-2">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-base ${colorMap[doctor.color].bg} ${colorMap[doctor.color].text}`}>{doctor.initials}</div>
+                <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+                  <span className="text-base text-slate-400 mr-1">{doctor.name.split(' ')[1]} is typing</span>
+                  {[0,150,300].map(d => (
+                    <span key={d} className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                  ))}
+                </div>
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+
+          {/* Input */}
+          <div className="bg-white border-t border-slate-200 px-4 py-3 sticky bottom-0 shadow-lg">
+            <div className="flex gap-2 items-end">
+              <textarea
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+                placeholder="Type your message... (Enter to send, Shift+Enter for new line)"
+                rows={1}
+                className="flex-1 border border-slate-200 rounded-2xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-200 resize-none"
+                style={{ maxHeight: 100 }}
+              />
+              <button onClick={send} disabled={!input.trim()} className="w-11 h-11 bg-emerald-600 text-white rounded-2xl flex items-center justify-center hover:bg-emerald-700 transition-colors disabled:opacity-40 flex-shrink-0">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+              </button>
+            </div>
+            <p className="text-base text-slate-400 mt-1.5 text-center">All messages are end-to-end encrypted · {anon ? `You are Anonymous (${ANON_ID})` : 'Standard mode'}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
