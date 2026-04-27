@@ -981,42 +981,42 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section - Compact with Background Image */}
-      <div className="relative text-white px-6 overflow-hidden" style={{ height: '280px', display: 'flex', alignItems: 'center', backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="relative text-white px-4 sm:px-6 overflow-hidden min-h-[240px] sm:min-h-[280px] md:min-h-[320px] flex items-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="absolute inset-0 bg-linear-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
-        <div className="absolute top-4 left-6 z-20">
+        <div className="absolute top-4 left-4 sm:left-6 z-20">
           <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20" />
         </div>
-        <div className="max-w-7xl mx-auto w-full relative z-10">
+        <div className="max-w-7xl mx-auto w-full relative z-10 px-2 sm:px-0">
           <div className="grid grid-cols-1 gap-4 items-center">
-            <div className="space-y-3">
+            <div className="space-y-2 sm:space-y-3">
               <div className="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full border border-white/30">
-                <p className="text-xs font-semibold text-white"> Men's Health Messaging Consultations</p>
+                <p className="text-xs font-semibold text-white">Men's Health Messaging Consultations</p>
               </div>
-              <h1 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">Text Chat with Doctors</h1>
-              <p className="text-base text-teal-50 leading-relaxed max-w-2xl">Get expert medical advice for men's health issues through secure messaging. Message anytime, respond within minutes. Private, affordable, convenient.</p>
-              <button onClick={handleStartMessaging} className="bg-white text-teal-600 px-8 py-2 rounded-lg font-bold text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl"> Start Messaging</button>
+              <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight">Text Chat with Doctors</h1>
+              <p className="text-sm sm:text-base text-teal-50 leading-relaxed max-w-2xl">Get expert medical advice for men's health issues through secure messaging. Message anytime, respond within minutes. Private, affordable, convenient.</p>
+              <button onClick={handleStartMessaging} className="bg-white text-teal-600 px-6 sm:px-8 py-2 rounded-lg font-bold text-sm sm:text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl">Start Messaging</button>
             </div>
           </div>
         </div>
       </div>
 
       {/* Benefits Section - Simple and Direct */}
-      <div className="py-12 px-6 bg-white">
+      <div className="py-8 sm:py-12 px-4 sm:px-6 bg-white">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">How It Works: Simple & Direct</h2>
-          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Write your health problem → Attach photos if needed → Get expert response within 1-2 hours. That's it!</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">How It Works: Simple & Direct</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Write your health problem → Attach photos if needed → Get expert response within 1-2 hours. That's it!</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
             {[
               { num: "1", title: "📝 Write Your Problem", desc: "Simply describe your health concern in detail. Explain symptoms, duration, and any other relevant info.", img: "https://plus.unsplash.com/premium_photo-1664391619876-92512fd9e60f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8V3JpdGUlMjBZb3VyJTIwUHJvYmxlbXxlbnwwfHwwfHx8MA%3D%3D" },
               { num: "2", title: "📸 Share Photos/Reports", desc: "Attach photos of skin issues or test reports. This helps doctors give accurate diagnosis.", img: "https://plus.unsplash.com/premium_photo-1726769176212-1ab1fd60f42a?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8U2hhcmUlMjBQaG90b3MlMkZSZXBvcnRzJTIwaW4lMjBtZWRpY2FsfGVufDB8fDB8fHww" },
               { num: "3", title: "💊 Get Prescription", desc: "Receive expert response with treatment plan and digital prescription within 1-2 hours.", img: "https://media.istockphoto.com/id/1319031310/photo/doctor-writing-a-medical-prescription.webp?a=1&b=1&s=612x612&w=0&k=20&c=NjsxMl8GGuQhGh5Pf1DMndLw4UoS2-lTLJuLpEeZvK8=" }
             ].map((item, idx) => (
               <div key={idx} className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-2xl overflow-hidden border-2 border-teal-200 hover:shadow-lg transition-all">
-                <img src={item.img} alt={item.title} className="w-full h-40 object-cover" />
-                <div className="p-6">
-                  <div className="text-4xl font-bold text-teal-600 mb-3">{item.num}</div>
-                  <h3 className="font-bold text-slate-900 mb-3 text-lg">{item.title}</h3>
-                  <p className="text-slate-700 text-base leading-relaxed">{item.desc}</p>
+                <img src={item.img} alt={item.title} className="w-full h-32 sm:h-40 object-cover" />
+                <div className="p-4 sm:p-6">
+                  <div className="text-3xl sm:text-4xl font-bold text-teal-600 mb-2 sm:mb-3">{item.num}</div>
+                  <h3 className="font-bold text-slate-900 mb-2 sm:mb-3 text-base sm:text-lg">{item.title}</h3>
+                  <p className="text-slate-700 text-sm sm:text-base leading-relaxed">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -1025,95 +1025,91 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
       </div>
 
       {/* Why Men Choose Text Consultations - Simplified */}
-      <div className="py-12 px-6 bg-gradient-to-b from-white via-teal-50 to-white">
+      <div className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-white via-teal-50 to-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-4 text-center">Why Choose Message Consultations?</h2>
-          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Simple messaging consultation for men's health. Write your problem once → Doctor reads & understands → Get complete treatment plan via message. No video, no calls, no appointments.</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4 text-center">Why Choose Message Consultations?</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Simple messaging consultation for men's health. Write your problem once → Doctor reads & understands → Get complete treatment plan via message. No video, no calls, no appointments.</p>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             {[
-              { icon: "💬", title: "No Video", desc: "Pure text. No camera needed." },
+              { icon: "�", title: "No Video", desc: "Pure text. No camera needed." },
               { icon: "🔒", title: "Private", desc: "100% encrypted & anonymous." },
               { icon: "⚙️", title: "Hassle-Free", desc: "No appointments, no paperwork." },
               { icon: "⚡", title: "1-2 Hrs", desc: "Fast expert response." }
             ].map((item, idx) => (
-              <div key={idx} className="bg-white rounded-lg p-4 border-l-4 border-teal-600 hover:shadow-md transition-all text-center">
-                <p className="text-3xl mb-2">{item.icon}</p>
-                <h3 className="font-bold text-slate-900 mb-1 text-base">{item.title}</h3>
-                <p className="text-slate-700 text-sm">{item.desc}</p>
+              <div key={idx} className="bg-white rounded-lg p-3 sm:p-4 border-l-4 border-teal-600 hover:shadow-md transition-all text-center">
+                <p className="text-2xl sm:text-3xl mb-1 sm:mb-2">{item.icon}</p>
+                <h3 className="font-bold text-slate-900 mb-1 text-sm sm:text-base">{item.title}</h3>
+                <p className="text-slate-700 text-xs sm:text-sm">{item.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </div>
 
- 
-     
       {/* Stats Section - Simplified */}
-      <div className="py-16 px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
+      <div className="py-12 sm:py-16 px-4 sm:px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
         <div className="max-w-6xl mx-auto">
-          <p className="text-center text-teal-200 text-base mb-4 max-w-3xl mx-auto font-medium">Trusted by thousands of men for discreet messaging healthcare. Our doctors have provided expert advice via text for skin issues, hair loss, sexual health, and fitness.</p>
-          <p className="text-center text-slate-300 text-base mb-10 max-w-3xl mx-auto">Zero judgment, complete privacy, no camera needed - text consultation for men's health has revolutionized access to expert medical advice.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-base">Users Consulted</p></div>
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-base">Expert Doctors</p></div>
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-base">Rating</p></div>
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">&lt; 1 Hrs</div><p className="text-slate-300 text-base">Avg Response</p></div>
+          <p className="text-center text-teal-200 text-sm sm:text-base mb-4 max-w-3xl mx-auto font-medium px-2">Trusted by thousands of men for discreet messaging healthcare. Our doctors have provided expert advice via text for skin issues, hair loss, sexual health, and fitness.</p>
+          <p className="text-center text-slate-300 text-sm sm:text-base mb-8 sm:mb-10 max-w-3xl mx-auto px-2">Zero judgment, complete privacy, no camera needed - text consultation for men's health has revolutionized access to expert medical advice.</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-center">
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-xs sm:text-base">Users Consulted</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-xs sm:text-base">Expert Doctors</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-xs sm:text-base">Rating</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">&lt; 1 Hrs</div><p className="text-slate-300 text-xs sm:text-base">Avg Response</p></div>
           </div>
         </div>
       </div>
 
       {/* Final CTA - Men's Health with White Background */}
-      <div className="py-10 px-6 bg-white border-t-4 border-teal-600">
+      <div className="py-8 sm:py-10 px-4 sm:px-6 bg-white border-t-4 border-teal-600">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4">Start Messaging a Doctor Today</h2>
-          <div className="h-1 w-24 bg-gradient-to-r from-teal-600 to-emerald-600 rounded-full mx-auto mb-6"></div>
-          <p className="text-xl text-slate-800 mb-8 font-bold text-teal-700">Simple 3-Step Process</p>
-          <div className="bg-white border-2 border-teal-300 rounded-xl p-6 mb-8 shadow-md">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4">Start Messaging a Doctor Today</h2>
+          <div className="h-1 w-20 sm:w-24 bg-gradient-to-r from-teal-600 to-emerald-600 rounded-full mx-auto mb-4 sm:mb-6"></div>
+          <p className="text-lg sm:text-xl text-slate-800 mb-6 sm:mb-8 font-bold text-teal-700">Simple 3-Step Process</p>
+          <div className="bg-white border-2 border-teal-300 rounded-xl p-4 sm:p-6 mb-6 sm:mb-8 shadow-md">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               <div className="flex flex-col items-center">
-                <div className="text-4xl font-bold text-teal-600 mb-2">1️⃣</div>
-                <p className="text-slate-700 font-bold text-lg mb-1">Write</p>
-                <p className="text-slate-600 text-base">Describe your health problem in detail</p>
+                <div className="text-3xl sm:text-4xl font-bold text-teal-600 mb-2">1️⃣</div>
+                <p className="text-slate-700 font-bold text-base sm:text-lg mb-1">Write</p>
+                <p className="text-slate-600 text-sm sm:text-base">Describe your health problem in detail</p>
               </div>
               <div className="flex flex-col items-center">
-                <div className="text-4xl font-bold text-emerald-600 mb-2">2️⃣</div>
-                <p className="text-slate-700 font-bold text-lg mb-1">Attach</p>
-                <p className="text-slate-600 text-base">Add photos or test reports if needed</p>
+                <div className="text-3xl sm:text-4xl font-bold text-emerald-600 mb-2">2️⃣</div>
+                <p className="text-slate-700 font-bold text-base sm:text-lg mb-1">Attach</p>
+                <p className="text-slate-600 text-sm sm:text-base">Add photos or test reports if needed</p>
               </div>
               <div className="flex flex-col items-center">
-                <div className="text-4xl font-bold text-teal-600 mb-2">3️⃣</div>
-                <p className="text-slate-700 font-bold text-lg mb-1">Receive</p>
-                <p className="text-slate-600 text-base">Get complete treatment plan & prescription</p>
+                <div className="text-3xl sm:text-4xl font-bold text-teal-600 mb-2">3️⃣</div>
+                <p className="text-slate-700 font-bold text-base sm:text-lg mb-1">Receive</p>
+                <p className="text-slate-600 text-sm sm:text-base">Get complete treatment plan & prescription</p>
               </div>
             </div>
-          </div>
-        
-         
-        </div>
-         {/* Testimonials - Simple & Real */}
-      <div className="py-10 px-6 bg-teal-50">
-        <div className="max-w-full mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">What Our Users Say</h2>
-          <p className="text-center text-slate-700 text-base mb-10 max-w-3xl mx-auto font-medium">Real feedback from men who solved their health problems through simple messaging.</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((testimonial, idx) => (
-              <div key={idx} className="bg-white rounded-xl p-6 shadow-md border-l-4 border-amber-400 hover:shadow-lg transition-all">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-lg">{testimonial.name[0]}</div>
-                  <div>
-                    <p className="font-bold text-slate-900 text-base">{testimonial.name}</p>
-                    <p className="text-slate-500 text-sm">📍 {testimonial.location}</p>
-                  </div>
-                </div>
-                <div className="flex mb-3">{[...Array(testimonial.rating)].map((_, i) => (<span key={i} className="text-yellow-400 text-lg">★</span>))}</div>
-                <p className="text-slate-700 text-base italic">"{testimonial.text}"</p>
-              </div>
-            ))}
           </div>
         </div>
       </div>
 
+      {/* Testimonials - Simple & Real */}
+      <div className="py-8 sm:py-10 px-4 sm:px-6 bg-teal-50">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">What Our Users Say</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-6 sm:mb-10 max-w-3xl mx-auto font-medium px-2">Real feedback from men who solved their health problems through simple messaging.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            {testimonials.map((testimonial, idx) => (
+              <div key={idx} className="bg-white rounded-xl p-4 sm:p-6 shadow-md border-l-4 border-amber-400 hover:shadow-lg transition-all">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-linear-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-base sm:text-lg">{testimonial.name[0]}</div>
+                  <div>
+                    <p className="font-bold text-slate-900 text-sm sm:text-base">{testimonial.name}</p>
+                    <p className="text-slate-500 text-xs sm:text-sm">�📍 {testimonial.location}</p>
+                  </div>
+                </div>
+                <div className="flex mb-2 sm:mb-3">{[...Array(testimonial.rating)].map((_, i) => (<span key={i} className="text-yellow-400 text-base sm:text-lg">★</span>))}</div>
+                <p className="text-slate-700 text-sm sm:text-base italic">"{testimonial.text}"</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

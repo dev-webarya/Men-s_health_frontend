@@ -188,7 +188,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-[#003d38]/90 via-[#004d47]/85 to-[#00897b]/80" />
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center">
           {/* Heading */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-tight mb-4">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-tight mb-4">
             Private Men&apos;s Health
             <span className="block text-[#5eead4]">Consultation, Your Way</span>
           </h1>
@@ -221,34 +221,34 @@ export default function Home() {
       <section className="py-12 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <p className="text-[#00b8a7] text-base font-bold uppercase tracking-widest mb-3">Choose Your Mode</p>
-            <h2 className="text-3xl font-extrabold text-slate-800 mb-3">4 Ways to Consult</h2>
-            <p className="text-slate-500 text-base max-w-lg mx-auto">Every mode is private, secure and available around the clock. Pick whatever feels right.</p>
+            <p className="text-[#00b8a7] text-sm sm:text-base font-bold uppercase tracking-widest mb-2 sm:mb-3">Choose Your Mode</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2 sm:mb-3">4 Ways to Consult</h2>
+            <p className="text-slate-500 text-sm sm:text-base max-w-lg mx-auto px-2 sm:px-0">Every mode is private, secure and available around the clock. Pick whatever feels right.</p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {CONSULT_MODES.map((m) => (
               <div
                 key={m.id}
                 onClick={() => navigate(m.path)}
-                className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-lg hover:border-[#00b8a7]/30 transition-all cursor-pointer group flex flex-col"
+                className="bg-white rounded-2xl border border-slate-100 p-3 sm:p-5 shadow-sm hover:shadow-lg hover:border-[#00b8a7]/30 transition-all cursor-pointer group flex flex-col"
               >
-                <div className={`w-14 h-14 rounded-2xl ${m.iconBg} ${m.iconColor} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                  {m.icon}
+                <div className={`w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${m.iconBg} ${m.iconColor} flex items-center justify-center mb-3 sm:mb-4 group-hover:scale-110 transition-transform`}>
+                  <span className="scale-75 sm:scale-100">{m.icon}</span>
                 </div>
-                <span className={`text-base px-2.5 py-1 rounded-full font-semibold w-fit mb-3 ${m.tagColor}`}>{m.tag}</span>
-                <h3 className="font-bold text-slate-800 text-base mb-2">{m.title}</h3>
-                <p className="text-slate-600 text-base leading-relaxed flex-1 mb-4">{m.sub}</p>
-                <div className="pt-3 border-t border-slate-100 mt-auto">
-                  <div className="flex gap-2">
+                <span className={`text-xs sm:text-base px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full font-semibold w-fit mb-2 sm:mb-3 ${m.tagColor}`}>{m.tag}</span>
+                <h3 className="font-bold text-slate-800 text-sm sm:text-base mb-1 sm:mb-2">{m.title}</h3>
+                <p className="text-slate-600 text-xs sm:text-base leading-relaxed flex-1 mb-3 sm:mb-4 line-clamp-2 sm:line-clamp-none">{m.sub}</p>
+                <div className="pt-2 sm:pt-3 border-t border-slate-100 mt-auto">
+                  <div className="flex flex-col sm:flex-row gap-1.5 sm:gap-2">
                     <button
                       onClick={(e) => { e.stopPropagation(); navigate(m.actions[0].path); }}
-                      className="flex-1 bg-[#00b8a7] hover:bg-[#00897b] text-white text-base font-bold py-2 rounded-xl transition-colors"
+                      className="flex-1 bg-[#00b8a7] hover:bg-[#00897b] text-white text-xs sm:text-base font-bold py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-colors"
                     >
                       {m.actions[0].label}
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); navigate(m.actions[1].path); }}
-                      className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-600 text-base font-semibold py-2 rounded-xl border border-slate-200 transition-colors"
+                      className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs sm:text-base font-semibold py-1.5 sm:py-2 rounded-lg sm:rounded-xl border border-slate-200 transition-colors"
                     >
                       {m.actions[1].label}
                     </button>
@@ -272,7 +272,7 @@ export default function Home() {
           </div>
 
           {/* Topic image cards */}
-          <div className="grid grid-cols-3 gap-4 mb-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
             {[
               { title: "Sexual & Reproductive Health", img: "https://images.unsplash.com/photo-1516549655169-df83a0774514?w=500&q=80", tag: "Most Consulted" },
               { title: "Fitness & Hormonal Health", img: "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500&q=80", tag: "Popular" },
@@ -285,13 +285,13 @@ export default function Home() {
               >
                 <img src={img} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                <span className="absolute top-3 right-3 bg-[#00b8a7] text-white text-base font-semibold px-2.5 py-1 rounded-full">{tag}</span>
-                <p className="absolute bottom-4 left-4 right-4 text-white font-bold text-base leading-snug">{title}</p>
+                <span className="absolute top-3 right-3 bg-[#00b8a7] text-white text-xs md:text-base font-semibold px-2 py-0.5 md:px-2.5 md:py-1 rounded-full">{tag}</span>
+                <p className="absolute bottom-4 left-4 right-4 text-white font-bold text-sm md:text-base leading-snug">{title}</p>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-4">
             {SPECIALTIES.map((s) => (
               <button
                 key={s.name}
@@ -337,14 +337,14 @@ export default function Home() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                   {d.avail && (
-                    <span className="absolute top-3 right-3 bg-green-400 text-white text-base font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1.5">
-                      <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
+                    <span className="absolute top-3 right-3 bg-green-400 text-white text-xs md:text-base font-bold px-2 py-1 md:px-2.5 md:py-1.5 rounded-full flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 md:w-2 md:h-2 bg-white rounded-full animate-pulse" />
                       Online
                     </span>
                   )}
                   <div className="absolute bottom-4 left-4 right-4">
-                    <p className="text-white font-bold text-base leading-tight">{d.name}</p>
-                    <p className="text-white/75 text-base mt-0.5">{d.spec}</p>
+                    <p className="text-white font-bold text-sm md:text-base leading-tight">{d.name}</p>
+                    <p className="text-white/75 text-xs md:text-base mt-0.5">{d.spec}</p>
                   </div>
                 </div>
                 <div className="p-5">
@@ -482,7 +482,7 @@ export default function Home() {
               <div key={t.name} className="bg-slate-50 border border-slate-100 rounded-2xl p-7 hover:shadow-lg transition-all flex flex-col">
                 <div className="flex items-center justify-between mb-5">
                   <StarRow n={t.rating} />
-                  <span className="text-base text-slate-400 bg-white border border-slate-100 px-3 py-1 rounded-full font-medium">{t.mode}</span>
+                  <span className="text-xs md:text-base text-slate-400 bg-white border border-slate-100 px-2 py-0.5 md:px-3 md:py-1 rounded-full font-medium">{t.mode}</span>
                 </div>
                 <p className="text-slate-600 text-base leading-relaxed flex-1 mb-6">
                   &ldquo;{t.text}&rdquo;

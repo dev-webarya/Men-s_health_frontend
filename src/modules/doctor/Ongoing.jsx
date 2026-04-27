@@ -4,7 +4,7 @@ import { TYPE_COLORS } from '../../utils/constants/consultation';
 const ONGOING = [
   { id: 1, type: 'Chat',   patient: 'User4729', concern: 'Erectile Dysfunction',    scheduledAt: '10:45 AM', startedAt: '10:46 AM', status: 'active',          duration: '14 min' },
   { id: 2, type: 'Audio',  patient: 'User8822', concern: 'Testosterone & Energy',   scheduledAt: '10:55 AM', startedAt: '10:57 AM', status: 'active',          duration: '6 min'  },
-  { id: 3, type: 'Clinic', patient: 'User7881', concern: 'Prostate Concerns',       scheduledAt: '11:30 AM', startedAt: null,        status: 'in_waiting_room', duration: '-'      },
+  { id: 3, type: 'Video',  patient: 'User7881', concern: 'Prostate Concerns',       scheduledAt: '11:30 AM', startedAt: null,        status: 'in_waiting_room', duration: '-'      },
   { id: 4, type: 'Video',  patient: 'User5501', concern: 'Premature Ejaculation',   scheduledAt: '3:00 PM',  startedAt: null,        status: 'scheduled',       duration: '-'      },
   { id: 5, type: 'Chat',   patient: 'User3309', concern: 'Performance Anxiety',     scheduledAt: '4:30 PM',  startedAt: null,        status: 'scheduled',       duration: '-'      },
 ];
@@ -149,8 +149,8 @@ export default function DoctorOngoing() {
       )}
 
       <div>
-        <h1 className="text-xl font-bold text-slate-800">Active / Scheduled</h1>
-        <p className="text-slate-500 text-base">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-800">Active / Scheduled</h1>
+        <p className="text-slate-500 text-sm sm:text-base">
           <span className="text-emerald-600 font-semibold">{activeCount} in progress</span>
           {waitingCount > 0 && <> · <span className="text-teal-600 font-semibold">{waitingCount} in waiting room</span></>}
           {scheduledCount > 0 && <> · {scheduledCount} scheduled today</>}
@@ -161,7 +161,7 @@ export default function DoctorOngoing() {
       <div className="flex flex-wrap gap-2">
         {TAB_FILTERS.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
             {t}
           </button>
         ))}
@@ -179,7 +179,7 @@ export default function DoctorOngoing() {
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   {['Type', 'Patient', 'Concern', 'Scheduled', 'Status', 'Duration', 'Action'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                    <th key={h} className="text-left px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -188,10 +188,10 @@ export default function DoctorOngoing() {
                   const s = STATUS_INFO[c.status];
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[c.type]}`}>{c.type}</span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
                             <span className="text-sm font-bold text-emerald-700">{c.patient.slice(-2)}</span>
@@ -199,16 +199,16 @@ export default function DoctorOngoing() {
                           <span className="text-base font-medium text-slate-800">{c.patient}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-600">{c.concern}</td>
-                      <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{c.scheduledAt}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-600">{c.concern}</td>
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-500 whitespace-nowrap">{c.scheduledAt}</td>
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <div className="flex items-center gap-1.5">
                           <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
                           <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${s.cls}`}>{s.label}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{c.duration}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-500 whitespace-nowrap">{c.duration}</td>
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         {c.status === 'active' ? (
                           <div className="flex gap-1.5 flex-wrap">
                             <button

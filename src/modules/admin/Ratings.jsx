@@ -11,6 +11,7 @@ export default function AdminRatings() {
   const [ratings, setRatings] = useState(mockRatings);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [selectedRating, setSelectedRating] = useState(null);
 
   const filtered = ratings.filter(r => {
     const matchFilter = filter === 'all' || r.status === filter;
@@ -52,12 +53,12 @@ export default function AdminRatings() {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table - Minimal Columns */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-x-auto">
         <table className="w-full text-base">
           <thead className="bg-slate-50 border-b border-slate-100">
             <tr>
-              {['ID', 'Doctor', 'Patient', 'Rating', 'Comment', 'Date', 'Status', 'Actions'].map(h => (
+              {['ID', 'Doctor', 'Patient', 'Rating', 'Status', 'Action'].map(h => (
                 <th key={h} className="px-4 py-3 text-left text-base font-semibold text-slate-500 uppercase tracking-wide">{h}</th>
               ))}
             </tr>
@@ -71,29 +72,84 @@ export default function AdminRatings() {
                 <td className="px-4 py-3">
                   <span className="text-amber-500">{'⭐'.repeat(r.rating)}</span>
                 </td>
-                <td className="px-4 py-3 text-slate-500 max-w-xs truncate">{r.comment}</td>
-                <td className="px-4 py-3 text-slate-400">{r.date}</td>
                 <td className="px-4 py-3">
                   <span className={`text-base px-2.5 py-1 rounded-full font-medium ${statusStyles[r.status]}`}>{r.status}</span>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex gap-2">
-                    {r.status !== 'approved' && (
-                      <button onClick={() => changeStatus(r.id, 'approved')} className="text-base bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg hover:bg-emerald-100">Approve</button>
-                    )}
-                    {r.status !== 'hidden' && (
-                      <button onClick={() => changeStatus(r.id, 'hidden')} className="text-base bg-slate-50 text-slate-600 px-2 py-1 rounded-lg hover:bg-slate-100">Hide</button>
-                    )}
-                    {r.status !== 'flagged' && r.rating <= 2 && (
-                      <button onClick={() => changeStatus(r.id, 'flagged')} className="text-base bg-red-50 text-red-600 px-2 py-1 rounded-lg hover:bg-red-100">Flag</button>
-                    )}
-                  </div>
+                  <button onClick={() => setSelectedRating(r)} className="text-base text-blue-600 hover:text-blue-700 font-medium hover:underline">View</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Detail Modal */}
+      {selectedRating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedRating(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-slate-100 p-6 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-slate-800">Rating Details</h2>
+              <button onClick={() => setSelectedRating(null)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400">✕</button>
+            </div>
+            <div className="p-6 space-y-5">
+              {/* Single Card with All Details */}
+              <div className="bg-white rounded-xl p-5 border border-slate-200">
+                <h3 className="font-bold text-slate-800 mb-4">Review Information</h3>
+                
+                <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+                  <div>
+                    <p className="text-xs text-slate-500">Rating ID</p>
+                    <p className="font-medium text-slate-800 font-mono">{selectedRating.id}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Status</p>
+                    <span className={`text-base px-2.5 py-1 rounded-full font-medium ${statusStyles[selectedRating.status]}`}>{selectedRating.status}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Doctor</p>
+                    <p className="font-medium text-slate-800">{selectedRating.doctor}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Patient</p>
+                    <p className="font-medium text-slate-800">{selectedRating.patient}</p>
+                  </div>
+                </div>
+
+                <div className="mb-5 pb-4 border-b border-slate-100">
+                  <p className="text-xs text-slate-500 mb-1">Rating</p>
+                  <p className="text-2xl text-amber-500">{'⭐'.repeat(selectedRating.rating)}</p>
+                </div>
+
+                <div className="mb-5 pb-4 border-b border-slate-100">
+                  <p className="text-xs text-slate-500 mb-1">Comment</p>
+                  <p className="font-medium text-slate-800">{selectedRating.comment}</p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-slate-500">Date</p>
+                  <p className="font-medium text-slate-800">{selectedRating.date}</p>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 flex-wrap">
+                {selectedRating.status !== 'approved' && (
+                  <button onClick={() => { changeStatus(selectedRating.id, 'approved'); setSelectedRating(null); }} className="flex-1 bg-emerald-600 text-white px-4 py-2 rounded-xl font-medium hover:bg-emerald-700">Approve</button>
+                )}
+                {selectedRating.status !== 'hidden' && (
+                  <button onClick={() => { changeStatus(selectedRating.id, 'hidden'); setSelectedRating(null); }} className="flex-1 bg-slate-600 text-white px-4 py-2 rounded-xl font-medium hover:bg-slate-700">Hide</button>
+                )}
+                {selectedRating.status !== 'flagged' && selectedRating.rating <= 2 && (
+                  <button onClick={() => { changeStatus(selectedRating.id, 'flagged'); setSelectedRating(null); }} className="flex-1 bg-red-600 text-white px-4 py-2 rounded-xl font-medium hover:bg-red-700">Flag</button>
+                )}
+                <button onClick={() => setSelectedRating(null)} className="flex-1 border border-slate-200 text-slate-600 px-4 py-2 rounded-xl font-medium hover:bg-slate-50">Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

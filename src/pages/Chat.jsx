@@ -897,20 +897,20 @@ function ConsultationLandingPage({ onStartConsultation }) {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section - Compact with Background Image */}
-      <div className="relative text-white px-6 overflow-hidden" style={{ height: '280px', display: 'flex', alignItems: 'center', backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="relative text-white px-3 sm:px-6 overflow-hidden min-h-[200px] sm:min-h-[260px] md:min-h-[320px] flex items-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="absolute inset-0 bg-linear-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
-        <div className="absolute top-4 left-6 z-20">
-          <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20" />
+        <div className="absolute top-3 sm:top-4 left-3 sm:left-6 z-20">
+          <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20 text-xs sm:text-sm px-2 py-1 sm:px-3 sm:py-2" />
         </div>
-        <div className="max-w-7xl mx-auto w-full relative z-10">
-          <div className="grid grid-cols-1 gap-4 items-center">
-            <div className="space-y-3">
-              <div className="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full border border-white/30">
-                <p className="text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
+        <div className="max-w-7xl mx-auto w-full relative z-10 px-1 sm:px-0">
+          <div className="grid grid-cols-1 gap-2 sm:gap-4 items-center">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="inline-block bg-white/20 backdrop-blur-sm px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-white/30">
+                <p className="text-[10px] sm:text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
               </div>
-              <h1 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Online Chat Consultations</h1>
-              <p className="text-base text-teal-50 leading-relaxed max-w-2xl">Chat with verified doctors about men's health issues - skin, hair loss, sexual health & fitness. Message specialists anytime from your phone. Instant responses. 24/7 available.</p>
-              <button onClick={onStartConsultation} className="bg-white text-teal-600 px-8 py-2 rounded-lg font-bold text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl"> Consult Now</button>
+              <h1 className="text-xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Online Chat Consultations</h1>
+              <p className="text-xs sm:text-base text-teal-50 leading-relaxed max-w-2xl">Chat with verified doctors about men's health issues - skin, hair loss, sexual health & fitness. Message specialists anytime from your phone. Instant responses. 24/7 available.</p>
+              <button onClick={onStartConsultation} className="bg-white text-teal-600 px-4 sm:px-8 py-1.5 sm:py-2 rounded-lg font-bold text-xs sm:text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl mt-1 sm:mt-0">Consult Now</button>
             </div>
           </div>
         </div>
@@ -918,8 +918,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Benefits Section with Enhanced Text */}
       <div className="py-10 px-6 bg-white">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Online Chat Consultations?</h2>
-          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Text-based health consultations designed for men who value privacy, convenience, and instant expert responses. Message your health concerns and get detailed diagnosis with treatment plans from verified doctors - anytime, anywhere.</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Online Chat Consultations?</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Text-based health consultations designed for men who value privacy, convenience, and instant expert responses. Message your health concerns and get detailed diagnosis with treatment plans from verified doctors - anytime, anywhere.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               {  title: "⚡ Instant Messaging", desc: "No waiting hours at clinics. Message your health concern anytime and get expert response within 1-2 hours. Chat while commuting, at work, or home - convenience at your fingertips.", subdesc: "Average response time: 1-2 hours", image: "https://plus.unsplash.com/premium_photo-1661670286182-594fc380db0e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8b25saW5lJTIwY29uc3VsdGF0aW9uJTIwd2l0aCUyMGRvY3RvciUyMEluc3RhbnQlMjBBY2Nlc3N8ZW58MHx8MHx8fDA%3D" },
@@ -943,8 +943,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Why Men Choose Our Platform */}
       <div className="py-10 px-6 bg-gradient-to-b from-white via-teal-50 to-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-5xl font-bold text-slate-900 mb-4 text-center">Why Men Choose Our Platform</h2>
-          <p className="text-center text-slate-700 text-lg mb-16 max-w-3xl mx-auto font-medium">Men deserve healthcare solutions that fit their busy lives without embarrassment. Chat consultations remove the stress of appointments, travel, and face-to-face discussions. Get expert medical advice on your terms - privately, affordably, and instantly.</p>
+          <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-slate-900 mb-4 text-center">Why Men Choose Our Platform</h2>
+          <p className="text-center text-slate-700 text-base sm:text-lg mb-8 sm:mb-16 max-w-3xl mx-auto font-medium px-2">Men deserve healthcare solutions that fit their busy lives without embarrassment. Chat consultations remove the stress of appointments, travel, and face-to-face discussions. Get expert medical advice on your terms - privately, affordably, and instantly.</p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
@@ -991,32 +991,32 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* How It Works - Chat Process */}
       <div className="py-16 px-6 bg-gradient-to-b from-teal-50 to-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-3 text-center">Simple 3-Step Chat Process</h2>
-          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Healthcare made simple. Message your health concern, get expert response, download treatment plan. That's all.</p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-3 text-center">Simple 3-Step Chat Process</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Healthcare made simple. Message your health concern, get expert response, download treatment plan. That's all.</p>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
             <div className="relative">
               <div className="flex items-center justify-center">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-3xl font-bold">1️⃣</div>
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-2xl sm:text-3xl font-bold">1️⃣</div>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mt-4 mb-2 text-center">Describe Your Health Issue</h3>
-              <p className="text-slate-700 text-base text-center">Write a detailed message about your health concern. Include symptoms, duration, and any relevant medical history. You can attach photos or test reports.</p>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 mt-4 mb-2 text-center">Describe Your Health Issue</h3>
+              <p className="text-slate-700 text-sm sm:text-base text-center px-2">Write a detailed message about your health concern. Include symptoms, duration, and any relevant medical history. You can attach photos or test reports.</p>
             </div>
             
             <div className="relative">
               <div className="flex items-center justify-center">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white text-3xl font-bold">2️⃣</div>
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white text-2xl sm:text-3xl font-bold">2️⃣</div>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mt-4 mb-2 text-center">Get Expert Response</h3>
-              <p className="text-slate-700 text-base text-center">A verified doctor reviews your message and responds within 1-2 hours with detailed diagnosis, treatment plan, and medical recommendations.</p>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 mt-4 mb-2 text-center">Get Expert Response</h3>
+              <p className="text-slate-700 text-sm sm:text-base text-center px-2">A verified doctor reviews your message and responds within 1-2 hours with detailed diagnosis, treatment plan, and medical recommendations.</p>
             </div>
             
             <div className="relative">
               <div className="flex items-center justify-center">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-3xl font-bold">3️⃣</div>
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-2xl sm:text-3xl font-bold">3️⃣</div>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mt-4 mb-2 text-center">Get Digital Prescription</h3>
-              <p className="text-slate-700 text-base text-center">Download your digital prescription and treatment plan. Share with pharmacies or keep for your records. Access anytime from your account.</p>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 mt-4 mb-2 text-center">Get Digital Prescription</h3>
+              <p className="text-slate-700 text-sm sm:text-base text-center px-2">Download your digital prescription and treatment plan. Share with pharmacies or keep for your records. Access anytime from your account.</p>
             </div>
           </div>
         </div>
@@ -1025,8 +1025,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Common Health Issues We Treat */}
       <div className="py-12 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">Health Issues We Specialize In</h2>
-          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Our specialists treat a wide range of men's health concerns with proven expertise and discreet service.</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">Health Issues We Specialize In</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Our specialists treat a wide range of men's health concerns with proven expertise and discreet service.</p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
@@ -1050,21 +1050,21 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Testimonials - Men's Health Focused */}
       <div className="py-10 px-6 bg-teal-50">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">What Our Patients Say</h2>
-          <p className="text-center text-slate-700 text-base mb-2 max-w-3xl mx-auto font-medium">Join thousands of men who've found solutions for their health concerns with chat consultations.</p>
-          <p className="text-center text-slate-700 text-base mb-10 max-w-3xl mx-auto">From dermatology to sexual health, hair loss treatments to fitness guidance - our patients have experienced life-changing results through simple chat messaging, with complete privacy and convenience.</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">What Our Patients Say</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-2 max-w-3xl mx-auto font-medium px-2">Join thousands of men who've found solutions for their health concerns with chat consultations.</p>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-6 sm:mb-10 max-w-3xl mx-auto px-2">From dermatology to sexual health, hair loss treatments to fitness guidance - our patients have experienced life-changing results through simple chat messaging, with complete privacy and convenience.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {testimonials.map((testimonial, idx) => (
               <div key={idx} className="bg-white rounded-xl p-6 shadow-md border-l-4 border-amber-400 hover:shadow-lg transition-all">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-lg">{testimonial.name[0]}</div>
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-linear-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-base sm:text-lg">{testimonial.name[0]}</div>
                   <div>
                     <p className="font-bold text-slate-900 text-base">{testimonial.name}</p>
                     <p className="text-slate-500 text-sm">📍 {testimonial.location}</p>
                   </div>
                 </div>
-                <div className="flex mb-3">{[...Array(testimonial.rating)].map((_, i) => (<span key={i} className="text-yellow-400 text-lg">★</span>))}</div>
-                <p className="text-slate-700 text-base italic">"{testimonial.text}"</p>
+                <div className="flex mb-2 sm:mb-3">{[...Array(testimonial.rating)].map((_, i) => (<span key={i} className="text-yellow-400 text-base sm:text-lg">★</span>))}</div>
+                <p className="text-slate-700 text-sm sm:text-base italic">"{testimonial.text}"</p>
               </div>
             ))}
           </div>
@@ -1074,13 +1074,13 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Stats Section - Men's Health */}
       <div className="py-16 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
-          <p className="text-center text-teal-600 text-base mb-4 max-w-3xl mx-auto font-medium">Trusted by thousands of men for professional, discreet healthcare. Our men's health specialists have helped treat countless cases of skin conditions, hair loss, sexual health issues, and fitness concerns.</p>
-          <p className="text-center text-slate-700 text-base mb-10 max-w-3xl mx-auto">With zero judgment, complete confidentiality, and expert guidance - men's health has never been easier to access.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div><div className="text-4xl font-bold text-teal-600 mb-1">50K+</div><p className="text-slate-700 text-base">Healthy Men</p></div>
-            <div><div className="text-4xl font-bold text-teal-600 mb-1">200+</div><p className="text-slate-700 text-base">Men's Specialists</p></div>
-            <div><div className="text-4xl font-bold text-teal-600 mb-1">4.9★</div><p className="text-slate-700 text-base">Rating</p></div>
-            <div><div className="text-4xl font-bold text-teal-600 mb-1">24/7</div><p className="text-slate-700 text-base">Available</p></div>
+          <p className="text-center text-teal-600 text-sm sm:text-base mb-4 max-w-3xl mx-auto font-medium px-2">Trusted by thousands of men for professional, discreet healthcare. Our men's health specialists have helped treat countless cases of skin conditions, hair loss, sexual health issues, and fitness concerns.</p>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-10 max-w-3xl mx-auto px-2">With zero judgment, complete confidentiality, and expert guidance - men's health has never been easier to access.</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-center">
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-600 mb-1">50K+</div><p className="text-slate-700 text-xs sm:text-base">Healthy Men</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-600 mb-1">200+</div><p className="text-slate-700 text-xs sm:text-base">Men's Specialists</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-600 mb-1">4.9★</div><p className="text-slate-700 text-xs sm:text-base">Rating</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-600 mb-1">24/7</div><p className="text-slate-700 text-xs sm:text-base">Available</p></div>
           </div>
         </div>
       </div>

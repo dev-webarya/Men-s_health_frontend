@@ -28,19 +28,19 @@ export default function PaymentSection({
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">Step 3</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">Free Access</h3>
-          <p className="mt-2 text-base text-slate-600">
+          <h3 className="mt-2 text-xl sm:text-2xl font-bold text-slate-900">Free Access</h3>
+          <p className="mt-2 text-sm sm:text-base text-slate-600">
             Doctor selection is already locked to {doctor.name}. Confirm the free follow-up and continue inside the same dashboard.
           </p>
         </div>
         <div className="rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-right">
           <p className="text-sm font-semibold text-teal-700">Consultation Fee</p>
-          <p className="mt-1 text-3xl font-bold text-slate-900">Free</p>
+          <p className="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">Free</p>
           <p className="mt-1 text-xs font-medium text-slate-500">No invoice or platform charge</p>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid gap-3 sm:gap-4 lg:grid-cols-3">
         <SummaryTile label="Doctor" value={doctor.name} caption={doctor.specialty} />
         <SummaryTile label="Mode" value={formatModeLabel(consultationMode)} caption={`Same doctor follow-up`} />
         <SummaryTile label="Timing" value={consultationType === 'scheduled' ? 'Scheduled' : 'Instant'} caption={timingLabel} />
@@ -57,7 +57,7 @@ export default function PaymentSection({
           type="button"
           onClick={onUnlockConsultation}
           disabled={!canContinue || accessStatus === 'ready'}
-          className="rounded-2xl bg-teal-600 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="rounded-2xl bg-teal-600 px-4 sm:px-5 py-2.5 sm:py-3 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           {accessStatus === 'ready'
             ? 'Consultation Ready'
@@ -83,7 +83,7 @@ function SummaryTile({ label, value, caption }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
-      <p className="mt-3 text-lg font-semibold text-slate-900">{value}</p>
+      <p className="mt-2 sm:mt-3 text-base sm:text-lg font-semibold text-slate-900">{value}</p>
       <p className="mt-1 text-sm text-slate-500">{caption}</p>
     </div>
   );

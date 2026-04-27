@@ -181,13 +181,6 @@ export default function AdminConsultations() {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [assignmentNote, setAssignmentNote] = useState('');
 
-  // PRIVACY-FIRST: Full access state
-  const [unlockedConsultations, setUnlockedConsultations] = useState(() => {
-    // Pre-unlock consultations that already have access logs (e.g., #MH-4916)
-    return mockConsultations.filter(c => c.accessLogs.length > 0).map(c => c.id);
-  });
-  const [showAccessModal, setShowAccessModal] = useState(false);
-  const [accessReason, setAccessReason] = useState('');
 
   const filtered = consultations.filter(c => {
     const matchStatus = filter === 'all' || c.status === filter;
@@ -198,36 +191,6 @@ export default function AdminConsultations() {
     return matchStatus && matchType && matchSearch;
   });
 
-  // PRIVACY-FIRST: Check if consultation has full access unlocked
-  const hasFullAccess = (consultationId) => unlockedConsultations.includes(consultationId);
-
-  // PRIVACY-FIRST: Request full access
-  const handleRequestAccess = () => {
-    if (!accessReason.trim() || !selectedConsultation) return;
-
-    const newLog = {
-      admin: currentAdmin,
-      action: 'Viewed Full Data',
-      reason: accessReason,
-      timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
-    };
-
-    // Update consultation with new access log
-    setConsultations(prev => prev.map(c =>
-      c.id === selectedConsultation.id
-        ? { ...c, accessLogs: [...c.accessLogs, newLog] }
-        : c
-    ));
-
-    // Unlock this consultation
-    setUnlockedConsultations(prev => [...prev, selectedConsultation.id]);
-
-    // Log to console (would be API call in production)
-    console.log(`[AUDIT] ${currentAdmin} unlocked ${selectedConsultation.id} - Reason: ${accessReason}`);
-
-    setShowAccessModal(false);
-    setAccessReason('');
-  };
 
   const handleAssignDoctor = () => {
     if (!selectedDoctor || !selectedConsultation) return;
@@ -281,24 +244,7 @@ export default function AdminConsultations() {
         ))}
       </div>
 
-      {/* Quick Actions */}
-      {stats.unassigned > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">⚠️</span>
-            <div>
-              <p className="font-semibold text-red-700">{stats.unassigned} consultations need doctor assignment</p>
-              <p className="text-sm text-red-600">Some patients are waiting for doctor assignment</p>
-            </div>
-          </div>
-          <button 
-            onClick={() => setFilter('unassigned')}
-            className="bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-700"
-          >
-            View Unassigned
-          </button>
-        </div>
-      )}
+     
 
       {/* Controls */}
       <div className="flex flex-col gap-3">
@@ -320,12 +266,12 @@ export default function AdminConsultations() {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table - Minimal Columns */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-x-auto">
         <table className="w-full text-base">
           <thead className="bg-slate-50 border-b border-slate-100">
             <tr>
-              {['ID', 'Patient', 'Doctor', 'Type', 'Issue', 'Date & Time', 'Duration', 'Amount', 'Status', 'Action'].map(h => (
+              {['ID', 'Patient', 'Doctor', 'Type', 'Date', 'Amount', 'Status', 'Action'].map(h => (
                 <th key={h} className="px-4 py-3 text-left text-base font-semibold text-slate-500 uppercase tracking-wide">{h}</th>
               ))}
             </tr>
@@ -334,24 +280,14 @@ export default function AdminConsultations() {
             {filtered.map(c => (
               <tr key={c.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3 font-mono text-base text-slate-500">{c.id}</td>
-                <td className="px-4 py-3 text-slate-700 font-medium">
-                  <div className="flex items-center gap-2">
-                    <span>{c.patientAlias}</span>
-                    <span className="text-xs text-slate-400">(Alias)</span>
-                  </div>
-                </td>
+                <td className="px-4 py-3 text-slate-700 font-medium">{c.patientAlias}</td>
                 <td className="px-4 py-3 text-slate-700">
-                  {c.doctor || <span className="text-red-500 font-medium">⚠️ Not assigned</span>}
+                  {c.doctor || <span className="text-red-500">Not assigned</span>}
                 </td>
                 <td className="px-4 py-3">
                   <span className={`text-base px-2.5 py-1 rounded-full font-medium ${typeStyles[c.type]}`}>{c.type}</span>
                 </td>
-                <td className="px-4 py-3 text-slate-500 max-w-xs truncate">{c.issue}</td>
-                <td className="px-4 py-3 text-slate-600 text-base">
-                  <div>{c.date}</div>
-                  <div className="text-slate-400 text-sm">{c.time}</div>
-                </td>
-                <td className="px-4 py-3 text-slate-500">{c.duration}</td>
+                <td className="px-4 py-3 text-slate-600">{c.date}</td>
                 <td className="px-4 py-3 font-semibold text-slate-700">{c.amount}</td>
                 <td className="px-4 py-3">
                   <span className={`text-base px-2.5 py-1 rounded-full font-medium ${statusStyles[c.status]}`}>{c.status}</span>
@@ -383,7 +319,7 @@ export default function AdminConsultations() {
 
       {/* Assignment Modal */}
       {showAssignModal && selectedConsultation && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowAssignModal(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6">
             <h2 className="text-xl font-bold text-slate-800 mb-2">Assign Doctor</h2>
@@ -462,196 +398,123 @@ export default function AdminConsultations() {
               <h2 className="text-xl font-bold text-slate-800">Consultation Details</h2>
               <button onClick={() => setSelectedConsultation(null)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400">✕</button>
             </div>
-            <div className="p-6 space-y-6">
-              {/* Header info */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold">Consultation ID</p>
-                  <p className="text-base font-mono text-slate-800 mt-1">{selectedConsultation.id}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold">Status</p>
-                  <div className="mt-1">
-                    <span className={`text-base px-3 py-1 rounded-full font-medium ${statusStyles[selectedConsultation.status]}`}>{selectedConsultation.status}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Patient & Doctor - SAFE DATA ONLY */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 rounded-xl">
-                  <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Patient</p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-base font-semibold text-slate-800">{selectedConsultation.patientAlias}</p>
-                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">Alias</span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">Full name protected</p>
-                </div>
-                <div className={`p-4 rounded-xl ${selectedConsultation.doctor ? 'bg-slate-50' : 'bg-red-50 border border-red-200'}`}>
-                  <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Doctor</p>
-                  <p className="text-base font-semibold text-slate-800">
-                    {selectedConsultation.doctor || <span className="text-red-600">⚠️ Not assigned - Action required</span>}
-                  </p>
-                </div>
-              </div>
-
-              {/* PRIVACY-FIRST: Access Control Banner */}
-              {!hasFullAccess(selectedConsultation.id) ? (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="text-amber-600 text-xl">🔒</span>
-                    <div className="flex-1">
-                      <p className="font-semibold text-amber-800">Full Data Locked</p>
-                      <p className="text-sm text-amber-600 mt-1">Description, files, messages, and prescription are hidden for privacy.</p>
-                    </div>
-                    <button
-                      onClick={() => setShowAccessModal(true)}
-                      className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-amber-700"
-                    >
-                      Request Full Access
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-                  <div className="flex items-center gap-3">
-                    <span className="text-emerald-600 text-xl">🔓</span>
-                    <div>
-                      <p className="font-semibold text-emerald-800">Full Data Unlocked</p>
-                      <p className="text-sm text-emerald-600">You have full access to this consultation</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Details */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold">Type</p>
-                  <p className="text-base mt-1"><span className={`px-2.5 py-1 rounded-full font-medium text-base ${typeStyles[selectedConsultation.type]}`}>{selectedConsultation.type}</span></p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold">Amount</p>
-                  <p className="text-base font-bold text-slate-800 mt-1">{selectedConsultation.amount}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold">Date & Time</p>
-                  <p className="text-base text-slate-800 mt-1">{selectedConsultation.date} at {selectedConsultation.time}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold">Duration</p>
-                  <p className="text-base text-slate-800 mt-1">{selectedConsultation.duration}</p>
-                </div>
-              </div>
-
-              {/* Issue - Always visible (safe) */}
-              <div>
-                <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Chief Complaint</p>
-                <p className="text-base text-slate-700 p-3 bg-slate-50 rounded-lg">{selectedConsultation.issue}</p>
-              </div>
-
-              {/* PRIVACY-FIRST: Full Data Section (conditional) */}
-              {hasFullAccess(selectedConsultation.id) && (
-                <div className="space-y-4 border-t border-slate-200 pt-4">
-                  <h4 className="font-bold text-slate-800 flex items-center gap-2">
-                    <span>🔓</span> Full Consultation Data
-                  </h4>
-
-                  {/* Full Description */}
+            <div className="p-6 space-y-5">
+              {/* Single Card with All Details */}
+              <div className="bg-white rounded-xl p-5 border border-slate-200">
+                <h3 className="font-bold text-slate-800 mb-4">Consultation Details</h3>
+                
+                {/* Basic Info */}
+                <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
                   <div>
-                    <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Detailed Description</p>
-                    <p className="text-base text-slate-700 p-3 bg-slate-50 rounded-lg">{selectedConsultation.fullDescription}</p>
+                    <p className="text-xs text-slate-500">Consultation ID</p>
+                    <p className="font-medium text-slate-800 font-mono">{selectedConsultation.id}</p>
                   </div>
-
-                  {/* Uploaded Files */}
-                  {selectedConsultation.uploadedFiles.length > 0 && (
-                    <div>
-                      <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Uploaded Files</p>
-                      <div className="space-y-2">
-                        {selectedConsultation.uploadedFiles.map((file, i) => (
-                          <div key={i} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                            <div className="flex items-center gap-3">
-                              <span className="text-2xl">📄</span>
-                              <div>
-                                <p className="font-medium text-slate-800">{file.name}</p>
-                                <p className="text-sm text-slate-500">{file.size}</p>
-                              </div>
-                            </div>
-                            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">Download</button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Messages */}
-                  {selectedConsultation.messages.length > 0 && (
-                    <div>
-                      <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Messages</p>
-                      <div className="space-y-2 max-h-48 overflow-y-auto">
-                        {selectedConsultation.messages.map((msg, i) => (
-                          <div key={i} className={`p-3 rounded-lg ${msg.sender === 'patient' ? 'bg-blue-50 ml-4' : 'bg-emerald-50 mr-4'}`}>
-                                <p className="text-sm font-medium text-slate-700">{msg.sender === 'patient' ? 'Patient' : 'Doctor'}</p>
-                                <p className="text-sm text-slate-600">{msg.text}</p>
-                                <p className="text-xs text-slate-400 mt-1">{msg.time}</p>
-                              </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Prescription */}
-                  {selectedConsultation.prescription && (
-                    <div>
-                      <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Prescription</p>
-                      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
-                        <p className="font-medium text-slate-800">{selectedConsultation.prescription.medication}</p>
-                        <p className="text-sm text-slate-600">Dosage: {selectedConsultation.prescription.dosage}</p>
-                        <p className="text-sm text-slate-600">Duration: {selectedConsultation.prescription.duration}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Access Logs */}
-                  {selectedConsultation.accessLogs.length > 0 && (
-                    <div>
-                      <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Access Audit Log</p>
-                      <div className="space-y-2">
-                        {selectedConsultation.accessLogs.map((log, i) => (
-                          <div key={i} className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg text-sm">
-                            <span className="text-blue-600">👤</span>
-                            <div className="flex-1">
-                              <p className="font-medium text-slate-800">{log.admin}</p>
-                              <p className="text-slate-600">{log.action} • {log.reason}</p>
-                            </div>
-                            <p className="text-slate-400 text-xs">{log.timestamp}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Rating */}
-              {selectedConsultation.rating && (
-                <div>
-                  <p className="text-sm text-slate-500 uppercase font-semibold mb-2">Patient Rating</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">⭐</span>
-                    <span className="text-base font-bold text-slate-800">{selectedConsultation.rating} / 5</span>
+                  <div>
+                    <p className="text-xs text-slate-500">Status</p>
+                    <span className={`text-base px-2.5 py-1 rounded-full font-medium ${statusStyles[selectedConsultation.status]}`}>{selectedConsultation.status}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Patient</p>
+                    <p className="font-medium text-slate-800">{selectedConsultation.patientAlias}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Doctor</p>
+                    <p className="font-medium text-slate-800">{selectedConsultation.doctor || 'Not assigned'}</p>
                   </div>
                 </div>
-              )}
+
+                {/* Consultation Info */}
+                <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+                  <div>
+                    <p className="text-xs text-slate-500">Type</p>
+                    <span className={`text-base px-2.5 py-1 rounded-full font-medium ${typeStyles[selectedConsultation.type]}`}>{selectedConsultation.type}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Amount (Doctor Fee)</p>
+                    <p className="font-medium text-slate-800">{selectedConsultation.amount}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Date & Time</p>
+                    <p className="font-medium text-slate-800">{selectedConsultation.date} at {selectedConsultation.time}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Duration</p>
+                    <p className="font-medium text-slate-800">{selectedConsultation.duration}</p>
+                  </div>
+                </div>
+
+                {/* Issue */}
+                <div className="mb-5 pb-4 border-b border-slate-100">
+                  <p className="text-xs text-slate-500 mb-1">Chief Complaint</p>
+                  <p className="font-medium text-slate-800">{selectedConsultation.issue}</p>
+                </div>
+
+                {/* Full Description */}
+                <div className="mb-5 pb-4 border-b border-slate-100">
+                  <p className="text-xs text-slate-500 mb-1">Detailed Description</p>
+                  <p className="text-sm text-slate-700">{selectedConsultation.fullDescription}</p>
+                </div>
+
+                {/* Files */}
+                {selectedConsultation.uploadedFiles.length > 0 && (
+                  <div className="mb-5 pb-4 border-b border-slate-100">
+                    <p className="text-xs text-slate-500 mb-2">Uploaded Files</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedConsultation.uploadedFiles.map((file, i) => (
+                        <div key={i} className="bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
+                          <p className="text-sm font-medium text-slate-800">{file.name}</p>
+                          <p className="text-xs text-slate-500">{file.size}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Messages */}
+                {selectedConsultation.messages.length > 0 && (
+                  <div className="mb-5 pb-4 border-b border-slate-100">
+                    <p className="text-xs text-slate-500 mb-2">Messages</p>
+                    <div className="space-y-2 max-h-48 overflow-y-auto bg-slate-50 rounded-lg p-3">
+                      {selectedConsultation.messages.map((msg, i) => (
+                        <div key={i} className={`p-2 rounded-lg text-sm ${msg.sender === 'patient' ? 'bg-blue-50 ml-4' : 'bg-emerald-50 mr-4'}`}>
+                          <p className="font-medium text-slate-700">{msg.sender === 'patient' ? 'Patient' : 'Doctor'}</p>
+                          <p className="text-slate-600">{msg.text}</p>
+                          <p className="text-xs text-slate-400">{msg.time}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Prescription */}
+                {selectedConsultation.prescription && (
+                  <div className="mb-5 pb-4 border-b border-slate-100">
+                    <p className="text-xs text-slate-500 mb-2">Prescription</p>
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+                      <p className="font-medium text-slate-800">{selectedConsultation.prescription.medication}</p>
+                      <p className="text-sm text-slate-600">Dosage: {selectedConsultation.prescription.dosage}</p>
+                      <p className="text-sm text-slate-600">Duration: {selectedConsultation.prescription.duration}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rating */}
+                {selectedConsultation.rating && (
+                  <div>
+                    <p className="text-xs text-slate-500 mb-1">Patient Rating</p>
+                    <p className="font-medium text-slate-800">⭐ {selectedConsultation.rating} / 5</p>
+                  </div>
+                )}
+              </div>
 
               {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t border-slate-100">
+              <div className="flex gap-3 pt-2">
                 {selectedConsultation.status === 'unassigned' && (
                   <button 
                     onClick={() => setShowAssignModal(true)}
                     className="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-red-700"
                   >
-                    ⚠️ Assign Doctor Now
+                    Assign Doctor
                   </button>
                 )}
                 <button className="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-blue-700">Download Report</button>
@@ -662,65 +525,6 @@ export default function AdminConsultations() {
         </div>
       )}
 
-      {/* PRIVACY-FIRST: Access Request Modal */}
-      {showAccessModal && selectedConsultation && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowAccessModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="text-2xl">🔒</span>
-              <h2 className="text-xl font-bold text-slate-800">Request Full Access</h2>
-            </div>
-
-            <p className="text-sm text-slate-500 mb-4">
-              You are requesting access to full consultation data for <span className="font-mono font-medium">{selectedConsultation.id}</span>.
-            </p>
-
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
-              <p className="text-sm font-medium text-amber-800">⚠️ This will reveal:</p>
-              <ul className="text-sm text-amber-700 mt-2 space-y-1">
-                <li>• Full patient description</li>
-                <li>• Uploaded medical files</li>
-                <li>• Messages/chat history</li>
-                <li>• Prescription details</li>
-              </ul>
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Reason for Access <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                value={accessReason}
-                onChange={(e) => setAccessReason(e.target.value)}
-                placeholder="e.g., Patient complaint review, Doctor verification, Legal request..."
-                rows={3}
-                className="w-full border border-slate-200 rounded-xl px-4 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-200"
-              />
-              <p className="text-xs text-slate-400 mt-1">This will be logged for audit purposes.</p>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={handleRequestAccess}
-                disabled={!accessReason.trim()}
-                className="flex-1 bg-amber-600 text-white px-4 py-2.5 rounded-xl font-medium hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Confirm & Unlock
-              </button>
-              <button
-                onClick={() => {
-                  setShowAccessModal(false);
-                  setAccessReason('');
-                }}
-                className="flex-1 border border-slate-200 text-slate-600 px-4 py-2.5 rounded-xl font-medium hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

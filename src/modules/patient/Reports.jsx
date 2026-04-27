@@ -50,8 +50,8 @@ export default function PatientReports() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Reports & Documents</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Reports & Documents</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Store private lab reports, consultation summaries, prescriptions, and self-uploaded files in one place.
           </p>
         </div>
@@ -64,7 +64,7 @@ export default function PatientReports() {
         </button>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
         <div className="space-y-3">
           {reports.map((report) => (
             <button
@@ -156,8 +156,8 @@ export default function PatientReports() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-xl">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Upload Document</h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">Upload Document</h2>
+              <p className="mt-1 text-xs sm:text-sm text-slate-500">
                 Tag sensitive files clearly so they remain protected and easy to identify in your records.
               </p>
             </div>

@@ -126,7 +126,7 @@ export default function DoctorCalls() {
               <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
                 <span className="text-xl">Call</span>
               </div>
-              <h2 className="text-lg font-bold text-slate-800">{confirmModal.title}</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-800">{confirmModal.title}</h2>
             </div>
 
             <div className="bg-slate-50 rounded-lg p-4 mb-4">
@@ -154,8 +154,8 @@ export default function DoctorCalls() {
       )}
 
       <div>
-        <h1 className="text-xl font-bold text-slate-800">Audio & Video Calls</h1>
-        <p className="text-slate-500 text-base">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-800">Audio & Video Calls</h1>
+        <p className="text-slate-500 text-sm sm:text-base">
           {waitingCount > 0 && <span className="text-orange-600 font-semibold">{waitingCount} patient{waitingCount > 1 ? 's' : ''} in waiting room · </span>}
           {calls.filter((call) => call.status === 'scheduled').length} upcoming call{calls.filter((call) => call.status === 'scheduled').length !== 1 ? 's' : ''} today
         </p>
@@ -168,7 +168,7 @@ export default function DoctorCalls() {
               <button
                 key={item}
                 onClick={() => setTab(item)}
-                className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === item ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}
+                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${tab === item ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}
               >
                 {item}
               </button>
@@ -181,7 +181,7 @@ export default function DoctorCalls() {
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     {['Type', 'Patient', 'Concern', 'Scheduled', 'Fee', 'Status', 'Action'].map((heading) => (
-                      <th key={heading} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{heading}</th>
+                      <th key={heading} className="text-left px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{heading}</th>
                     ))}
                   </tr>
                 </thead>
@@ -190,10 +190,10 @@ export default function DoctorCalls() {
                     const status = STATUS_INFO[call.status];
                     return (
                       <tr key={call.id} className={`hover:bg-slate-50/60 transition-colors ${call.status === 'in_waiting_room' ? 'bg-orange-50/30' : ''}`}>
-                        <td className="px-4 py-3.5">
+                        <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                           <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[call.type]}`}>{call.type}</span>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
                               <span className="text-sm font-bold text-emerald-700">{call.patient.slice(-2)}</span>
@@ -204,13 +204,13 @@ export default function DoctorCalls() {
                         <td className="px-4 py-3.5 text-sm text-slate-600">{call.concern}</td>
                         <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{call.scheduledAt}</td>
                         <td className="px-4 py-3.5 text-base font-semibold text-slate-800 whitespace-nowrap">Rs {call.fee}</td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                           <div className="flex items-center gap-1.5">
                             <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
                             <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${status.cls}`}>{status.label}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                           {call.status === 'in_waiting_room' ? (
                             <button
                               onClick={() => handleAnswerNowClick(call)}

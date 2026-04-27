@@ -62,7 +62,7 @@ const CHATS = [
 function InitialAvatar({ name }) {
   const initials = name.split(' ').map((word) => word[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-700">
+    <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs sm:text-sm font-bold text-teal-700">
       {initials}
     </div>
   );
@@ -91,8 +91,8 @@ export default function PatientChatHistory() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Chat History</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Chat History</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Review past live chat consultations, summary notes, and follow-up recommendations.
           </p>
         </div>
@@ -104,19 +104,19 @@ export default function PatientChatHistory() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((item) => (
           <div key={item.label} className={`rounded-2xl border border-slate-200 p-4 ${item.tone}`}>
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-900 text-white">
               <item.icon className="h-5 w-5" />
             </div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
-            <p className="mt-2 text-2xl font-bold text-slate-900">{item.value}</p>
+            <p className="mt-2 text-xl sm:text-2xl font-bold text-slate-900">{item.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5 min-h-[620px]">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-5 min-h-[500px] sm:min-h-[700px]">
         <div className="lg:col-span-2 overflow-y-auto rounded-[28px] border border-slate-200 bg-white shadow-sm">
           {CHATS.map((item) => (
             <button

@@ -118,7 +118,7 @@ export default function DoctorCompleted() {
               <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
                 <span className="text-xl">✓</span>
               </div>
-              <h2 className="text-lg font-bold text-slate-800">{confirmModal.title}</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-800">{confirmModal.title}</h2>
             </div>
 
             <div className="bg-slate-50 rounded-lg p-4 mb-4">
@@ -144,8 +144,8 @@ export default function DoctorCompleted() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Completed Consultations</h1>
-          <p className="text-slate-500 text-base">{completed.filter(c => c.status === 'completed').length} completed · Total earnings: <span className="font-semibold text-emerald-600">₹{totalEarnings.toLocaleString('en-IN')}</span></p>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-800">Completed Consultations</h1>
+          <p className="text-slate-500 text-sm sm:text-base">{completed.filter(c => c.status === 'completed').length} completed · Total earnings: <span className="font-semibold text-emerald-600">₹{totalEarnings.toLocaleString('en-IN')}</span></p>
         </div>
       </div>
 
@@ -153,7 +153,7 @@ export default function DoctorCompleted() {
       <div className="flex flex-wrap gap-2">
         {TAB_FILTERS.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
             {t}
           </button>
         ))}
@@ -165,7 +165,7 @@ export default function DoctorCompleted() {
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 {['Type', 'Patient', 'Concern', 'Date', 'Duration', 'Earnings', 'Prescription', 'Status', 'Notes'].map(h => (
-                  <th key={h} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                  <th key={h} className="text-left px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -176,10 +176,10 @@ export default function DoctorCompleted() {
                 return (
                   <React.Fragment key={c.id}>
                     <tr className="border-b border-slate-100 hover:bg-slate-50/60 transition-colors">
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[c.type]}`}>{c.type}</span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 bg-slate-100 rounded-full flex items-center justify-center shrink-0">
                             <span className="text-sm font-bold text-slate-600">{c.patient.slice(-2)}</span>
@@ -187,13 +187,13 @@ export default function DoctorCompleted() {
                           <span className="text-base font-medium text-slate-800">{c.patient}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-600">{c.concern}</td>
-                      <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{c.date}</td>
-                      <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{c.duration}</td>
-                      <td className="px-4 py-3.5 text-base font-semibold whitespace-nowrap">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-600">{c.concern}</td>
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-500 whitespace-nowrap">{c.date}</td>
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-500 whitespace-nowrap">{c.duration}</td>
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-sm sm:text-base font-semibold whitespace-nowrap">
                         {c.earning > 0 ? <span className="text-emerald-600">₹{c.earning}</span> : <span className="text-slate-400">—</span>}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         {c.status === 'completed' ? (
                           c.prescriptionIssued
                             ? <span className="text-sm text-emerald-600 font-semibold whitespace-nowrap">Issued ✓</span>
@@ -204,10 +204,10 @@ export default function DoctorCompleted() {
                               </button>
                         ) : <span className="text-sm text-slate-400">—</span>}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${s.cls}`}>{s.label}</span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         {c.status === 'completed' && (
                           <div className="flex gap-1.5 flex-wrap">
                             <button

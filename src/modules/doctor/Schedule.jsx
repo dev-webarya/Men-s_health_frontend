@@ -1,24 +1,58 @@
 import React, { useState } from 'react';
+import { 
+  Calendar, Clock, Video, Phone, MessageSquare, Mail, 
+  Zap, CheckCircle, XCircle, ChevronDown, ChevronUp,
+  Save, RotateCcw, Sun, Moon, AlertCircle
+} from 'lucide-react';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const TIME_SLOTS = ['09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '02:00 PM', '03:00 PM', '04:00 PM', '05:00 PM', '06:00 PM'];
-const MODES = ['Video', 'Audio', 'Chat', 'Message', 'Clinic'];
+const DAYS = [
+  { key: 'Monday', label: 'Mon', full: 'Monday' },
+  { key: 'Tuesday', label: 'Tue', full: 'Tuesday' },
+  { key: 'Wednesday', label: 'Wed', full: 'Wednesday' },
+  { key: 'Thursday', label: 'Thu', full: 'Thursday' },
+  { key: 'Friday', label: 'Fri', full: 'Friday' },
+  { key: 'Saturday', label: 'Sat', full: 'Saturday' },
+  { key: 'Sunday', label: 'Sun', full: 'Sunday' },
+];
+
+const TIME_SLOTS = [
+  '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
+  '12:00 PM', '12:30 PM', '01:00 PM', '01:30 PM', '02:00 PM', '02:30 PM',
+  '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM'
+];
+
+const MODES = [
+  { key: 'Video', icon: Video, label: 'Video', color: 'bg-blue-500', lightColor: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { key: 'Audio', icon: Phone, label: 'Audio', color: 'bg-purple-500', lightColor: 'bg-purple-50 text-purple-700 border-purple-200' },
+  { key: 'Chat', icon: MessageSquare, label: 'Live Chat', color: 'bg-teal-500', lightColor: 'bg-teal-50 text-teal-700 border-teal-200' },
+  { key: 'Message', icon: Mail, label: 'Messaging', color: 'bg-orange-500', lightColor: 'bg-orange-50 text-orange-700 border-orange-200' },
+];
+
+const QUICK_TEMPLATES = [
+  { name: 'Full Week (9-5)', schedule: { Monday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Tuesday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Wednesday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Thursday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Friday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Saturday: { active: false, instantEnabled: false, modes: [], slots: [] }, Sunday: { active: false, instantEnabled: false, modes: [], slots: [] } } },
+  { name: 'Weekends Only', schedule: { Monday: { active: false, instantEnabled: false, modes: [], slots: [] }, Tuesday: { active: false, instantEnabled: false, modes: [], slots: [] }, Wednesday: { active: false, instantEnabled: false, modes: [], slots: [] }, Thursday: { active: false, instantEnabled: false, modes: [], slots: [] }, Friday: { active: false, instantEnabled: false, modes: [], slots: [] }, Saturday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '06:00 PM') }, Sunday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '06:00 PM') } } },
+  { name: 'Evenings Only', schedule: { Monday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Tuesday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Wednesday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Thursday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Friday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Saturday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '08:00 PM') }, Sunday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '08:00 PM') } } },
+];
 
 const initialSchedule = {
-  Monday:    { active: true,  instantEnabled: true,  modes: ['Video', 'Audio', 'Chat'], slots: ['09:00 AM', '10:00 AM', '04:00 PM'] },
-  Tuesday:   { active: true,  instantEnabled: false, modes: ['Video', 'Chat'],          slots: ['09:00 AM', '11:00 AM'] },
+  Monday:    { active: true,  instantEnabled: true,  modes: ['Video', 'Audio', 'Chat'], slots: ['09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM', '04:00 PM'] },
+  Tuesday:   { active: true,  instantEnabled: false, modes: ['Video', 'Chat'],          slots: ['09:00 AM', '10:00 AM', '11:00 AM', '02:00 PM', '03:00 PM', '04:00 PM'] },
   Wednesday: { active: false, instantEnabled: false, modes: [],                         slots: [] },
-  Thursday:  { active: true,  instantEnabled: true,  modes: ['Video', 'Audio', 'Chat'], slots: ['10:00 AM', '02:00 PM', '05:00 PM'] },
-  Friday:    { active: true,  instantEnabled: false, modes: ['Audio', 'Chat'],          slots: ['09:00 AM', '03:00 PM'] },
-  Saturday:  { active: true,  instantEnabled: true,  modes: ['Chat', 'Message'],        slots: ['10:00 AM', '11:00 AM'] },
+  Thursday:  { active: true,  instantEnabled: true,  modes: ['Video', 'Audio', 'Chat'], slots: ['10:00 AM', '10:30 AM', '11:00 AM', '02:00 PM', '02:30 PM', '03:00 PM', '04:00 PM', '05:00 PM'] },
+  Friday:    { active: true,  instantEnabled: false, modes: ['Audio', 'Chat'],          slots: ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM'] },
+  Saturday:  { active: true,  instantEnabled: true,  modes: ['Chat', 'Message'],        slots: ['10:00 AM', '11:00 AM', '12:00 PM', '02:00 PM'] },
   Sunday:    { active: false, instantEnabled: false, modes: [],                         slots: [] },
 };
 
-function Toggle({ checked, onChange }) {
+function Toggle({ checked, onChange, size = 'md' }) {
+  const sizes = { sm: 'w-8 h-4', md: 'w-11 h-6', lg: 'w-14 h-7' };
+  const thumbSizes = { sm: 'w-3 h-3', md: 'w-5 h-5', lg: 'w-6 h-6' };
+  const translate = { sm: 'translate-x-4', md: 'translate-x-5', lg: 'translate-x-7' };
+  
   return (
     <button onClick={onChange}
-      className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-emerald-500' : 'bg-slate-200'}`}>
-      <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      className={`relative ${sizes[size]} rounded-full transition-all duration-300 ${checked ? 'bg-emerald-500 shadow-emerald-200' : 'bg-slate-300'} shadow-inner`}>
+      <span className={`absolute top-0.5 left-0.5 ${thumbSizes[size]} bg-white rounded-full shadow-md transition-all duration-300 ${checked ? translate[size] : ''}`} />
     </button>
   );
 }
@@ -26,83 +60,181 @@ function Toggle({ checked, onChange }) {
 export default function DoctorSchedule() {
   const [schedule, setSchedule] = useState(initialSchedule);
   const [saved, setSaved] = useState(false);
+  const [activeTemplate, setActiveTemplate] = useState(null);
+  const [showTips, setShowTips] = useState(true);
 
-  const toggleDay     = day => setSchedule(p => ({ ...p, [day]: { ...p[day], active: !p[day].active } }));
+  const toggleDay = day => setSchedule(p => ({ 
+    ...p, 
+    [day]: { ...p[day], active: !p[day].active, modes: !p[day].active ? ['Video', 'Chat'] : [], slots: !p[day].active ? ['09:00 AM', '10:00 AM', '02:00 PM'] : [] } 
+  }));
+  
   const toggleInstant = day => setSchedule(p => ({ ...p, [day]: { ...p[day], instantEnabled: !p[day].instantEnabled } }));
-  const toggleMode    = (day, mode) => setSchedule(p => ({
+  
+  const toggleMode = (day, mode) => setSchedule(p => ({
     ...p, [day]: { ...p[day], modes: p[day].modes.includes(mode) ? p[day].modes.filter(m => m !== mode) : [...p[day].modes, mode] }
   }));
-  const toggleSlot    = (day, slot) => setSchedule(p => ({
+  
+  const toggleSlot = (day, slot) => setSchedule(p => ({
     ...p, [day]: { ...p[day], slots: p[day].slots.includes(slot) ? p[day].slots.filter(s => s !== slot) : [...p[day].slots, slot] }
   }));
 
-  const handleSave = () => { setSaved(true); setTimeout(() => setSaved(false), 2500); };
+  const applyTemplate = (template) => {
+    setSchedule(template.schedule);
+    setActiveTemplate(template.name);
+    setSaved(false);
+  };
+
+  const handleSave = () => { 
+    setSaved(true); 
+    setTimeout(() => setSaved(false), 3000); 
+  };
+
+  const resetSchedule = () => {
+    if (window.confirm('Reset to default schedule?')) {
+      setSchedule(initialSchedule);
+      setActiveTemplate(null);
+      setSaved(false);
+    }
+  };
 
   const activeCount = Object.values(schedule).filter(d => d.active).length;
+  const totalSlots = Object.values(schedule).reduce((acc, d) => acc + (d.active ? d.slots.length : 0), 0);
+  const instantDays = Object.values(schedule).filter(d => d.active && d.instantEnabled).length;
 
   return (
-    <div className="space-y-5">
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">Availability</h1>
-          <p className="text-slate-500 text-base">{activeCount} working day{activeCount !== 1 ? 's' : ''} configured. Patients can only book during your available slots.</p>
+    <div className="space-y-6">
+      
+      {/* Quick Templates */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h3 className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Quick Templates</h3>
+        <div className="flex flex-wrap gap-2">
+          {QUICK_TEMPLATES.map(template => (
+            <button
+              key={template.name}
+              onClick={() => applyTemplate(template)}
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all ${
+                activeTemplate === template.name
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50'
+              }`}
+            >
+              {template.name}
+            </button>
+          ))}
         </div>
-        <button onClick={handleSave}
-          className={`px-5 py-2 rounded-lg text-base font-semibold transition-colors shadow-sm ${saved ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}`}>
-          {saved ? '✓ Saved' : 'Save Schedule'}
-        </button>
       </div>
 
-      <div className="bg-blue-50 border border-blue-100 rounded-lg p-3.5 text-sm text-blue-700 font-medium">
-        💡 Enable <strong>Accept Instant Requests</strong> on a day to allow patients to request immediate consultations outside scheduled slots.
-      </div>
+      {/* Tips Banner */}
+     
 
-      <div className="space-y-3">
-        {DAYS.map(day => {
-          const d = schedule[day];
+      {/* Weekly Schedule */}
+      <div className="space-y-4">
+        <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <Sun className="w-5 h-5 text-amber-500" />
+          Weekly Schedule
+        </h2>
+
+        {DAYS.map(({ key, label, full }) => {
+          const d = schedule[key];
+          const isExpanded = d.active;
+          
           return (
-            <div key={day} className={`bg-white rounded-lg border transition-colors ${d.active ? 'border-slate-200' : 'border-slate-100'}`}>
-              {/* Day header */}
-              <div className="flex items-center gap-3 px-5 py-3.5">
-                <Toggle checked={d.active} onChange={() => toggleDay(day)} />
-                <h3 className={`text-base font-semibold ${d.active ? 'text-slate-800' : 'text-slate-400'}`}>{day}</h3>
-                {!d.active && <span className="text-sm text-slate-400 ml-auto font-medium">Day off</span>}
-                {d.active && (
-                  <div className="ml-auto flex items-center gap-2">
-                    <span className="text-sm text-slate-600 font-medium">Accept instant requests</span>
-                    <Toggle checked={d.instantEnabled} onChange={() => toggleInstant(day)} />
+            <div key={key} 
+              className={`bg-white rounded-xl border-2 transition-all duration-300 overflow-hidden ${
+                d.active ? 'border-emerald-200 shadow-md' : 'border-slate-200 opacity-75'
+              }`}>
+              {/* Day Header */}
+              <div className={`flex items-center gap-2 sm:gap-4 px-3 sm:px-5 py-3 sm:py-4 ${d.active ? 'bg-gradient-to-r from-emerald-50 to-white' : 'bg-slate-50'}`}>
+                {/* Day Toggle */}
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold text-base sm:text-lg ${
+                    d.active ? 'bg-emerald-500 text-white shadow-lg' : 'bg-slate-200 text-slate-400'
+                  }`}>
+                    {label}
                   </div>
-                )}
+                  <div>
+                    <h3 className={`text-sm sm:text-base font-semibold ${d.active ? 'text-slate-800' : 'text-slate-400'}`}>{full}</h3>
+                    <p className="text-xs sm:text-sm text-slate-500">
+                      {d.active ? `${d.slots.length} slots · ${d.modes.length} modes` : 'Day off'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="ml-auto flex items-center gap-4">
+                  {d.active && (
+                    <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-white rounded-lg border border-slate-200">
+                      <Zap className={`w-4 h-4 ${d.instantEnabled ? 'text-amber-500' : 'text-slate-400'}`} />
+                      <span className="text-sm text-slate-600">Instant</span>
+                      <Toggle checked={d.instantEnabled} onChange={() => toggleInstant(key)} size="sm" />
+                    </div>
+                  )}
+                  <Toggle checked={d.active} onChange={() => toggleDay(key)} size="md" />
+                </div>
               </div>
 
+              {/* Expanded Content */}
               {d.active && (
-                <div className="px-5 pb-4 space-y-4 border-t border-slate-100 pt-4">
-                  {/* Consultation modes */}
+                <div className="px-3 sm:px-5 pb-3 sm:pb-5 space-y-3 sm:space-y-5 border-t border-slate-100">
+                  {/* Mobile Instant Toggle */}
+                  <div className="sm:hidden flex items-center justify-between py-3 border-b border-slate-100">
+                    <span className="text-sm font-medium text-slate-600 flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-amber-500" />
+                      Accept Instant Requests
+                    </span>
+                    <Toggle checked={d.instantEnabled} onChange={() => toggleInstant(key)} size="sm" />
+                  </div>
+
+                  {/* Consultation Modes */}
                   <div>
-                    <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">Consultation Modes</p>
+                    <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                      <Video className="w-4 h-4 text-slate-400" />
+                      Available Consultation Modes
+                    </h4>
                     <div className="flex flex-wrap gap-2">
-                      {MODES.map(mode => (
-                        <button key={mode} onClick={() => toggleMode(day, mode)}
-                          className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${d.modes.includes(mode) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
-                          {mode}
+                      {MODES.map(({ key: modeKey, icon: Icon, label, lightColor }) => (
+                        <button
+                          key={modeKey}
+                          onClick={() => toggleMode(key, modeKey)}
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-medium transition-all ${
+                            d.modes.includes(modeKey)
+                              ? `${lightColor} border-current shadow-sm`
+                              : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                          {label}
+                          {d.modes.includes(modeKey) && <CheckCircle className="w-4 h-4 ml-1" />}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Time slots */}
+                  {/* Time Slots */}
                   <div>
-                    <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                      Scheduled Slots ({d.slots.length} selected)
-                    </p>
+                    <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-slate-400" />
+                      Time Slots 
+                      <span className="text-xs font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                        {d.slots.length} selected
+                      </span>
+                    </h4>
                     <div className="flex flex-wrap gap-2">
-                      {TIME_SLOTS.map(slot => (
-                        <button key={slot} onClick={() => toggleSlot(day, slot)}
-                          className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${d.slots.includes(slot) ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
-                          {slot}
-                        </button>
-                      ))}
+                      {TIME_SLOTS.map(slot => {
+                        const isSelected = d.slots.includes(slot);
+                        return (
+                          <button
+                            key={slot}
+                            onClick={() => toggleSlot(key, slot)}
+                            className={`px-3 py-2 rounded-lg text-sm font-medium border transition-all ${
+                              isSelected
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
+                                : 'bg-white text-slate-500 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {slot}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -111,9 +243,33 @@ export default function DoctorSchedule() {
           );
         })}
       </div>
+
+      {/* Save Footer */}
+      <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-slate-200 p-4 -mx-4 px-4 lg:mx-0 lg:px-0 lg:rounded-xl lg:border lg:shadow-lg">
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-slate-600">
+            <span className="font-medium text-slate-800">{activeCount} days</span> active with 
+            <span className="font-medium text-slate-800"> {totalSlots} slots</span> total
+          </div>
+          <div className="flex items-center gap-3">
+            <button onClick={resetSchedule}
+              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition-colors">
+              Reset
+            </button>
+            <button onClick={handleSave}
+              className={`px-6 py-2.5 rounded-xl font-semibold transition-all flex items-center gap-2 ${
+                saved ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg'
+              }`}>
+              {saved ? <CheckCircle className="w-5 h-5" /> : <Save className="w-5 h-5" />}
+              {saved ? 'Changes Saved!' : 'Save Schedule'}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
+
 
 
 

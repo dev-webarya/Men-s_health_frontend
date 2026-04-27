@@ -19,8 +19,8 @@ export default function PatientPrescriptions() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Prescriptions & Treatment Plans</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Prescriptions & Treatment Plans</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Active medicines, care notes, and downloadable prescriptions issued after your consultations.
           </p>
         </div>
@@ -39,7 +39,7 @@ export default function PatientPrescriptions() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
         <div className="space-y-3">
           {PRESCRIPTIONS.map((item) => {
             const meta = getConsultationMeta(item.consultType);
@@ -81,7 +81,7 @@ export default function PatientPrescriptions() {
                   <div className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getConsultationMeta(selected.consultType).tone}`}>
                     {selected.consultType} Prescription
                   </div>
-                  <h2 className="mt-3 text-2xl font-bold text-slate-900">{selected.concern}</h2>
+                  <h2 className="mt-3 text-xl sm:text-2xl font-bold text-slate-900">{selected.concern}</h2>
                   <p className="mt-2 text-sm text-slate-600">{selected.summary}</p>
                 </div>
                 <button

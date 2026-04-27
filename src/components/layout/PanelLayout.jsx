@@ -16,7 +16,7 @@ export function PanelLayout({ children, navItems, role = 'patient' }) {
   const roleLabels = {
     patient: '',
     doctor: 'Doctor Workspace',
-    admin: 'Admin Console',
+   
   };
 
   const roleBadgeClass = {

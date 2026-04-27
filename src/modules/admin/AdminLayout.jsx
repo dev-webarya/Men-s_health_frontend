@@ -12,11 +12,7 @@ const adminNav = [
   { to: '/admin/appointments', label: 'Appointments' },
   { to: '/admin/payments', label: 'Payments' },
   { to: '/admin/ratings', label: 'Ratings' },
-  { to: '/admin/complaints', label: 'Complaints', badge: '1', badgeColor: 'bg-red-100 text-red-700' },
-  { to: '/admin/pricing', label: 'Pricing & Categories' },
   { to: '/admin/notifications', label: 'Notifications' },
-  { to: '/admin/privacy-logs', label: 'Privacy Logs' },
-  { to: '/admin/audit-logs', label: 'Audit Logs' },
   { to: '/admin/settings', label: 'Settings' },
   { to: '/admin/profile', label: 'My Profile' },
 ];

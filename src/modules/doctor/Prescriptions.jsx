@@ -296,8 +296,8 @@ export default function DoctorPrescriptions() {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Prescriptions</h1>
-          <p className="text-slate-500 text-base">{issued.filter(p => p.issued).length} issued · {issued.filter(p => !p.issued).length} draft</p>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-800">Prescriptions</h1>
+          <p className="text-slate-500 text-sm sm:text-base">{issued.filter(p => p.issued).length} issued · {issued.filter(p => !p.issued).length} draft</p>
         </div>
         <button onClick={() => setShowNew(true)}
           className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm">
@@ -309,7 +309,7 @@ export default function DoctorPrescriptions() {
       <div className="flex flex-wrap gap-2">
         {['All', 'Issued', 'Draft'].map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
             {t}
           </button>
         ))}
@@ -321,7 +321,7 @@ export default function DoctorPrescriptions() {
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 {['Type', 'Patient', 'Concern', 'Detail', 'Received', 'Fee', 'Payment', 'Action'].map(h => (
-                  <th key={h} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                  <th key={h} className="text-left px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -334,10 +334,10 @@ export default function DoctorPrescriptions() {
                 };
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-4 py-3.5">
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                       <span className="text-sm px-2 py-1 rounded-full font-medium bg-blue-100 text-blue-700">{p.type}</span>
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 bg-slate-100 rounded-full flex items-center justify-center shrink-0">
                           <span className="text-sm font-bold text-slate-600">{p.patient.slice(-2)}</span>
@@ -345,19 +345,19 @@ export default function DoctorPrescriptions() {
                         <span className="text-base font-medium text-slate-800">{p.patient}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-sm text-slate-600">{p.concern}</td>
-                    <td className="px-4 py-3.5 text-sm text-slate-500">{p.detail}</td>
-                    <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{p.received}</td>
-                    <td className="px-4 py-3.5 text-sm font-semibold text-emerald-600">₹{p.fee}</td>
-                    <td className="px-4 py-3.5">
-                      <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${paymentStatusCls[p.paymentStatus]}`}>
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-600">{p.concern}</td>
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-500">{p.detail}</td>
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm text-slate-500 whitespace-nowrap">{p.received}</td>
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5 text-xs sm:text-sm font-semibold text-emerald-600">₹{p.fee}</td>
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
+                      <span className={`text-xs sm:text-sm px-1.5 sm:px-2 py-0.5 rounded-full font-medium ${paymentStatusCls[p.paymentStatus]}`}>
                         {p.paymentStatus === 'paid' && '✓ Paid'}
                         {p.paymentStatus === 'pending' && '⏳ Pending'}
                         {p.paymentStatus === 'failed' && '✕ Failed'}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <button onClick={() => setViewModal(p)} className="text-sm text-blue-600 hover:underline font-medium">View</button>
+                    <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
+                      <button onClick={() => setViewModal(p)} className="text-xs sm:text-sm text-blue-600 hover:underline font-medium">View</button>
                     </td>
                   </tr>
                 );

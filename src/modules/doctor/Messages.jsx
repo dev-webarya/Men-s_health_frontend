@@ -92,8 +92,8 @@ export default function DoctorMessages() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Secure Messages</h1>
-          <p className="text-slate-500 text-base">
+          <h1 className="text-lg sm:text-xl font-bold text-slate-800">Secure Messages</h1>
+          <p className="text-slate-500 text-sm sm:text-base">
             {unreadCount > 0 && <span className="text-blue-600 font-semibold">{unreadCount} unread </span>}
             · {THREADS.filter(t => t.status !== 'closed').length} open threads
           </p>
@@ -104,7 +104,7 @@ export default function DoctorMessages() {
       <div className="flex flex-wrap gap-2">
         {TAB_FILTERS.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
             {t}
           </button>
         ))}

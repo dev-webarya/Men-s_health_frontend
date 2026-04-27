@@ -10,6 +10,7 @@ export default function AdminAppointments() {
   const [appointments, setAppointments] = useState(mockAppointments);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   const filtered = appointments.filter(a => {
     const matchFilter = filter === 'all' || a.status === filter;
@@ -47,12 +48,12 @@ export default function AdminAppointments() {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table - Minimal Columns */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-x-auto">
         <table className="w-full text-base">
           <thead className="bg-slate-50 border-b border-slate-100">
             <tr>
-              {['ID', 'Patient', 'Doctor', 'Location', 'Date & Time', 'Status', 'Action'].map(h => (
+              {['ID', 'Patient', 'Doctor', 'Date', 'Status', 'Action'].map(h => (
                 <th key={h} className="px-4 py-3 text-left text-base font-semibold text-slate-500 uppercase tracking-wide">{h}</th>
               ))}
             </tr>
@@ -63,22 +64,74 @@ export default function AdminAppointments() {
                 <td className="px-4 py-3 font-mono text-base text-slate-500">{a.id}</td>
                 <td className="px-4 py-3 text-slate-700 font-medium">{a.patient}</td>
                 <td className="px-4 py-3 text-slate-600">{a.doctor || <span className="text-red-500">Unassigned</span>}</td>
-                <td className="px-4 py-3 text-slate-600">{a.location}</td>
-                <td className="px-4 py-3 text-slate-600">
-                  <div>{a.date}</div>
-                  <div className="text-slate-400 text-sm">{a.time}</div>
-                </td>
+                <td className="px-4 py-3 text-slate-600">{a.date}</td>
                 <td className="px-4 py-3">
                   <span className={`text-base px-2.5 py-1 rounded-full font-medium ${statusStyles[a.status]}`}>{a.status}</span>
                 </td>
                 <td className="px-4 py-3">
-                  <button className="text-base text-blue-600 hover:text-blue-700 font-medium hover:underline">View</button>
+                  <button onClick={() => setSelectedAppointment(a)} className="text-base text-blue-600 hover:text-blue-700 font-medium hover:underline">View</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Detail Modal */}
+      {selectedAppointment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedAppointment(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-slate-100 p-6 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-slate-800">Appointment Details</h2>
+              <button onClick={() => setSelectedAppointment(null)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400">✕</button>
+            </div>
+            <div className="p-6 space-y-5">
+              {/* Single Card with All Details */}
+              <div className="bg-white rounded-xl p-5 border border-slate-200">
+                <h3 className="font-bold text-slate-800 mb-4">Appointment Information</h3>
+                
+                <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+                  <div>
+                    <p className="text-xs text-slate-500">Appointment ID</p>
+                    <p className="font-medium text-slate-800 font-mono">{selectedAppointment.id}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Status</p>
+                    <span className={`text-base px-2.5 py-1 rounded-full font-medium ${statusStyles[selectedAppointment.status]}`}>{selectedAppointment.status}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Patient</p>
+                    <p className="font-medium text-slate-800">{selectedAppointment.patient}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Doctor</p>
+                    <p className="font-medium text-slate-800">{selectedAppointment.doctor || 'Unassigned'}</p>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+                  <div>
+                    <p className="text-xs text-slate-500">Date</p>
+                    <p className="font-medium text-slate-800">{selectedAppointment.date}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Time</p>
+                    <p className="font-medium text-slate-800">{selectedAppointment.time}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs text-slate-500">Location</p>
+                  <p className="font-medium text-slate-800">{selectedAppointment.location}</p>
+                </div>
+              </div>
+
+              <button onClick={() => setSelectedAppointment(null)} className="w-full border border-slate-200 text-slate-600 px-4 py-2.5 rounded-xl font-medium hover:bg-slate-50">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

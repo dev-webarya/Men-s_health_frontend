@@ -7,7 +7,7 @@ const ALL_REQUESTS = [
   { id: 3, type: 'Audio',   patient: 'User8822', concern: 'Testosterone & Energy',   detail: 'Fatigue and low energy levels. Suspected low testosterone levels.',               time: '1 hr ago',   urgent: false, fee: 499, status: 'created' },
   { id: 4, type: 'Video',   patient: 'User5501', concern: 'Prostate Concerns',        detail: 'Frequent urination at night and on waking up. Started 2 months ago.',            time: '2 hrs ago',  urgent: true,  fee: 699, status: 'awaiting_payment' },
   { id: 5, type: 'Message', patient: 'User9932', concern: 'STI Concerns',             detail: 'Looking for anonymous consultation regarding STI screening options.',             time: '3 hrs ago',  urgent: false, fee: 299, status: 'created' },
-  { id: 6, type: 'Clinic',  patient: 'User3311', concern: 'Premature Ejaculation',   detail: 'Seeking in-person consultation for premature ejaculation treatment options.',    time: '4 hrs ago',  urgent: false, fee: 599, status: 'provider_assigned' },
+  { id: 6, type: 'Video',   patient: 'User3311', concern: 'Premature Ejaculation',   detail: 'Seeking video consultation for premature ejaculation treatment options.',      time: '4 hrs ago',  urgent: false, fee: 699, status: 'provider_assigned' },
 ];
 
 const STATUS_INFO = {
@@ -16,7 +16,7 @@ const STATUS_INFO = {
   provider_assigned: { label: 'Assigned',         cls: 'bg-blue-100 text-blue-700' },
 };
 
-const TYPE_FILTERS = ['All', 'Video', 'Audio', 'Chat', 'Message', 'Clinic'];
+const TYPE_FILTERS = ['All', 'Video', 'Audio', 'Chat', 'Message'];
 
 export default function DoctorRequests() {
   const [typeFilter, setTypeFilter] = useState('All');
@@ -101,7 +101,7 @@ export default function DoctorRequests() {
               }`}>
                 <span className="text-xl">{confirmModal.type === 'accept' ? '✓' : '⚠'}</span>
               </div>
-              <h2 className="text-lg font-bold text-slate-800">{confirmModal.title}</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-800">{confirmModal.title}</h2>
             </div>
 
             <div className="bg-slate-50 rounded-lg p-4 mb-4">
@@ -130,8 +130,8 @@ export default function DoctorRequests() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Instant Queue</h1>
-          <p className="text-slate-500 text-base">{pendingCount} pending consultation request{pendingCount !== 1 ? 's' : ''}</p>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-800">Instant Queue</h1>
+          <p className="text-slate-500 text-sm sm:text-base">{pendingCount} pending consultation request{pendingCount !== 1 ? 's' : ''}</p>
         </div>
       </div>
 
@@ -139,7 +139,7 @@ export default function DoctorRequests() {
       <div className="flex flex-wrap gap-2">
         {TYPE_FILTERS.map(f => (
           <button key={f} onClick={() => setTypeFilter(f)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${typeFilter === f ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${typeFilter === f ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
             {f}
           </button>
         ))}
@@ -159,7 +159,7 @@ export default function DoctorRequests() {
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   {['Type', 'Patient', 'Concern', 'Detail', 'Received', 'Fee', 'Status', 'Action'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                    <th key={h} className="text-left px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -169,10 +169,10 @@ export default function DoctorRequests() {
                   const isAccepted = accepted.includes(r.id);
                   return (
                     <tr key={r.id} className={`hover:bg-slate-50/60 transition-colors ${r.urgent ? 'bg-red-50/30' : ''}`}>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[r.type]}`}>{r.type}</span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
                             <span className="text-sm font-bold text-emerald-700">{r.patient.slice(-2)}</span>
@@ -191,10 +191,10 @@ export default function DoctorRequests() {
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-400 whitespace-nowrap">{r.time}</td>
                       <td className="px-4 py-3.5 text-base font-semibold text-slate-800 whitespace-nowrap">₹{r.fee}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${s.cls}`}>{s.label}</span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 sm:px-4 py-2 sm:py-3.5">
                         {isAccepted ? (
                           <span className="text-sm text-emerald-600 font-semibold">✓ Accepted</span>
                         ) : (

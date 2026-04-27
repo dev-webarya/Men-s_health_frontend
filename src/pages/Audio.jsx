@@ -151,20 +151,20 @@ function ConsultationLandingPage({ onStartConsultation }) {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
-      <div className="relative text-white px-6 overflow-hidden flex items-center" style={{ height: '280px', backgroundImage: 'url(https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1600)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="relative text-white px-3 sm:px-6 overflow-hidden min-h-[200px] sm:min-h-[260px] md:min-h-[320px] flex items-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1600)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="absolute inset-0 bg-gradient-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
-        <div className="absolute top-4 left-6 z-20">
-          <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20" />
+        <div className="absolute top-3 sm:top-4 left-3 sm:left-6 z-20">
+          <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20 text-xs sm:text-sm px-2 py-1 sm:px-3 sm:py-2" />
         </div>
-        <div className="max-w-7xl mx-auto w-full relative z-10">
-          <div className="space-y-4">
-            <div className="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full border border-white/30">
-              <p className="text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
+        <div className="max-w-7xl mx-auto w-full relative z-10 px-1 sm:px-0">
+          <div className="space-y-2 sm:space-y-4">
+            <div className="inline-block bg-white/20 backdrop-blur-sm px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-white/30">
+              <p className="text-[10px] sm:text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Audio Consultations</h1>
-            <p className="text-base text-teal-50 leading-relaxed max-w-4xl">Expert medical advice via audio call for men's health issues - skin, hair loss, sexual health & fitness. Connect with specialists in minutes. 24/7 available.</p>
-            <button onClick={onStartConsultation} className="bg-white text-teal-600 px-8 py-3 rounded-lg font-bold text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl flex items-center justify-center gap-2 w-fit">
-              <Phone className="w-5 h-5" />
+            <h1 className="text-xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Audio Consultations</h1>
+            <p className="text-xs sm:text-base text-teal-50 leading-relaxed max-w-4xl">Expert medical advice via audio call for men's health issues - skin, hair loss, sexual health & fitness. Connect with specialists in minutes. 24/7 available.</p>
+            <button onClick={onStartConsultation} className="bg-white text-teal-600 px-4 sm:px-8 py-1.5 sm:py-3 rounded-lg font-bold text-xs sm:text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl flex items-center justify-center gap-2 w-fit mt-1 sm:mt-0">
+              <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
               Start Consultation
             </button>
           </div>
@@ -174,8 +174,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Benefits Section */}
       <div className="py-10 px-6 bg-white">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Audio Consultations?</h2>
-          <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Experience healthcare reimagined with our convenient, secure, and affordable audio consultation platform. No waiting, no appointments, just instant access to qualified specialists.</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Audio Consultations?</h2>
+          <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Experience healthcare reimagined with our convenient, secure, and affordable audio consultation platform. No waiting, no appointments, just instant access to qualified specialists.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               { title: "Maximum Privacy", desc: "Voice-only means zero camera anxiety. Discuss sensitive issues without embarrassment.", subdesc: "100% Anonymous Option", image: "https://plus.unsplash.com/premium_photo-1661670286182-594fc380db0e?w=600&auto=format&fit=crop" },
@@ -185,9 +185,9 @@ function ConsultationLandingPage({ onStartConsultation }) {
               <div key={idx} className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all border border-slate-200">
                 <img src={item.image} alt={item.title} className="w-full h-40 object-cover" />
                 <div className="p-5">
-                  <h3 className="font-bold text-slate-900 mb-2 text-xl">{item.title}</h3>
-                  <p className="text-slate-700 text-base mb-2">{item.desc}</p>
-                  <p className="text-teal-600 font-semibold text-sm">{item.subdesc}</p>
+                  <h3 className="font-bold text-slate-900 mb-2 text-lg sm:text-xl">{item.title}</h3>
+                  <p className="text-slate-700 text-sm sm:text-base mb-2">{item.desc}</p>
+                  <p className="text-teal-600 font-semibold text-xs sm:text-sm">{item.subdesc}</p>
                 </div>
               </div>
             ))}
@@ -198,8 +198,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* How It Works */}
       <div className="py-16 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 text-center">How Audio Consultations Work</h2>
-          <p className="text-center text-slate-700 text-lg mb-12 max-w-3xl mx-auto font-medium">A simple 4-step process to get expert medical advice.</p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">How Audio Consultations Work</h2>
+          <p className="text-center text-slate-700 text-base sm:text-lg mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">A simple 4-step process to get expert medical advice.</p>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {[
               { step: "1", title: "Book & Verify", desc: "Enter your phone number and verify with OTP. Takes less than 2 minutes." },
@@ -209,9 +209,9 @@ function ConsultationLandingPage({ onStartConsultation }) {
             ].map((item, idx) => (
               <div key={idx} className="relative">
                 <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-2xl p-6 border-2 border-teal-200 h-full">
-                  <div className="w-12 h-12 bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4">{item.step}</div>
-                  <h3 className="font-bold text-slate-900 mb-2 text-xl">{item.title}</h3>
-                  <p className="text-slate-700 text-base">{item.desc}</p>
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mb-3 sm:mb-4">{item.step}</div>
+                  <h3 className="font-bold text-slate-900 mb-2 text-lg sm:text-xl">{item.title}</h3>
+                  <p className="text-slate-700 text-sm sm:text-base">{item.desc}</p>
                 </div>
                 {idx < 3 && <div className="hidden md:block absolute top-1/2 -right-3 w-6 h-1 bg-teal-600 z-10 transform -translate-y-1/2"></div>}
               </div>
@@ -223,7 +223,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* What Happens During Consultation */}
       <div className="py-10 px-6 bg-gradient-to-b from-slate-50 to-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 text-center">What Happens During Your Audio Consultation?</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">What Happens During Your Audio Consultation?</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { icon: "📞", title: "Doctor Calls You", desc: "Your assigned doctor calls you directly on your registered phone number." },
@@ -232,9 +232,9 @@ function ConsultationLandingPage({ onStartConsultation }) {
               { icon: "💊", title: "Get Prescription", desc: "Receive a digital prescription valid at any pharmacy across India." }
             ].map((item, idx) => (
               <div key={idx} className="bg-white rounded-2xl p-6 border-2 border-slate-200 hover:border-teal-500 hover:shadow-2xl transition-all duration-300 transform hover:scale-105 cursor-pointer group">
-                <div className="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">{item.icon}</div>
-                <h3 className="font-bold text-slate-900 mb-3 text-lg group-hover:text-teal-600 transition-colors">{item.title}</h3>
-                <p className="text-slate-700 text-sm leading-relaxed">{item.desc}</p>
+                <div className="text-4xl sm:text-5xl mb-3 sm:mb-4 group-hover:scale-110 transition-transform duration-300">{item.icon}</div>
+                <h3 className="font-bold text-slate-900 mb-2 sm:mb-3 text-base sm:text-lg group-hover:text-teal-600 transition-colors">{item.title}</h3>
+                <p className="text-slate-700 text-xs sm:text-sm leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -244,7 +244,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Health Issues */}
       <div className="py-10 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 text-center">Common Health Issues We Treat</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">Common Health Issues We Treat</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { issue: "Sexual Health", icon: "❤️", concerns: ["Erectile Dysfunction", "Premature Ejaculation", "Low Libido", "Performance Anxiety"], why: "Audio is perfect for intimate discussions." },
@@ -255,8 +255,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
               { issue: "General Men's Health", icon: "🏥", concerns: ["Prostate Health", "Testosterone Issues", "General Check-ups", "Preventive Care"], why: "Comprehensive health consultation." }
             ].map((item, idx) => (
               <div key={idx} className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl p-6 border-2 border-slate-200 hover:shadow-xl transition-all">
-                <div className="text-5xl mb-3">{item.icon}</div>
-                <h3 className="font-bold text-slate-900 mb-3 text-xl">{item.issue}</h3>
+                <div className="text-4xl sm:text-5xl mb-2 sm:mb-3">{item.icon}</div>
+                <h3 className="font-bold text-slate-900 mb-2 sm:mb-3 text-lg sm:text-xl">{item.issue}</h3>
                 <div className="space-y-2 mb-4">
                   {item.concerns.map((concern, cidx) => (
                     <p key={cidx} className="text-slate-700 text-sm flex items-center gap-2"><span className="w-1.5 h-1.5 bg-teal-600 rounded-full"></span>{concern}</p>
@@ -272,10 +272,10 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Prepare Section */}
       <div className="py-10 px-6 bg-gradient-to-r from-teal-50 to-emerald-50">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 text-center">Prepare for Your Audio Consultation</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">Prepare for Your Audio Consultation</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-white rounded-2xl p-8 border-2 border-teal-200">
-              <h3 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3"><span className="w-10 h-10 bg-teal-600 text-white rounded-full flex items-center justify-center font-bold">✓</span>Have Ready</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 sm:mb-6 flex items-center gap-2 sm:gap-3"><span className="w-8 h-10 sm:w-10 sm:h-10 bg-teal-600 text-white rounded-full flex items-center justify-center font-bold text-sm sm:text-base">✓</span>Have Ready</h3>
               <ul className="space-y-4">
                 {["Your phone fully charged", "Quiet, private place", "Medical reports if any", "List of current medicines", "Pen and paper", "Camera to share photos if needed"].map((item, idx) => (
                   <li key={idx} className="flex items-start gap-3 text-slate-700"><span className="text-teal-600 font-bold mt-1">→</span><span className="text-base">{item}</span></li>
@@ -283,7 +283,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
               </ul>
             </div>
             <div className="bg-white rounded-2xl p-8 border-2 border-emerald-200">
-              <h3 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3"><span className="w-10 h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold">?</span>Ready to Discuss</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 sm:mb-6 flex items-center gap-2 sm:gap-3"><span className="w-8 h-10 sm:w-10 sm:h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-sm sm:text-base">?</span>Ready to Discuss</h3>
               <ul className="space-y-4">
                 {["When your health issue started", "What makes it better or worse", "Previous treatments tried", "Family history", "Your lifestyle", "Any allergies"].map((item, idx) => (
                   <li key={idx} className="flex items-start gap-3 text-slate-700"><span className="text-emerald-600 font-bold mt-1">→</span><span className="text-base">{item}</span></li>
@@ -297,7 +297,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* Why Audio Better */}
       <div className="py-10 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 text-center">Why Audio Consultations Work Best</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">Why Audio Consultations Work Best</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { title: "Better Description", desc: "Describe symptoms more accurately without visual distractions.", icon: "📝" },
@@ -306,9 +306,9 @@ function ConsultationLandingPage({ onStartConsultation }) {
               { title: "Full Attention", desc: "Doctor focuses 100% on listening and understanding.", icon: "👂" }
             ].map((item, idx) => (
               <div key={idx} className="bg-gradient-to-br from-teal-50 via-slate-50 to-emerald-50 rounded-2xl p-6 border-2 border-slate-200 hover:border-teal-500 hover:shadow-2xl transition-all duration-300 transform hover:scale-105 cursor-pointer group">
-                <div className="text-5xl mb-4 group-hover:scale-125 transition-transform duration-300 inline-block">{item.icon}</div>
-                <h3 className="font-bold text-slate-900 mb-2 text-lg group-hover:text-teal-600 transition-colors">{item.title}</h3>
-                <p className="text-slate-700 text-sm leading-relaxed">{item.desc}</p>
+                <div className="text-4xl sm:text-5xl mb-3 sm:mb-4 group-hover:scale-125 transition-transform duration-300 inline-block">{item.icon}</div>
+                <h3 className="font-bold text-slate-900 mb-2 text-base sm:text-lg group-hover:text-teal-600 transition-colors">{item.title}</h3>
+                <p className="text-slate-700 text-xs sm:text-sm leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -318,7 +318,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
       {/* FAQ Section */}
       <div className="py-10 px-6 bg-gradient-to-b from-white via-slate-50 to-white">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 text-center">Frequently Asked Questions</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {[
               { q: "How is audio consultation different from video?", a: "Audio consultations are voice-only calls. There's no camera, no visual expectations, and complete anonymity." },
@@ -327,8 +327,8 @@ function ConsultationLandingPage({ onStartConsultation }) {
               { q: "What if doctor needs physical examination?", a: "Audio consultations are for conditions that don't need physical exam. If needed, doctor will recommend in-person visit." }
             ].map((item, idx) => (
               <details key={idx} className="group bg-white border-2 border-slate-200 rounded-2xl p-6 cursor-pointer hover:border-teal-600 transition-all">
-                <summary className="flex items-center justify-between font-bold text-slate-900 text-lg">{item.q}<span className="text-2xl group-open:rotate-180 transition-transform text-teal-600">+</span></summary>
-                <p className="text-slate-700 text-base mt-4 leading-relaxed">{item.a}</p>
+                <summary className="flex items-center justify-between font-bold text-slate-900 text-base sm:text-lg">{item.q}<span className="text-xl sm:text-2xl group-open:rotate-180 transition-transform text-teal-600">+</span></summary>
+                <p className="text-slate-700 text-sm sm:text-base mt-3 sm:mt-4 leading-relaxed">{item.a}</p>
               </details>
             ))}
           </div>
@@ -336,23 +336,23 @@ function ConsultationLandingPage({ onStartConsultation }) {
       </div>
 
       {/* Stats */}
-      <div className="py-10 px-6 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+      <div className="py-10 px-4 sm:px-6 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-base">Men Treated</p></div>
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-base">Audio Specialists</p></div>
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-base">Rating</p></div>
-            <div><div className="text-4xl font-bold text-teal-400 mb-1">24/7</div><p className="text-slate-300 text-base">Available</p></div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-center">
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-xs sm:text-base">Men Treated</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-xs sm:text-base">Audio Specialists</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-xs sm:text-base">Rating</p></div>
+            <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">24/7</div><p className="text-slate-300 text-xs sm:text-base">Available</p></div>
           </div>
         </div>
       </div>
 
       {/* Final CTA */}
-      <div className="py-10 px-6 bg-white border-t-4 border-teal-600">
+      <div className="py-10 px-4 sm:px-6 bg-white border-t-4 border-teal-600">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-5xl font-bold text-slate-900 mb-4">Ready to Consult?</h2>
-          <p className="text-xl text-slate-800 mb-8 font-semibold">Get expert medical advice from specialized men's health doctors. 100% voice-only.</p>
-          <button onClick={onStartConsultation} className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white px-12 py-4 rounded-xl font-bold text-lg hover:from-teal-700 hover:to-emerald-700 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center gap-2 mx-auto">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 mb-4">Ready to Consult?</h2>
+          <p className="text-base sm:text-xl text-slate-800 mb-6 sm:mb-8 font-semibold px-2">Get expert medical advice from specialized men's health doctors. 100% voice-only.</p>
+          <button onClick={onStartConsultation} className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white px-8 sm:px-12 py-3 sm:py-4 rounded-xl font-bold text-sm sm:text-lg hover:from-teal-700 hover:to-emerald-700 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center gap-2 mx-auto">
             <Phone className="w-6 h-6" />
             Start Audio Consultation
           </button>

@@ -54,8 +54,8 @@ export default function PatientProfile() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Profile</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">My Profile</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Your identity settings, consultation preferences, and personal care defaults.
           </p>
         </div>
@@ -71,9 +71,9 @@ export default function PatientProfile() {
         <div className="grid gap-6 border-b border-slate-100 bg-white p-6 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
            
-            <h2 className="text-3xl font-bold text-slate-900">{form.name}</h2>
-            <p className="mt-2 text-sm text-slate-500">{form.email} | +91 {form.phone}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">{form.name}</h2>
+            <p className="mt-2 text-xs sm:text-sm text-slate-500">{form.email} | +91 {form.phone}</p>
+            <div className="mt-3 sm:mt-4 flex flex-wrap gap-2">
               <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
                 Alias: {form.alias}
               </span>
@@ -195,7 +195,7 @@ export default function PatientProfile() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
               <Field label="Full name" value={form.name} />
               <Field label="Alias name" value={form.alias} />
               <Field label="Email" value={form.email} />

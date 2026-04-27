@@ -51,8 +51,8 @@ export default function PatientAppointments() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Appointments</h1>
-          <p className="text-sm text-slate-500">Simple row and column view with full details on View click.</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Appointments</h1>
+          <p className="text-xs sm:text-sm text-slate-500">Simple row and column view with full details on View click.</p>
         </div>
         <button
           onClick={() => navigate('/consultation/selection')}
@@ -80,8 +80,8 @@ export default function PatientAppointments() {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
-        <table className="min-w-full text-sm">
+      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white -mx-2 sm:mx-0">
+        <table className="min-w-full text-xs sm:text-sm">
           <thead className="bg-slate-50">
             <tr>
               <th className="px-3 py-2 text-left font-semibold text-slate-700">Concern</th>
@@ -137,7 +137,7 @@ export default function PatientAppointments() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-md bg-white p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Appointment Details</h2>
+              <h2 className="text-sm sm:text-base font-semibold text-slate-900">Appointment Details</h2>
               <button
                 type="button"
                 onClick={() => setSelectedAppointmentId(null)}
@@ -146,7 +146,7 @@ export default function PatientAppointments() {
                 Close
               </button>
             </div>
-            <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <div className="mt-3 grid gap-2 text-xs sm:text-sm sm:grid-cols-2">
               <DetailRow label="Patient" value={patientName} />
               <DetailRow label="Concern" value={selectedAppointment.concern} />
               <DetailRow label="Summary" value={selectedAppointment.summary} />

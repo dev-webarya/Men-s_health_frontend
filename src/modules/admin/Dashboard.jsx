@@ -12,8 +12,8 @@ const recentActivity = [
 const quickActions = [
   { label: 'Approve Pending', count: 5, link: '/admin/patients', color: 'bg-blue-100 text-blue-700', icon: '✓' },
   { label: 'Assign Doctor', count: 2, link: '/admin/consultations', color: 'bg-red-100 text-red-700', icon: '⚕️' },
-  { label: 'Review Complaints', count: 1, link: '/admin/complaints', color: 'bg-orange-100 text-orange-700', icon: '⚠️' },
   { label: 'Check Payments', count: 3, link: '/admin/payments', color: 'bg-emerald-100 text-emerald-700', icon: '₹' },
+  { label: 'View Ratings', count: 4, link: '/admin/ratings', color: 'bg-amber-100 text-amber-700', icon: '⭐' },
 ];
 
 export default function AdminDashboard() {
@@ -86,24 +86,24 @@ export default function AdminDashboard() {
             <p className="text-xs text-slate-400">Today</p>
           </div>
         </Link>
-        <Link to="/admin/complaints">
+        <Link to="/admin/ratings">
           <div className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-lg transition-shadow cursor-pointer">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center text-sm">🚨</div>
-              <p className="text-xs font-medium text-slate-500 uppercase">Complaints</p>
+              <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-sm">⭐</div>
+              <p className="text-xs font-medium text-slate-500 uppercase">Ratings</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">1</p>
-            <p className="text-xs text-slate-400">Open</p>
+            <p className="text-2xl font-bold text-slate-800">4</p>
+            <p className="text-xs text-slate-400">New</p>
           </div>
         </Link>
-        <Link to="/admin/privacy-logs">
+        <Link to="/admin/pricing">
           <div className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-lg transition-shadow cursor-pointer">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-sm">🔒</div>
-              <p className="text-xs font-medium text-slate-500 uppercase">Privacy</p>
+              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center text-sm">�</div>
+              <p className="text-xs font-medium text-slate-500 uppercase">Pricing</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">0</p>
-            <p className="text-xs text-slate-400">Incidents</p>
+            <p className="text-2xl font-bold text-slate-800">4</p>
+            <p className="text-xs text-slate-400">Categories</p>
           </div>
         </Link>
       </div>

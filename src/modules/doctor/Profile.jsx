@@ -71,7 +71,7 @@ export default function DoctorProfile() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">Profile</h1>
+        <h1 className="text-lg sm:text-xl font-bold text-slate-800">Profile</h1>
         {saved && <span className="text-sm text-emerald-600 font-semibold bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-lg">Profile saved</span>}
       </div>
 
@@ -79,10 +79,10 @@ export default function DoctorProfile() {
         <div className="flex items-center gap-4 mb-5 pb-5 border-b border-slate-100">
           <div className="relative">
             {form.photoPreview ? (
-              <img src={form.photoPreview} alt={form.name} className="w-16 h-16 bg-emerald-100 rounded-full object-cover shrink-0" />
+              <img src={form.photoPreview} alt={form.name} className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 rounded-full object-cover shrink-0" />
             ) : (
               <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-                <span className="text-xl font-bold text-emerald-700">{form.name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                <span className="text-lg sm:text-xl font-bold text-emerald-700">{form.name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
               </div>
             )}
             {editing && (
@@ -97,10 +97,10 @@ export default function DoctorProfile() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base font-bold text-slate-800">{form.name}</h2>
+              <h2 className="text-sm sm:text-base font-bold text-slate-800">{form.name}</h2>
               <VerificationBadge verified={user?.verified} size="sm" />
             </div>
-            <p className="text-slate-500 text-sm mt-0.5">{form.specialty} - {form.exp} yrs experience</p>
+            <p className="text-slate-500 text-xs sm:text-sm mt-0.5">{form.specialty} - {form.exp} yrs experience</p>
             {ratingSummary.totalReviews > 0 ? (
               <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700">
                 <Star className="w-4 h-4" fill="currentColor" />
@@ -112,7 +112,7 @@ export default function DoctorProfile() {
            
           </div>
           <button onClick={() => editing ? handleSave() : setEditing(true)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 ${editing ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors shrink-0 ${editing ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
             {editing ? 'Save Changes' : 'Edit Profile'}
           </button>
         </div>
@@ -133,9 +133,9 @@ export default function DoctorProfile() {
                 { label: 'State',               field: 'state' },
               ].map(({ label, field, type = 'text' }) => (
                 <div key={field}>
-                  <label className="block text-sm font-semibold text-slate-600 mb-1">{label}</label>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-600 mb-1">{label}</label>
                   <input type={type} value={form[field]} onChange={e => update(field, e.target.value)}
-                    className="w-full text-base border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                    className="w-full text-sm sm:text-base border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
                 </div>
               ))}
             </div>
@@ -257,12 +257,15 @@ export default function DoctorProfile() {
       </div>
 
       <div className="bg-white rounded-lg border border-slate-200 p-5">
-        <h3 className="text-base font-semibold text-slate-800 mb-4">Consultation Fees</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-slate-800">Consultation Fees</h3>
+          <span className="text-sm bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-medium">You receive 100% - No platform fee</span>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-base">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                {['Mode', 'Patient Fee', 'Platform (20%)', 'You Receive', 'Status'].map(h => (
+                {['Mode', 'Your Fee', 'You Receive', 'Status'].map(h => (
                   <th key={h} className="text-left px-4 py-2.5 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                 ))}
               </tr>
@@ -270,15 +273,12 @@ export default function DoctorProfile() {
             <tbody className="divide-y divide-slate-100">
               {MODES.map(mode => {
                 const fee      = form.fees[mode] || 0;
-                const platform = Math.round(fee * 0.2);
-                const net      = fee - platform;
                 const active   = form.consultationModes.includes(mode);
                 return (
                   <tr key={mode} className={active ? '' : 'opacity-50'}>
                     <td className="px-4 py-3 text-base font-medium text-slate-800">{mode}</td>
                     <td className="px-4 py-3 text-base font-semibold text-slate-800">₹{fee}</td>
-                    <td className="px-4 py-3 text-sm text-red-500">-₹{platform}</td>
-                    <td className="px-4 py-3 text-base font-bold text-emerald-600">₹{net}</td>
+                    <td className="px-4 py-3 text-base font-bold text-emerald-600">₹{fee} (100%)</td>
                     <td className="px-4 py-3">
                       {active
                         ? <span className="text-sm bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Active</span>
@@ -289,6 +289,11 @@ export default function DoctorProfile() {
               })}
             </tbody>
           </table>
+        </div>
+        <div className="mt-4 p-3 bg-emerald-50 border border-emerald-100 rounded-lg">
+          <p className="text-sm text-emerald-800">
+            <span className="font-semibold">💡 Important:</span> You set your own fees and receive the full amount. No platform commission is deducted.
+          </p>
         </div>
       </div>
 

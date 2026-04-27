@@ -208,20 +208,20 @@
     return (
       <div className="min-h-screen bg-white">
         {/* Hero Section */}
-        <div className="relative text-white px-6 overflow-hidden" style={{ height: '280px', display: 'flex', alignItems: 'center', backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <div className="relative text-white px-3 sm:px-6 overflow-hidden min-h-[200px] sm:min-h-[260px] md:min-h-[320px] flex items-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
           <div className="absolute inset-0 bg-linear-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
-          <div className="absolute top-4 left-6 z-20">
-            <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20" />
+          <div className="absolute top-3 sm:top-4 left-3 sm:left-6 z-20">
+            <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20 text-xs sm:text-sm px-2 py-1 sm:px-3 sm:py-2" />
           </div>
-          <div className="max-w-7xl mx-auto w-full relative z-10">
-            <div className="grid grid-cols-1 gap-4 items-center">
-              <div className="space-y-3">
-                <div className="inline-block bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full border border-white/30">
-                  <p className="text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
+          <div className="max-w-7xl mx-auto w-full relative z-10 px-1 sm:px-0">
+            <div className="grid grid-cols-1 gap-2 sm:gap-4 items-center">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="inline-block bg-white/20 backdrop-blur-sm px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-white/30">
+                  <p className="text-[10px] sm:text-xs font-semibold text-white">🏥 Trusted Men's Health Platform</p>
                 </div>
-                <h1 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Video Consultations </h1>
-                <p className="text-base text-teal-50 leading-relaxed max-w-2xl">Expert medical advice via video call for men's health issues - skin, hair loss, sexual health & fitness. Connect with specialists in minutes. 24/7 available.</p>
-                <button onClick={onStartConsultation} className="bg-white text-teal-600 px-8 py-3 rounded-lg font-bold text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl flex items-center justify-center gap-2 w-fit">
+                <h1 className="text-xl sm:text-4xl md:text-5xl font-bold leading-tight tracking-tight">Men's Health Video Consultations</h1>
+                <p className="text-xs sm:text-base text-teal-50 leading-relaxed max-w-2xl">Expert medical advice via video call for men's health issues - skin, hair loss, sexual health & fitness. Connect with specialists in minutes. 24/7 available.</p>
+                <button onClick={onStartConsultation} className="bg-white text-teal-600 px-4 sm:px-8 py-1.5 sm:py-3 rounded-lg font-bold text-xs sm:text-base hover:bg-emerald-50 transition-all transform hover:scale-105 shadow-2xl flex items-center justify-center gap-2 w-fit mt-1 sm:mt-0">
                   Start Consultation
                 </button>
               </div>
@@ -232,8 +232,8 @@
         {/* Benefits Section */}
         <div className="py-10 px-6 bg-white">
           <div className="max-w-7xl mx-auto">
-            <h2 className="text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Video Consultations?</h2>
-            <p className="text-center text-slate-700 text-base mb-12 max-w-3xl mx-auto font-medium">Experience healthcare reimagined with our convenient, secure, and affordable video consultation platform. No waiting, no appointments, just instant access to qualified specialists.</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">Why Choose Video Consultations?</h2>
+            <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Experience healthcare reimagined with our convenient, secure, and affordable video consultation platform. No waiting, no appointments, just instant access to qualified specialists.</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
                 { title: "Instant Access", desc: "Connect within minutes, not days. Skip long waits and get expert advice when you need it most.", subdesc: "Average wait time: < 5 minutes", image: "https://plus.unsplash.com/premium_photo-1661670286182-594fc380db0e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8b25saW5lJTIwY29uc3VsdGF0aW9uJTIwd2l0aCUyMGRvY3RvciUyMEluc3RhbnQlMjBBY2Nlc3N8ZW58MHx8MHx8fDA%3D" },
@@ -257,8 +257,8 @@
         {/* Why Choose Section */}
         <div className="py-10 px-6 bg-gradient-to-b from-white via-teal-50 to-white">
           <div className="max-w-6xl mx-auto">
-            <h2 className="text-5xl font-bold text-slate-900 mb-4 text-center">Why Men Choose Our Platform</h2>
-            <p className="text-center text-slate-700 text-lg mb-16 max-w-3xl mx-auto font-medium">For men concerned about intimate health issues, skin problems, hair loss, or fitness - getting professional help shouldn't be embarrassing or time-consuming.</p>
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-slate-900 mb-4 text-center">Why Men Choose Our Platform</h2>
+            <p className="text-center text-slate-700 text-base sm:text-lg mb-8 sm:mb-16 max-w-3xl mx-auto font-medium px-2">For men concerned about intimate health issues, skin problems, hair loss, or fitness - getting professional help shouldn't be embarrassing or time-consuming.</p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
@@ -270,8 +270,8 @@
                 { icon: "📋", title: "Complete Medical Records", description: "All prescriptions, consultation notes, and medical history stored securely. Track your health progress over time." }
               ].map((item, idx) => (
                 <div key={idx} className="bg-white rounded-2xl p-7 border-2 border-teal-200 hover:bg-[#00b8a7] hover:border-[#00b8a7] hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 group">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-3 group-hover:text-white">{item.title}</h3>
-                  <p className="text-slate-700 leading-relaxed text-base group-hover:text-white">{item.description}</p>
+                  <h3 className="text-lg sm:text-2xl font-bold text-slate-900 mb-2 sm:mb-3 group-hover:text-white">{item.title}</h3>
+                  <p className="text-slate-700 leading-relaxed text-sm sm:text-base group-hover:text-white">{item.description}</p>
                 </div>
               ))}
             </div>
@@ -279,24 +279,24 @@
         </div>
 
         {/* Stats Section */}
-        <div className="py-16 px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
+        <div className="py-12 sm:py-16 px-4 sm:px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
           <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-              <div><div className="text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-base">Healthy Men</p></div>
-              <div><div className="text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-base">Men's Specialists</p></div>
-              <div><div className="text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-base">Rating</p></div>
-              <div><div className="text-4xl font-bold text-teal-400 mb-1">24/7</div><p className="text-slate-300 text-base">Available</p></div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-center">
+              <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">50K+</div><p className="text-slate-300 text-xs sm:text-base">Healthy Men</p></div>
+              <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">200+</div><p className="text-slate-300 text-xs sm:text-base">Men's Specialists</p></div>
+              <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">4.9★</div><p className="text-slate-300 text-xs sm:text-base">Rating</p></div>
+              <div><div className="text-2xl sm:text-4xl font-bold text-teal-400 mb-1">24/7</div><p className="text-slate-300 text-xs sm:text-base">Available</p></div>
             </div>
           </div>
         </div>
 
         {/* Final CTA */}
-        <div className="py-20 px-6 bg-white border-t-4 border-teal-600">
+        <div className="py-12 sm:py-20 px-4 sm:px-6 bg-white border-t-4 border-teal-600">
           <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-5xl font-bold text-slate-900 mb-4">Ready to Get Professional Help?</h2>
-            <div className="h-1 w-24 bg-gradient-to-r from-teal-600 to-emerald-600 rounded-full mx-auto mb-6"></div>
-            <p className="text-xl text-slate-800 mb-8 font-semibold">Stop delaying. Get expert medical advice from specialized men's health doctors in minutes. Completely confidential.</p>
-            <button onClick={onStartConsultation} className="bg-linear-to-r from-teal-600 to-emerald-600 text-white px-12 py-4 rounded-xl font-bold text-lg hover:from-teal-700 hover:to-emerald-700 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center gap-2">
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-slate-900 mb-4">Ready to Get Professional Help?</h2>
+            <div className="h-1 w-20 sm:w-24 bg-gradient-to-r from-teal-600 to-emerald-600 rounded-full mx-auto mb-4 sm:mb-6"></div>
+            <p className="text-base sm:text-xl text-slate-800 mb-6 sm:mb-8 font-semibold px-2">Stop delaying. Get expert medical advice from specialized men's health doctors in minutes. Completely confidential.</p>
+            <button onClick={onStartConsultation} className="bg-linear-to-r from-teal-600 to-emerald-600 text-white px-8 sm:px-12 py-3 sm:py-4 rounded-xl font-bold text-sm sm:text-lg hover:from-teal-700 hover:to-emerald-700 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center gap-2 mx-auto">
               <Video className="w-6 h-6" />
               Start Consultation
             </button>

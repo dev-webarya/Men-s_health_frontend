@@ -62,9 +62,7 @@ import AdminDoctors from './modules/admin/Doctors';
 import AdminDoctorsVerification from './modules/admin/DoctorsVerification';
 import AdminPatientsVerification from './modules/admin/PatientsVerification';
 import AdminConsultations from './modules/admin/Consultations';
-import AdminPricing from './modules/admin/Pricing';
 import AdminReports from './modules/admin/Reports';
-import AdminPrivacyControl from './modules/admin/PrivacyControl';
 import AdminContentManagement from './modules/admin/ContentManagement';
 import AdminProfile from './modules/admin/AdminProfile';
 
@@ -73,10 +71,14 @@ import AdminMessages from './modules/admin/Messages';
 import AdminAppointments from './modules/admin/Appointments';
 import AdminPayments from './modules/admin/Payments';
 import AdminRatings from './modules/admin/Ratings';
-import AdminComplaints from './modules/admin/Complaints';
 import AdminNotifications from './modules/admin/Notifications';
-import AdminAuditLogs from './modules/admin/AuditLogs';
 import AdminSettings from './modules/admin/AdminSettings';
+
+// Doctor panel - additional modules
+import DoctorFees from './modules/doctor/Fees';
+import DoctorFollowups from './modules/doctor/Followups';
+import DoctorChat from './modules/doctor/Chat';
+import DoctorNotifications from './modules/doctor/Notifications';
 
 export default function AppRoutes() {
   return (
@@ -129,12 +131,16 @@ export default function AppRoutes() {
         <Route index element={<DoctorDashboard />} />
         <Route path="requests"      element={<DoctorRequests />} />
         <Route path="ongoing"       element={<DoctorOngoing />} />
+        <Route path="chat"           element={<DoctorChat />} />
         <Route path="completed"     element={<DoctorCompleted />} />
         <Route path="prescriptions" element={<DoctorPrescriptions />} />
         <Route path="messages"      element={<DoctorMessages />} />
         <Route path="calls"         element={<DoctorCalls />} />
         <Route path="patients"      element={<DoctorPatients />} />
         <Route path="schedule"      element={<DoctorSchedule />} />
+        <Route path="fees"          element={<DoctorFees />} />
+        <Route path="followups"     element={<DoctorFollowups />} />
+        <Route path="notifications" element={<DoctorNotifications />} />
         <Route path="profile"       element={<DoctorProfile />} />
       </Route>
 
@@ -149,11 +155,7 @@ export default function AppRoutes() {
         <Route path="appointments" element={<AdminAppointments />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="ratings" element={<AdminRatings />} />
-        <Route path="complaints" element={<AdminComplaints />} />
-        <Route path="pricing" element={<AdminPricing />} />
         <Route path="notifications" element={<AdminNotifications />} />
-        <Route path="privacy-logs" element={<AdminPrivacyControl />} />
-        <Route path="audit-logs" element={<AdminAuditLogs />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="reports" element={<AdminReports />} />
         <Route path="profile" element={<AdminProfile />} />

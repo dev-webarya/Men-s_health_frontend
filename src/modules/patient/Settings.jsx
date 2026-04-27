@@ -20,8 +20,8 @@ export default function PatientSettings() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Privacy & Settings</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Privacy & Settings</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Control how your identity, notifications, and records behave across every consultation mode.
           </p>
         </div>
@@ -45,7 +45,7 @@ export default function PatientSettings() {
           <div>
             <div className="mb-4 flex items-center gap-2">
               <LockKeyhole className="h-4 w-4 text-slate-700" />
-              <h3 className="text-lg font-bold text-slate-900">Identity & Consultation Privacy</h3>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900">Identity & Consultation Privacy</h3>
             </div>
             <div className="space-y-4">
               <SettingRow
@@ -72,7 +72,7 @@ export default function PatientSettings() {
           <div>
             <div className="mb-4 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-slate-700" />
-              <h3 className="text-lg font-bold text-slate-900">Records & Reminder Controls</h3>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900">Records & Reminder Controls</h3>
             </div>
             <div className="space-y-4">
               <SettingRow
@@ -99,17 +99,15 @@ export default function PatientSettings() {
 
 function SettingRow({ label, description, checked, onToggle }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div>
-        <p className="text-sm font-semibold text-slate-900">{label}</p>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
-      </div>
+    <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 shadow-sm">
+      <span className="text-xs sm:text-sm font-semibold text-slate-700">{label}</span>
+      <p className="mt-1 text-sm text-slate-500">{description}</p>
       <button
         onClick={onToggle}
         className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-teal-600' : 'bg-slate-200'}`}
       >
         <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : ''}`} />
       </button>
-    </div>
+    </label>
   );
 }

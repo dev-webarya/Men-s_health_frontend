@@ -37,7 +37,7 @@ function StatTile({ icon, label, value, tone }) {
         {React.createElement(icon, { className: 'h-5 w-5' })}
       </div>
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
+      <p className="mt-2 text-xl sm:text-2xl font-bold text-slate-900">{value}</p>
     </div>
   );
 }
@@ -104,8 +104,8 @@ export default function PatientMessages() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Secure Messages</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Secure Messages</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Privacy-first asynchronous care with attachments, written replies, and easy conversion to live consults.
           </p>
         </div>
@@ -126,13 +126,13 @@ export default function PatientMessages() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((item) => (
           <StatTile key={item.label} icon={item.icon} label={item.label} value={item.value} tone={item.tone} />
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5 min-h-[700px]">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-5 min-h-[500px] sm:min-h-[700px]">
         <div className="lg:col-span-2 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 p-5">
             <h2 className="text-base font-bold text-slate-900">Threads</h2>

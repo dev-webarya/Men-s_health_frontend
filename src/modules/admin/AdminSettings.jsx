@@ -107,23 +107,6 @@ export default function AdminSettings() {
           </div>
         </div>
       </div>
-
-      {/* Maintenance */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6">
-        <h3 className="font-semibold text-slate-800 mb-4">System Maintenance</h3>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-medium text-slate-800">Maintenance Mode</p>
-            <p className="text-sm text-slate-400">Show maintenance page to all users except admins</p>
-          </div>
-          <button
-            onClick={() => set('maintenanceMode', !settings.maintenanceMode)}
-            className={`w-12 h-6 rounded-full transition-colors relative ${settings.maintenanceMode ? 'bg-red-600' : 'bg-slate-200'}`}
-          >
-            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${settings.maintenanceMode ? 'translate-x-7' : 'translate-x-1'}`} />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

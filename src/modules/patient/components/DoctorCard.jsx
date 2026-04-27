@@ -34,7 +34,7 @@ export default function DoctorCard({
           onClick={onSelect}
           className="flex min-w-0 flex-1 items-start gap-4 text-left"
         >
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50 text-lg font-bold text-teal-700">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50 text-base sm:text-lg font-bold text-teal-700">
             {initials}
           </div>
 
@@ -50,21 +50,21 @@ export default function DoctorCard({
               </span>
             </div>
 
-            <h3 className="mt-4 text-xl font-bold text-slate-900">{doctor.name}</h3>
-            <p className="mt-1 text-base text-slate-600">{doctor.specialty}</p>
+            <h3 className="mt-3 sm:mt-4 text-lg sm:text-xl font-bold text-slate-900">{doctor.name}</h3>
+            <p className="mt-1 text-sm sm:text-base text-slate-600">{doctor.specialty}</p>
 
-            <div className="mt-4 grid gap-3 text-sm text-slate-500 sm:grid-cols-3">
+            <div className="mt-3 sm:mt-4 grid gap-2 sm:gap-3 text-xs sm:text-sm text-slate-500 sm:grid-cols-3">
               <div>
                 <p className="font-semibold text-slate-900">Last consultation</p>
-                <p className="mt-1">{doctor.lastConsultationDate}</p>
+                <p className="mt-0.5 sm:mt-1">{doctor.lastConsultationDate}</p>
               </div>
               <div>
                 <p className="font-semibold text-slate-900">Mode</p>
-                <p className="mt-1">{doctor.lastConsultationMode}</p>
+                <p className="mt-0.5 sm:mt-1">{doctor.lastConsultationMode}</p>
               </div>
               <div>
                 <p className="font-semibold text-slate-900">Availability</p>
-                <p className="mt-1">{doctor.available ? doctor.availabilityLabel : doctor.nextAvailable}</p>
+                <p className="mt-0.5 sm:mt-1">{doctor.available ? doctor.availabilityLabel : doctor.nextAvailable}</p>
               </div>
             </div>
           </div>
@@ -74,11 +74,11 @@ export default function DoctorCard({
           <button
             type="button"
             onClick={onContinue}
-            className="rounded-2xl bg-teal-600 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-teal-700"
+            className="rounded-2xl bg-teal-600 px-4 sm:px-5 py-2.5 sm:py-3 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-teal-700"
           >
             Continue Consultation
           </button>
-          <p className="text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-500">
             {doctor.available ? 'Continue instantly or schedule a follow-up.' : 'Doctor not available right now. Schedule a follow-up instead.'}
           </p>
         </div>

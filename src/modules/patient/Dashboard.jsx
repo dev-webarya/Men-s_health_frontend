@@ -396,7 +396,7 @@ export default function PatientDashboard() {
           </button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
           {QUICK_ACTIONS.map((action) => {
             const meta = getConsultationMeta(action.type);
 
@@ -405,14 +405,14 @@ export default function PatientDashboard() {
                 key={action.id}
                 type="button"
                 onClick={() => navigate(action.path)}
-                className="rounded-[24px] border border-slate-200 bg-white p-5 text-left transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md"
+                className="rounded-[24px] border border-slate-200 bg-white p-4 sm:p-5 text-left transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md"
               >
-                <div className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${meta.softTone}`}>
+                <div className={`inline-flex rounded-full px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-semibold ${meta.softTone}`}>
                   {action.badge}
                 </div>
-                <h3 className="mt-4 text-xl font-bold text-slate-900">{action.label}</h3>
-                <p className="mt-3 text-base leading-7 text-slate-600">{action.description}</p>
-                <div className="mt-5 flex items-center justify-between text-base">
+                <h3 className="mt-3 sm:mt-4 text-base sm:text-xl font-bold text-slate-900">{action.label}</h3>
+                <p className="mt-2 sm:mt-3 text-sm sm:text-base leading-relaxed sm:leading-7 text-slate-600 line-clamp-2 sm:line-clamp-none">{action.description}</p>
+                <div className="mt-3 sm:mt-5 flex items-center justify-between text-sm sm:text-base">
                   <span className="font-semibold text-slate-900">{action.price}</span>
                   <span className="text-slate-500">{meta.eta}</span>
                 </div>
@@ -424,7 +424,7 @@ export default function PatientDashboard() {
 
       <section className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-sm md:p-8">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Continue With Same Doctor</h2>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">Continue With Same Doctor</h2>
           <p className="mt-2 text-sm text-slate-600">
             Follow-up with your previous doctor directly without selecting doctor again.
           </p>
@@ -571,12 +571,12 @@ export default function PatientDashboard() {
       </section>
 
       <section className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">Recent Activity</h2>
-            <p className="mt-2 text-sm text-slate-600">Row and column view. Click View to see full details.</p>
-          </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Patient Dashboard</h1>
+          <p className="text-xs sm:text-sm text-slate-500">Welcome back! Here's your health overview.</p>
         </div>
+      </div>
 
         {recentActivity.length === 0 ? (
           <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
@@ -605,7 +605,7 @@ export default function PatientDashboard() {
                       <td className="px-3 py-2 text-slate-700">{formatDisplayDate(item.completedAt || item.createdAt)}</td>
                       <td className="px-3 py-2 capitalize text-slate-700">{item.status}</td>
                       <td className="px-3 py-2">
-                        <div className="flex flex-wrap gap-2">
+                        <div className="mt-3 sm:mt-4 flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedActivityId(item.id)}

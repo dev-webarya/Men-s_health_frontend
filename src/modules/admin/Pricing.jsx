@@ -24,7 +24,6 @@ const colorClasses = {
 
 export default function AdminPricing() {
   const [prices, setPrices] = useState(defaultPrices);
-  const [commission, setCommission] = useState(20);
   const [editing, setEditing] = useState(null);
   const [saved, setSaved] = useState(false);
 
@@ -34,16 +33,13 @@ export default function AdminPricing() {
     setTimeout(() => setSaved(false), 2500);
   };
 
-  const handleCommissionChange = (val) => {
-    if (val >= 0 && val <= 100) setCommission(val);
-  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-slate-800">Pricing Management</h1>
-          <p className="text-slate-500 text-base">Set consultation fees and platform commission rates</p>
+          <p className="text-slate-500 text-base">Set consultation fees (No platform charges - 100% to doctors)</p>
         </div>
         {saved && <span className="text-base text-emerald-600 bg-emerald-50 px-4 py-2 rounded-xl">✓ Prices saved successfully</span>}
       </div>
@@ -72,7 +68,7 @@ export default function AdminPricing() {
                 <span className="text-2xl font-bold text-slate-800">{prices[key]}</span>
               )}
             </div>
-            <p className="text-sm text-slate-500 mb-3">Doctor gets: ₹{Math.round(prices[key] * (100 - commission) / 100)}</p>
+            <p className="text-sm text-slate-500 mb-3">Doctor gets: ₹{prices[key]} (100% - No platform fee)</p>
             <div className="flex gap-2">
               {editing === key ? (
                 <>
@@ -87,58 +83,24 @@ export default function AdminPricing() {
         ))}
       </div>
 
-      {/* Platform commission */}
+      {/* Doctor Fee Summary - No Platform Commission */}
       <div className="bg-white rounded-2xl border border-slate-100 p-6">
-        <div className="grid lg:grid-cols-2 gap-8">
-          <div>
-            <h3 className="font-semibold text-slate-800 mb-4 text-base">Platform Commission Rate</h3>
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-base text-slate-600 font-medium">Commission Percentage</label>
-                  <span className="text-2xl font-bold text-purple-600">{commission}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="50"
-                  value={commission}
-                  onChange={e => handleCommissionChange(parseInt(e.target.value))}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-purple-600"
-                />
-                <div className="flex justify-between text-sm text-slate-400 mt-1">
-                  <span>0%</span>
-                  <span>50%</span>
-                </div>
+        <div className="flex items-center gap-2 mb-4">
+          <h3 className="font-semibold text-slate-800 text-base">Doctor Fee Summary</h3>
+          <span className="bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full text-xs font-medium">No Platform Charges</span>
+        </div>
+        <p className="text-sm text-slate-500 mb-4">100% of consultation fees go directly to doctors. No platform commission is deducted.</p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {Object.entries(pricingMeta).map(([key, meta]) => (
+            <div key={key} className="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-lg">{meta.icon}</span>
+                <span className="text-sm font-medium text-slate-700">{meta.label}</span>
               </div>
-              <p className="text-base text-slate-500">This percentage is deducted from each consultation fee before doctor payment.</p>
-              <div className="bg-purple-50 border border-purple-200 rounded-xl p-4">
-                <p className="text-base text-slate-600 font-medium mb-2">💡 Monthly Estimate</p>
-                <p className="text-sm text-slate-500">At current prices with {commission}% commission, platform retains approximately <span className="font-semibold text-purple-700">₹2,500-3,500</span> per 10 consultations</p>
-              </div>
+              <p className="text-2xl font-bold text-emerald-700">₹{prices[key]}</p>
+              <p className="text-xs text-slate-500 mt-1">Full amount to doctor</p>
             </div>
-          </div>
-          <div>
-            <h3 className="font-semibold text-slate-800 mb-4 text-base">Doctor Payout Summary</h3>
-            <div className="space-y-3">
-              {Object.entries(pricingMeta).map(([key, meta]) => {
-                const doctorPayout = Math.round(prices[key] * (100 - commission) / 100);
-                const platformFee = prices[key] - doctorPayout;
-                return (
-                  <div key={key} className="p-3 bg-slate-50 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-base font-medium text-slate-700">{meta.label}</span>
-                      <span className="text-base font-bold text-slate-800">₹{prices[key]}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-sm text-slate-600">
-                      <span>Doctor: ₹{doctorPayout}</span>
-                      <span className="text-slate-400">Platform: ₹{platformFee}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 

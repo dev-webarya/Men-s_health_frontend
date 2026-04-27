@@ -7,10 +7,13 @@ export default function DoctorSettings() {
     smsNotifications: false,
     appointmentReminders: true,
     consultationUpdates: true,
+    neutralNotifications: true, // Privacy: Use neutral notification text
+    hidePatientDetails: false,  // Privacy: Hide patient details in notifications
     twoFactorAuth: false,
     autoAccept: false,
     defaultResponseTime: '30',
     timezone: 'IST',
+    sessionTimeout: '30', // Auto logout after inactivity
   });
 
   const [saveStatus, setSaveStatus] = useState(false);
@@ -33,13 +36,13 @@ export default function DoctorSettings() {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
+      <h1 className="text-xl sm:text-2xl font-bold text-slate-800">Settings</h1>
 
       {/* Notifications */}
       <div className="bg-white rounded-lg border border-slate-200 p-5">
         <div className="flex items-center gap-3 mb-4">
           <Bell className="w-5 h-5 text-blue-600" />
-          <h3 className="text-base font-bold text-slate-800">Notifications</h3>
+          <h3 className="text-sm sm:text-base font-bold text-slate-800">Notifications</h3>
         </div>
 
         <div className="space-y-4">
@@ -48,11 +51,13 @@ export default function DoctorSettings() {
             { key: 'smsNotifications', label: 'SMS Alerts', desc: 'Get instant SMS for urgent consultation requests' },
             { key: 'appointmentReminders', label: 'Appointment Reminders', desc: 'Reminder 30 minutes before scheduled consultations' },
             { key: 'consultationUpdates', label: 'Consultation Updates', desc: 'Notifications for patient messages and follow-ups' },
+            { key: 'neutralNotifications', label: 'Neutral Notification Text', desc: 'Use privacy-safe text in notifications (hides sensitive details)' },
+            { key: 'hidePatientDetails', label: 'Hide Patient Details in Previews', desc: 'Patient aliases only in notification previews' },
           ].map(({ key, label, desc }) => (
             <div key={key} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-0">
               <div>
-                <p className="font-medium text-slate-800">{label}</p>
-                <p className="text-sm text-slate-500">{desc}</p>
+                <p className="text-sm sm:text-base font-medium text-slate-800">{label}</p>
+                <p className="text-xs sm:text-sm text-slate-500">{desc}</p>
               </div>
               <button onClick={() => handleToggle(key)} className="ml-4 flex-shrink-0">
                 {toggleSwitch(settings[key])}
@@ -66,12 +71,12 @@ export default function DoctorSettings() {
       <div className="bg-white rounded-lg border border-slate-200 p-5">
         <div className="flex items-center gap-3 mb-4">
           <Clock className="w-5 h-5 text-emerald-600" />
-          <h3 className="text-base font-bold text-slate-800">Consultation Preferences</h3>
+          <h3 className="text-sm sm:text-base font-bold text-slate-800">Consultation Preferences</h3>
         </div>
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Default Response Time</label>
+            <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-2">Default Response Time</label>
             <select value={settings.defaultResponseTime} onChange={e => setSettings(p => ({ ...p, defaultResponseTime: e.target.value }))}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
               <option value="15">15 minutes</option>
@@ -81,14 +86,27 @@ export default function DoctorSettings() {
             </select>
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Timezone</label>
-            <select value={settings.timezone} onChange={e => setSettings(p => ({ ...p, timezone: e.target.value }))}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
-              <option value="IST">India Standard Time (IST)</option>
-              <option value="UTC">UTC</option>
-              <option value="PST">Pacific Time (PST)</option>
-            </select>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-2">Timezone</label>
+              <select value={settings.timezone} onChange={e => setSettings(p => ({ ...p, timezone: e.target.value }))}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                <option value="IST">India Standard Time (IST)</option>
+                <option value="UTC">UTC</option>
+                <option value="PST">Pacific Time (PST)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-2">Session Timeout</label>
+              <select value={settings.sessionTimeout} onChange={e => setSettings(p => ({ ...p, sessionTimeout: e.target.value }))}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+              </select>
+              <p className="text-xs text-slate-500 mt-1">Auto logout after inactivity for security</p>
+            </div>
           </div>
 
           <div className="flex items-center justify-between py-3 border-t border-slate-100">

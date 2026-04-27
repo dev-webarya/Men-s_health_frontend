@@ -43,15 +43,15 @@ export default function DoctorDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Good morning, {displayName}</h1>
-          <p className="text-slate-500 text-base mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Good morning, {displayName}</h1>
+          <p className="text-slate-500 text-sm sm:text-base mt-0.5">
             You have <span className="font-semibold text-red-600">{pendingActive.length} pending request{pendingActive.length !== 1 ? 's' : ''}</span> in your instant queue.
           </p>
         </div>
         {/* Online status */}
         <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${os.bg}`}>
           <span className={`w-2.5 h-2.5 rounded-full ${os.dot} ${onlineStatus === 'available' ? 'animate-pulse' : ''}`} />
-          <span className={`text-base font-semibold ${os.text}`}>{os.label}</span>
+          <span className={`text-sm sm:text-base font-semibold ${os.text}`}>{os.label}</span>
           <select value={onlineStatus} onChange={e => setOnlineStatus(e.target.value)}
             className="ml-1 text-sm bg-transparent border-none outline-none text-slate-500 cursor-pointer">
             {ONLINE_STATES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -78,8 +78,8 @@ export default function DoctorDashboard() {
           <button key={s.label} onClick={() => navigate(s.path)}
             className="bg-white rounded-lg border border-slate-200 p-3 text-left hover:shadow-sm transition-all">
             <div className={`w-7 h-7 ${s.bg} rounded-md flex items-center justify-center ${s.color} mb-2`}>{s.icon}</div>
-            <p className={`text-lg font-extrabold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-slate-500 leading-tight mt-0.5">{s.label}</p>
+            <p className={`text-base sm:text-lg font-extrabold ${s.color}`}>{s.value}</p>
+            <p className="text-xs sm:text-sm text-slate-500 leading-tight mt-0.5">{s.label}</p>
           </button>
         ))}
       </div>
@@ -89,48 +89,48 @@ export default function DoctorDashboard() {
         {/* Instant Queue */}
         <div className="bg-white rounded-lg border border-slate-200 p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-slate-800">Instant Queue</h3>
-            <button onClick={() => navigate('/doctor/requests')} className="text-sm text-emerald-600 hover:underline font-medium">View all</button>
+            <h3 className="text-sm sm:text-base font-bold text-slate-800">Instant Queue</h3>
+            <button onClick={() => navigate('/doctor/requests')} className="text-xs sm:text-sm text-emerald-600 hover:underline font-medium">View all</button>
           </div>
           {pendingActive.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-base">All caught up — no pending requests.</div>
+            <div className="py-8 text-center text-slate-400 text-sm sm:text-base">All caught up — no pending requests.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-base">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     {['Type', 'Patient', 'Concern', 'Detail', 'Time', 'Status', 'Action'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                      <th key={h} className="text-left px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {pendingActive.map(r => (
                     <tr key={r.id} className={`hover:bg-slate-50/60 transition-colors ${r.urgent ? 'bg-red-50/30' : ''}`}>
-                      <td className="px-4 py-3.5">
-                        <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[r.type]}`}>{r.type}</span>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5">
+                        <span className={`text-xs sm:text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[r.type]}`}>{r.type}</span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-                            <span className="text-sm font-bold text-emerald-700">{r.patient.slice(-2)}</span>
+                            <span className="text-xs sm:text-sm font-bold text-emerald-700">{r.patient.slice(-2)}</span>
                           </div>
-                          <span className="text-base font-medium text-slate-800">{r.patient}</span>
+                          <span className="text-sm sm:text-base font-medium text-slate-800">{r.patient}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700 font-medium">{r.concern}</td>
-                      <td className="px-4 py-3.5 text-sm text-slate-600">{r.detail}</td>
-                      <td className="px-4 py-3.5 text-sm text-slate-500 whitespace-nowrap">{r.time}</td>
-                      <td className="px-4 py-3.5">
-                        {r.urgent && <span className="text-sm bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">Urgent</span>}
-                        {!r.urgent && <span className="text-sm text-slate-400">—</span>}
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-slate-700 font-medium">{r.concern}</td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-slate-600">{r.detail}</td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-slate-500 whitespace-nowrap">{r.time}</td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5">
+                        {r.urgent && <span className="text-xs sm:text-sm bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">Urgent</span>}
+                        {!r.urgent && <span className="text-xs sm:text-sm text-slate-400">—</span>}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3.5">
                         <div className="flex gap-1.5">
                           <button onClick={() => setAccepted(p => [...p, r.id])}
-                            className="text-sm bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap">Accept</button>
+                            className="text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-600 text-white px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap">Accept</button>
                           <button onClick={() => setDeclined(p => [...p, r.id])}
-                            className="text-sm bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap">Decline</button>
+                            className="text-xs sm:text-sm bg-red-50 hover:bg-red-100 text-red-600 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap">Decline</button>
                         </div>
                       </td>
                     </tr>
@@ -151,26 +151,26 @@ export default function DoctorDashboard() {
       {/* Recent consultations table */}
       <div className="bg-white rounded-lg border border-slate-200 p-5">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-slate-800">Recent Consultations</h3>
-          <button onClick={() => navigate('/doctor/completed')} className="text-sm text-emerald-600 hover:underline font-medium">View all</button>
+          <h3 className="text-sm sm:text-base font-bold text-slate-800">Recent Consultations</h3>
+          <button onClick={() => navigate('/doctor/completed')} className="text-xs sm:text-sm text-emerald-600 hover:underline font-medium">View all</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-base">
             <thead>
               <tr className="text-sm text-slate-500 uppercase tracking-wider border-b border-slate-100">
                 {['Type', 'Patient', 'Concern', 'When', 'Action'].map(h => (
-                  <th key={h} className="text-left pb-2.5 pr-4 font-semibold">{h}</th>
+                  <th key={h} className="text-left pb-2.5 pr-2 sm:pr-4 text-xs sm:text-sm font-semibold">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {RECENT.map(c => (
                 <tr key={c.id} className="hover:bg-slate-50/60">
-                  <td className="py-2.5 pr-4"><span className={`text-sm px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[c.type]}`}>{c.type}</span></td>
-                  <td className="py-2.5 pr-4 text-base font-medium text-slate-800">{c.patient}</td>
-                  <td className="py-2.5 pr-4 text-sm text-slate-600">{c.concern}</td>
-                  <td className="py-2.5 pr-4 text-sm text-slate-400 whitespace-nowrap">{c.date}</td>
-                  <td className="py-2.5"><button className="text-sm text-blue-600 hover:underline font-medium">View Notes</button></td>
+                  <td className="py-2 pr-2 sm:py-2.5 sm:pr-4"><span className={`text-xs sm:text-sm px-1.5 sm:px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[c.type]}`}>{c.type}</span></td>
+                  <td className="py-2 pr-2 sm:py-2.5 sm:pr-4 text-sm sm:text-base font-medium text-slate-800">{c.patient}</td>
+                  <td className="py-2 pr-2 sm:py-2.5 sm:pr-4 text-xs sm:text-sm text-slate-600">{c.concern}</td>
+                  <td className="py-2 pr-2 sm:py-2.5 sm:pr-4 text-xs sm:text-sm text-slate-400 whitespace-nowrap">{c.date}</td>
+                  <td className="py-2 sm:py-2.5"><button className="text-xs sm:text-sm text-blue-600 hover:underline font-medium">View Notes</button></td>
                 </tr>
               ))}
             </tbody>

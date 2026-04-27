@@ -65,8 +65,8 @@ export default function DoctorPatients() {
     <div className="space-y-5">
 
       <div>
-        <h1 className="text-xl font-bold text-slate-800">My Patients</h1>
-        <p className="text-slate-500 text-base">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-800">My Patients</h1>
+        <p className="text-slate-500 text-sm sm:text-base">
           {overdueCount > 0 && <span className="text-red-600 font-semibold">{overdueCount} overdue </span>}
           {followUpCount > 0 && <span className="text-orange-600 font-semibold">· {followUpCount} follow-up due </span>}
           · {PATIENTS.length} total patients
@@ -77,7 +77,7 @@ export default function DoctorPatients() {
       <div className="flex flex-wrap gap-2">
         {TAB_FILTERS.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${tab === t ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}`}>
             {t}
           </button>
         ))}
@@ -86,8 +86,8 @@ export default function DoctorPatients() {
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         {filtered.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
-            <p className="text-2xl mb-2">👤</p>
-            <p className="text-base font-medium">No patients in this category</p>
+            <p className="text-xl sm:text-2xl mb-2">👤</p>
+            <p className="text-sm sm:text-base font-medium">No patients in this category</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -95,7 +95,7 @@ export default function DoctorPatients() {
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   {['Patient', 'Last Consultation', 'Concern', 'Follow-up Due', 'Total Visits', 'Status', 'Actions'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                    <th key={h} className="text-left px-2.5 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
