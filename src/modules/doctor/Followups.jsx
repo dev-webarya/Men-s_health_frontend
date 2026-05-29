@@ -1,64 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Calendar, Clock, CheckCircle, AlertCircle, MessageSquare } from 'lucide-react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
 import { TYPE_COLORS } from '../../utils/constants/consultation';
-
-const FOLLOWUPS = [
-  { 
-    id: 1, 
-    patient: 'User4729', 
-    concern: 'Erectile Dysfunction', 
-    lastConsult: { type: 'Chat', date: 'Apr 6, 2026' },
-    followUpDate: '2026-04-20',
-    daysRemaining: 5,
-    status: 'scheduled',
-    notes: 'Follow-up on medication response',
-    preferredMode: 'Video'
-  },
-  { 
-    id: 2, 
-    patient: 'User8822', 
-    concern: 'Testosterone & Energy', 
-    lastConsult: { type: 'Audio', date: 'Apr 5, 2026' },
-    followUpDate: '2026-04-12',
-    daysRemaining: -3,
-    status: 'overdue',
-    notes: 'Check energy levels improvement',
-    preferredMode: 'Audio'
-  },
-  { 
-    id: 3, 
-    patient: 'User9900', 
-    concern: 'Prostate Check (BPH)', 
-    lastConsult: { type: 'Audio', date: 'Apr 3, 2026' },
-    followUpDate: '2026-04-17',
-    daysRemaining: 2,
-    status: 'due_soon',
-    notes: 'Review symptom progression',
-    preferredMode: 'Chat'
-  },
-  { 
-    id: 4, 
-    patient: 'User5566', 
-    concern: 'Performance Anxiety', 
-    lastConsult: { type: 'Audio', date: 'Apr 5, 2026' },
-    followUpDate: '2026-04-19',
-    daysRemaining: 4,
-    status: 'scheduled',
-    notes: 'Behavioral therapy progress check',
-    preferredMode: 'Video'
-  },
-  { 
-    id: 5, 
-    patient: 'User3312', 
-    concern: 'Testosterone Follow-Up', 
-    lastConsult: { type: 'Video', date: 'Apr 6, 2026' },
-    followUpDate: '2026-04-20',
-    daysRemaining: 5,
-    status: 'scheduled',
-    notes: 'Lab results review',
-    preferredMode: 'Video'
-  },
-];
+import { doctorApi } from '../../apis/backendEndpoints';
+import { getResponseList } from '../../utils/doctorPanelData';
 
 const STATUS_INFO = {
   scheduled: { label: 'Scheduled', cls: 'bg-blue-100 text-blue-700', icon: Calendar },
@@ -71,10 +16,46 @@ const TAB_FILTERS = ['All', 'Scheduled', 'Due Soon', 'Overdue'];
 
 export default function DoctorFollowups() {
   const [tab, setTab] = useState('All');
-  const [followups, setFollowups] = useState(FOLLOWUPS);
+  const [followups, setFollowups] = useState([]);
+  const [stats, setStats] = useState({ total: 0, overdue: 0, dueSoon: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showSetModal, setShowSetModal] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [newFollowUp, setNewFollowUp] = useState({ date: '', notes: '', mode: 'Video' });
+
+  const loadFollowups = useCallback(({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
+    doctorApi.getFollowUps({ tab })
+      .then((data) => {
+        setFollowups(getResponseList(data, ['followUps', 'followups', 'follow_ups', 'items', 'data']));
+        setStats(data.stats || { total: 0, overdue: 0, dueSoon: 0 });
+      })
+      .catch((err) => {
+        console.error('Follow-ups error:', err);
+        setFollowups([]);
+        setStats({ total: 0, overdue: 0, dueSoon: 0 });
+        // Only show error if it's not a 404 or empty response
+        if (err.status !== 404) {
+          setError(err.message || 'Unable to load follow-ups.');
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [tab]);
+
+  useEffect(() => {
+    const initialTimer = setTimeout(() => loadFollowups(), 0);
+    const timer = setInterval(() => loadFollowups({ silent: true }), 5000);
+    window.addEventListener('focus', loadFollowups);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(timer);
+      window.removeEventListener('focus', loadFollowups);
+    };
+  }, [loadFollowups]);
 
   const filtered = followups.filter(f => {
     if (tab === 'All') return true;
@@ -83,12 +64,14 @@ export default function DoctorFollowups() {
     if (tab === 'Overdue') return f.status === 'overdue';
     return true;
   });
+  const followupPagination = usePagination(filtered, 10);
 
-  const overdueCount = followups.filter(f => f.status === 'overdue').length;
-  const dueSoonCount = followups.filter(f => f.status === 'due_soon').length;
+  const overdueCount = stats.overdue || followups.filter(f => f.status === 'overdue').length;
+  const dueSoonCount = stats.dueSoon || followups.filter(f => f.status === 'due_soon').length;
 
-  const handleComplete = (id) => {
-    setFollowups(prev => prev.map(f => f.id === id ? { ...f, status: 'completed' } : f));
+  const handleComplete = async (id) => {
+    await doctorApi.completeFollowUp(id);
+    loadFollowups();
   };
 
   const handleSetFollowUp = () => {
@@ -123,7 +106,7 @@ export default function DoctorFollowups() {
           <p className="text-slate-500 text-xs sm:text-sm">
             {overdueCount > 0 && <span className="text-red-600 font-semibold">{overdueCount} overdue </span>}
             {dueSoonCount > 0 && <span className="text-orange-600 font-semibold">· {dueSoonCount} due soon </span>}
-            · {followups.length} total follow-ups
+            · {stats.total || followups.length} total follow-ups
           </p>
         </div>
         <button 
@@ -133,6 +116,7 @@ export default function DoctorFollowups() {
           + Set New Follow-up
         </button>
       </div>
+      {error && <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       {/* Configurable Follow-up Windows */}
       <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
@@ -154,7 +138,11 @@ export default function DoctorFollowups() {
 
       {/* Follow-ups Table */}
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="py-12 text-center text-slate-400">
+            <p className="font-medium text-base">Loading follow-ups...</p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
             <p className="text-2xl mb-2">📋</p>
             <p className="font-medium text-base">No follow-ups in this category</p>
@@ -170,7 +158,7 @@ export default function DoctorFollowups() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map(f => {
+                {followupPagination.paginatedItems.map(f => {
                   const s = STATUS_INFO[f.status];
                   const StatusIcon = s.icon;
                   return (
@@ -229,6 +217,7 @@ export default function DoctorFollowups() {
             </table>
           </div>
         )}
+        <Pagination {...followupPagination} onPageChange={followupPagination.setPage} />
       </div>
 
       {/* Set Follow-up Modal */}

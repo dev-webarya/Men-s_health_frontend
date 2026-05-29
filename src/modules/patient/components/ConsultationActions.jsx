@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 
 const ACTION_TABS = [
-  { id: 'video', label: 'Start Video Call' },
-  { id: 'audio', label: 'Start Audio Call' },
-  { id: 'chat', label: 'Open Chat' },
-  { id: 'message', label: 'Message Doctor' },
+  { id: 'video', label: 'Video Consult' },
+  { id: 'audio', label: 'Audio Consult' },
+  { id: 'chat', label: 'Chat Consult' },
+  { id: 'message', label: 'Message' },
 ];
 
 function formatModeLabel(mode) {
@@ -58,9 +58,11 @@ export default function ConsultationActions({
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">Step 4</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">Consultation Actions</h3>
+          <h3 className="mt-2 text-2xl font-bold text-slate-900">
+            {consultationActive ? 'Consultation Live' : 'Consultation Ready'}
+          </h3>
           <p className="mt-2 text-base text-slate-600">
-            Free access is ready for your {formatModeLabel(selectedMode)} follow-up with {doctor.name}. Everything stays inside the patient panel.
+            Your {formatModeLabel(selectedMode)} follow-up with {doctor.name} is {consultationActive ? 'live now' : 'ready'} inside the patient panel.
           </p>
         </div>
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
@@ -178,7 +180,7 @@ function CallWorkspace({
           {consultationActive ? `End ${formatModeLabel(actionId)} Session` : actionId === 'video' ? 'Start Video Call' : 'Start Audio Call'}
         </button>
         <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          {consultationActive ? 'Secure session active' : 'Waiting for you to start'}
+          {consultationActive ? 'Secure session active' : 'Ready when you are'}
         </div>
       </div>
     </div>

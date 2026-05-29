@@ -25,15 +25,54 @@ function openDocument(doc) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+function downloadDocument(doc) {
+  const url = getDocumentUrl(doc);
+  if (!url || typeof document === 'undefined') return;
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = doc?.name || url.split('/').pop() || 'document';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function formatValue(value) {
+  if (value === null || value === undefined || value === '') return '-';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '-';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function DocumentCard({ title, doc }) {
+  const url = getDocumentUrl(doc);
+  if (!doc) return null;
+  return (
+    <div className="bg-slate-50 rounded-lg px-3 py-2.5 border border-slate-200 min-w-0">
+      <p className="text-sm font-semibold text-slate-800 truncate">{title}</p>
+      <p className="text-xs text-slate-500 truncate mt-1" title={doc.name || url.split('/').pop() || 'document'}>{doc.name || url.split('/').pop() || 'document'}</p>
+      <p className="text-xs text-slate-400 mt-1 truncate">{[doc.type, doc.format, doc.size, doc.storage].filter(Boolean).join(' | ') || 'Uploaded document'}</p>
+      <div className="flex gap-2 mt-2">
+        <button type="button" onClick={() => openDocument(doc)} disabled={!url} className="text-xs font-semibold text-blue-600 disabled:opacity-40">View</button>
+        <button type="button" onClick={() => downloadDocument(doc)} disabled={!url} className="text-xs font-semibold text-emerald-600 disabled:opacity-40">Download</button>
+      </div>
+    </div>
+  );
+}
+
 function DoctorDetailModal({ doctor, onClose, onApprove, onOpenReject }) {
   if (!doctor) return null;
+  const extraDetails = Object.entries(doctor.registrationDetails || {}).filter(([key]) => ![
+    'email', 'name', 'phone', 'qualification', 'specialization', 'experience_years',
+    'registration_number', 'license_number', 'hospital', 'city', 'verification_status',
+    'is_active', 'rating', 'total_reviews', 'online_status',
+  ].includes(key));
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-3 z-50">
+      <div className="bg-white rounded-xl max-w-2xl w-full max-h-[78vh] overflow-y-auto">
+        <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0">
           <div>
-            <h2 className="text-xl font-bold text-slate-800">{doctor.name}</h2>
-            <p className="text-sm text-slate-500 mt-1">{doctor.email}</p>
+            <h2 className="text-lg font-bold text-slate-800">{doctor.name}</h2>
+            <p className="text-sm text-slate-500">{doctor.email}</p>
           </div>
           <button
             type="button"
@@ -44,18 +83,18 @@ function DoctorDetailModal({ doctor, onClose, onApprove, onOpenReject }) {
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
+        <div className="p-4 space-y-4">
+          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
             <span className="font-semibold text-slate-700">Status:</span>
-            <VerificationBadge verified={doctor.verification_status === 'approved'} />
+            <VerificationBadge verified={doctor.verification_status === 'approved'} status={doctor.verification_status || doctor.status} />
           </div>
 
           {/* Single Card with All Information */}
-          <div className="bg-white rounded-xl p-5 border border-slate-200">
-            <h3 className="font-bold text-slate-800 mb-4">Registration Details</h3>
+          <div className="bg-white rounded-xl p-4 border border-slate-200">
+            <h3 className="font-bold text-slate-800 mb-3">Registration Details</h3>
             
             {/* Personal Info */}
-            <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+            <div className="grid sm:grid-cols-2 gap-3 mb-4 pb-3 border-b border-slate-100">
               <div>
                 <p className="text-xs text-slate-500">Full Name</p>
                 <p className="font-medium text-slate-800">{doctor.name}</p>
@@ -75,7 +114,7 @@ function DoctorDetailModal({ doctor, onClose, onApprove, onOpenReject }) {
             </div>
 
             {/* Professional Info */}
-            <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+            <div className="grid sm:grid-cols-2 gap-3 mb-4 pb-3 border-b border-slate-100">
               <div>
                 <p className="text-xs text-slate-500">Specialty</p>
                 <p className="font-medium text-slate-800">{doctor.specialty || '-'}</p>
@@ -99,33 +138,32 @@ function DoctorDetailModal({ doctor, onClose, onApprove, onOpenReject }) {
             </div>
 
             {/* Documents */}
-            <div className="mb-5 pb-4 border-b border-slate-100">
+            <div className="mb-4 pb-3 border-b border-slate-100">
               <p className="text-xs text-slate-500 mb-2 font-semibold">Documents</p>
               {doctor.degreeCert || doctor.regProof || doctor.idProof ? (
-                <div className="flex flex-wrap gap-2">
-                  {doctor.degreeCert && (
-                    <div className="bg-blue-50 rounded-lg px-3 py-2 border border-blue-200">
-                      <p className="text-sm font-medium text-slate-800">Degree Certificate</p>
-                      <p className="text-xs text-slate-500">{doctor.degreeCert.name || 'degree.pdf'}</p>
-                    </div>
-                  )}
-                  {doctor.regProof && (
-                    <div className="bg-emerald-50 rounded-lg px-3 py-2 border border-emerald-200">
-                      <p className="text-sm font-medium text-slate-800">Medical License</p>
-                      <p className="text-xs text-slate-500">{doctor.regProof.name || 'license.pdf'}</p>
-                    </div>
-                  )}
-                  {doctor.idProof && (
-                    <div className="bg-amber-50 rounded-lg px-3 py-2 border border-amber-200">
-                      <p className="text-sm font-medium text-slate-800">ID Proof</p>
-                      <p className="text-xs text-slate-500">{doctor.idProof.name || 'id.pdf'}</p>
-                    </div>
-                  )}
+                <div className="grid sm:grid-cols-3 gap-2">
+                  <DocumentCard title="Degree Certificate" doc={doctor.degreeCert} />
+                  <DocumentCard title="Medical License" doc={doctor.regProof} />
+                  <DocumentCard title="ID Proof" doc={doctor.idProof} />
                 </div>
               ) : (
                 <p className="text-sm text-slate-500">No documents uploaded</p>
               )}
             </div>
+
+            {extraDetails.length > 0 && (
+              <div className="mb-4 pb-3 border-b border-slate-100">
+                <p className="text-xs text-slate-500 mb-3 font-semibold">Other Submitted Details</p>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {extraDetails.map(([key, value]) => (
+                    <div key={key}>
+                      <p className="text-xs text-slate-500 capitalize">{key.replaceAll('_', ' ')}</p>
+                      <p className="font-medium text-slate-800 break-words">{formatValue(value)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Registration Date */}
             <div>
@@ -219,7 +257,7 @@ export default function DoctorsVerification() {
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 10;
 
   // Load data on mount
   useEffect(() => {
@@ -227,11 +265,15 @@ export default function DoctorsVerification() {
   }, [fetchUsers]);
 
   const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = (user.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.email || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || user.verification_status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
 
   const stats = {
     total: users.length,
@@ -243,6 +285,7 @@ export default function DoctorsVerification() {
   const handleReject = async () => {
     if (selectedUser) {
       await handleVerifyUser(selectedUser.id, 'rejected', rejectReason);
+      await fetchUsers(statusFilter);
       setShowRejectModal(false);
       setRejectReason('');
       setSelectedUser(null);
@@ -251,6 +294,7 @@ export default function DoctorsVerification() {
 
   const handleApprove = async (doctor) => {
     await handleVerifyUser(doctor.id, 'approved');
+    await fetchUsers(statusFilter);
     setSelectedUser(null);
   };
 
@@ -299,7 +343,7 @@ export default function DoctorsVerification() {
             {/* Status Badge */}
             <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
               <span className="font-semibold text-slate-700">Status:</span>
-              <VerificationBadge verified={doctor.verification_status === 'approved'} />
+              <VerificationBadge verified={doctor.verification_status === 'approved'} status={doctor.verification_status || doctor.status} />
             </div>
 
             {/* Personal Information */}
@@ -604,7 +648,7 @@ export default function DoctorsVerification() {
                         <td className="px-6 py-3 text-slate-600">{doctor.hospital}</td>
                         <td className="px-6 py-3 text-slate-600">{doctor.city}</td>
                         <td className="px-6 py-3">
-                          <VerificationBadge verified={doctor.verification_status === 'approved'} size="sm" />
+                          <VerificationBadge verified={doctor.verification_status === 'approved'} status={doctor.verification_status || doctor.status} size="sm" />
                         </td>
                         <td className="px-6 py-3 text-center">
                           {(() => {

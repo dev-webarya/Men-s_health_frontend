@@ -1,19 +1,42 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import { PanelLayout } from '../../components/layout/PanelLayout';
 import { useAuth } from '../../context/AuthContext';
-import {
-  FOLLOW_UP_REMINDERS,
-  PATIENT_APPOINTMENTS,
-  getStoredThreads,
-} from './patientPanelData';
+import { patientApi } from '../../apis/backendEndpoints';
 
 export default function PatientLayout() {
   const { isAuthenticated, isPatient } = useAuth();
+  const [pendingReminders, setPendingReminders] = useState(0);
+  const [upcomingCount, setUpcomingCount] = useState(0);
+  const [pendingMessages, setPendingMessages] = useState(0);
 
-  const upcomingCount = PATIENT_APPOINTMENTS.filter((item) => item.status === 'upcoming').length;
-  const pendingMessages = getStoredThreads().filter((item) => item.status !== 'Replied').length;
-  const pendingReminders = FOLLOW_UP_REMINDERS.filter((item) => item.status === 'Pending').length;
+  useEffect(() => {
+    if (!isAuthenticated || !isPatient) return;
+
+    patientApi.getReminders()
+      .then((items) => {
+        setPendingReminders((Array.isArray(items) ? items : []).filter(
+          (item) => String(item.status || '').toLowerCase() === 'pending'
+        ).length);
+      })
+      .catch(() => {});
+
+    patientApi.getAppointments()
+      .then((items) => {
+        setUpcomingCount((Array.isArray(items) ? items : []).filter(
+          (item) => String(item.status || '').toLowerCase() === 'upcoming'
+        ).length);
+      })
+      .catch(() => {});
+
+    patientApi.getMessageThreads()
+      .then((items) => {
+        setPendingMessages((Array.isArray(items) ? items : []).filter(
+          (item) => String(item.status || '').toLowerCase() !== 'replied'
+        ).length);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, isPatient]);
 
   const patientNav = [
     { to: '/patient', end: true, label: 'Dashboard' },
@@ -37,7 +60,6 @@ export default function PatientLayout() {
       badgeColor: 'bg-orange-100 text-orange-700',
     },
     { to: '/patient/prescriptions', label: 'Prescriptions' },
-    { to: '/patient/reports', label: 'Reports' },
     { to: '/patient/profile', label: 'My Profile' },
     { to: '/patient/settings', label: 'Settings' },
   ];
@@ -50,6 +72,4 @@ export default function PatientLayout() {
     </PanelLayout>
   );
 }
-
-
 

@@ -1,31 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, MessageSquare, Calendar } from 'lucide-react';
+import { X, Calendar } from 'lucide-react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
 import { TYPE_COLORS } from '../../utils/constants/consultation';
-
-const PATIENTS = [
-  { id: 1, alias: 'User4729', lastConsult: { type: 'Chat',    date: 'Apr 6, 2026',  concern: 'Erectile Dysfunction'  }, followUpDue: 'Apr 20, 2026', totalConsults: 3, status: 'follow_up_due', history: [
-    { type: 'Chat', date: 'Apr 6, 2026', concern: 'Erectile Dysfunction', prescription: 'Sildenafil 50mg', notes: 'Patient responding well to medication' },
-    { type: 'Video', date: 'Mar 25, 2026', concern: 'Follow-up Consultation', prescription: 'Continue current treatment', notes: 'Improvement observed' },
-    { type: 'Chat', date: 'Mar 10, 2026', concern: 'Initial Consultation', prescription: 'Sildenafil 50mg', notes: 'First consultation' }
-  ]},
-  { id: 2, alias: 'User3312', lastConsult: { type: 'Video',   date: 'Apr 6, 2026',  concern: 'Testosterone Follow-Up'}, followUpDue: null,           totalConsults: 5, status: 'active', history: [
-    { type: 'Video', date: 'Apr 6, 2026', concern: 'Testosterone Follow-Up', prescription: 'Continue TRT', notes: 'Labs within normal range' },
-    { type: 'Audio', date: 'Mar 20, 2026', concern: 'Testosterone Levels', prescription: 'TRT Protocol', notes: 'Started treatment' }
-  ]},
-  { id: 3, alias: 'User8822', lastConsult: { type: 'Audio',   date: 'Apr 5, 2026',  concern: 'Testosterone & Energy' }, followUpDue: 'Apr 12, 2026', totalConsults: 2, status: 'overdue', history: [
-    { type: 'Audio', date: 'Apr 5, 2026', concern: 'Testosterone & Energy', prescription: 'Energy boost supplement', notes: 'Patient fatigued' }
-  ]},
-  { id: 4, alias: 'User7891', lastConsult: { type: 'Chat',    date: 'Apr 4, 2026',  concern: 'Low Testosterone'      }, followUpDue: null,           totalConsults: 1, status: 'active', history: [] },
-  { id: 5, alias: 'User5566', lastConsult: { type: 'Audio',   date: 'Apr 5, 2026',  concern: 'Performance Anxiety'   }, followUpDue: 'Apr 19, 2026', totalConsults: 2, status: 'follow_up_due', history: [
-    { type: 'Audio', date: 'Apr 5, 2026', concern: 'Performance Anxiety', prescription: 'Behavioral therapy', notes: 'Anxiety management discussed' }
-  ]},
-  { id: 6, alias: 'User1123', lastConsult: { type: 'Message', date: 'Apr 4, 2026',  concern: 'Hair Loss'             }, followUpDue: null,           totalConsults: 1, status: 'active', history: [] },
-  { id: 7, alias: 'User9900', lastConsult: { type: 'Audio',  date: 'Apr 3, 2026',  concern: 'Prostate Check (BPH)'  }, followUpDue: 'Apr 10, 2026', totalConsults: 4, status: 'overdue', history: [
-    { type: 'Audio', date: 'Apr 3, 2026', concern: 'Prostate Check (BPH)', prescription: 'Tamsulosin 0.4mg', notes: 'Symptoms managed' }
-  ]},
-  { id: 8, alias: 'User6612', lastConsult: { type: 'Audio',   date: 'Mar 30, 2026', concern: 'STI Concerns'          }, followUpDue: null,           totalConsults: 1, status: 'active', history: [] },
-];
+import { doctorApi } from '../../apis/backendEndpoints';
 
 const STATUS_INFO = {
   active:          { label: 'Active',          cls: 'bg-emerald-100 text-emerald-700' },
@@ -38,24 +16,69 @@ const TAB_FILTERS = ['All', 'Active', 'Follow-up Due', 'Overdue'];
 export default function DoctorPatients() {
   const navigate = useNavigate();
   const [tab, setTab] = useState('All');
+  const [patients, setPatients] = useState([]);
+  const [stats, setStats] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notification, setNotification] = useState('');
   const [historyModal, setHistoryModal] = useState(null);
   const [followUpModal, setFollowUpModal] = useState(null);
   const [followUpData, setFollowUpData] = useState({ date: '', time: '', notes: '' });
 
-  const filtered = PATIENTS.filter(p => {
-    if (tab === 'All')           return true;
-    if (tab === 'Active')        return p.status === 'active';
-    if (tab === 'Follow-up Due') return p.status === 'follow_up_due';
-    if (tab === 'Overdue')       return p.status === 'overdue';
-    return true;
-  });
+  const loadPatients = () => {
+    setLoading(true);
+    setError('');
+    doctorApi.getPatients({ tab, page: 1, page_size: 100 })
+      .then((data) => {
+        setPatients(Array.isArray(data?.patients) ? data.patients : []);
+        setStats(data?.stats || {});
+      })
+      .catch((err) => {
+        setPatients([]);
+        setStats({});
+        setError(err.message || 'Unable to load patients.');
+      })
+      .finally(() => setLoading(false));
+  };
 
-  const overdueCount     = PATIENTS.filter(p => p.status === 'overdue').length;
-  const followUpCount    = PATIENTS.filter(p => p.status === 'follow_up_due').length;
+  useEffect(() => {
+    loadPatients();
+  }, [tab]);
 
-  const handleBookFollowUp = () => {
-    if (followUpData.date && followUpData.time) {
-      alert(`Follow-up scheduled for ${followUpModal.alias} on ${followUpData.date} at ${followUpData.time}`);
+  useEffect(() => {
+    if (!notification) return undefined;
+    const timer = setTimeout(() => setNotification(''), 3000);
+    return () => clearTimeout(timer);
+  }, [notification]);
+
+  const filtered = patients;
+  const patientsPagination = usePagination(filtered, 10);
+
+  const overdueCount = stats.overdue ?? patients.filter(p => p.status === 'overdue').length;
+  const followUpCount = stats.followUpDue ?? patients.filter(p => p.status === 'follow_up_due').length;
+  const totalCount = stats.all ?? stats.total ?? patients.length;
+
+  const openHistory = async (patient) => {
+    setHistoryModal(patient);
+    try {
+      const data = await doctorApi.getPatientById(patient.id || patient.patientId);
+      setHistoryModal(data);
+    } catch {
+      setHistoryModal(patient);
+    }
+  };
+
+  const handleBookFollowUp = async () => {
+    if (followUpData.date && followUpData.time && followUpModal) {
+      try {
+        const patientLabel = followUpModal.alias || followUpModal.patientName || followUpModal.patientId || 'patient';
+        await doctorApi.bookPatientFollowUp(followUpModal.id || followUpModal.patientId, followUpData);
+        setNotification(`Follow-up scheduled for ${patientLabel} on ${followUpData.date} at ${followUpData.time}`);
+        loadPatients();
+      } catch (err) {
+        setError(err.message || 'Unable to schedule follow-up.');
+        return;
+      }
       setFollowUpModal(null);
       setFollowUpData({ date: '', time: '', notes: '' });
     }
@@ -63,13 +86,18 @@ export default function DoctorPatients() {
 
   return (
     <div className="space-y-5">
+      {notification && (
+        <div className="fixed right-4 top-4 z-40 max-w-sm rounded-lg border border-emerald-200 bg-emerald-100 px-4 py-3 text-sm font-medium text-emerald-700">
+          {notification}
+        </div>
+      )}
 
       <div>
         <h1 className="text-lg sm:text-xl font-bold text-slate-800">My Patients</h1>
         <p className="text-slate-500 text-sm sm:text-base">
           {overdueCount > 0 && <span className="text-red-600 font-semibold">{overdueCount} overdue </span>}
           {followUpCount > 0 && <span className="text-orange-600 font-semibold">· {followUpCount} follow-up due </span>}
-          · {PATIENTS.length} total patients
+          · {loading ? 'Loading' : totalCount} total patients
         </p>
       </div>
 
@@ -83,8 +111,18 @@ export default function DoctorPatients() {
         ))}
       </div>
 
+      {error && (
+        <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {error}
+        </div>
+      )}
+
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="py-12 text-center text-slate-400">
+            <p className="text-sm sm:text-base font-medium">Loading patients...</p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
             <p className="text-xl sm:text-2xl mb-2">👤</p>
             <p className="text-sm sm:text-base font-medium">No patients in this category</p>
@@ -100,29 +138,31 @@ export default function DoctorPatients() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map(p => {
-                  const s = STATUS_INFO[p.status];
+                {patientsPagination.paginatedItems.map(p => {
+                  const s = STATUS_INFO[p.status] || STATUS_INFO.active;
+                  const lastConsult = p.lastConsult || {};
+                  const alias = p.alias || p.patientName || p.patientId || 'Patient';
                   return (
                     <tr key={p.id} className={`hover:bg-slate-50/60 transition-colors ${p.status === 'overdue' ? 'bg-red-50/20' : p.status === 'follow_up_due' ? 'bg-orange-50/20' : ''}`}>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-                            <span className="text-sm font-bold text-emerald-700">{p.alias.slice(-2)}</span>
+                            <span className="text-sm font-bold text-emerald-700">{alias.slice(-2)}</span>
                           </div>
-                          <span className="text-base font-semibold text-slate-800">{p.alias}</span>
+                          <span className="text-base font-semibold text-slate-800">{alias}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-sm px-1.5 py-0.5 rounded-full font-medium ${TYPE_COLORS[p.lastConsult.type]}`}>{p.lastConsult.type}</span>
-                          <span className="text-sm text-slate-500 whitespace-nowrap">{p.lastConsult.date}</span>
+                          <span className={`text-sm px-1.5 py-0.5 rounded-full font-medium ${TYPE_COLORS[lastConsult.type] || 'bg-slate-100 text-slate-700'}`}>{lastConsult.type || 'Consultation'}</span>
+                          <span className="text-sm text-slate-500 whitespace-nowrap">{lastConsult.date || '-'}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-600">{p.lastConsult.concern}</td>
+                      <td className="px-4 py-3.5 text-sm text-slate-600">{lastConsult.concern || '-'}</td>
                       <td className="px-4 py-3.5 text-sm whitespace-nowrap">
                         {p.followUpDue
                           ? <span className={p.status === 'overdue' ? 'font-semibold text-red-600' : 'font-medium text-orange-600'}>{p.followUpDue}</span>
-                          : <span className="text-slate-400">—</span>
+                          : <span className="text-slate-400">-</span>
                         }
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600 text-center">{p.totalConsults}</td>
@@ -131,9 +171,9 @@ export default function DoctorPatients() {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex gap-1.5">
-                          <button onClick={() => setHistoryModal(p)} className="text-sm text-blue-600 hover:underline font-medium whitespace-nowrap">History</button>
+                          <button onClick={() => openHistory(p)} className="text-sm text-blue-600 hover:underline font-medium whitespace-nowrap">History</button>
                           <span className="text-slate-200">|</span>
-                          <button onClick={() => navigate('/doctor/messages', { state: { patientId: p.id, patientAlias: p.alias } })} className="text-sm text-emerald-600 hover:underline font-medium">Message</button>
+                          <button onClick={() => navigate('/doctor/messages', { state: { patientId: p.id || p.patientId, patientAlias: alias } })} className="text-sm text-emerald-600 hover:underline font-medium">Message</button>
                           {p.followUpDue && (
                             <>
                               <span className="text-slate-200">|</span>
@@ -149,6 +189,7 @@ export default function DoctorPatients() {
             </table>
           </div>
         )}
+        <Pagination {...patientsPagination} onPageChange={patientsPagination.setPage} />
       </div>
 
       {/* History Modal */}
@@ -156,7 +197,7 @@ export default function DoctorPatients() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-96 overflow-y-auto shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-slate-800">Consultation History - {historyModal.alias}</h2>
+              <h2 className="text-xl font-bold text-slate-800">Consultation History - {historyModal.alias || historyModal.patientName || 'Patient'}</h2>
               <button onClick={() => setHistoryModal(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
@@ -204,7 +245,7 @@ export default function DoctorPatients() {
 
             <div className="space-y-4 mb-6">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Patient: {followUpModal.alias}</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Patient: {followUpModal.alias || followUpModal.patientName || 'Patient'}</label>
                 <p className="text-sm text-slate-500">Follow-up Due: {followUpModal.followUpDue}</p>
               </div>
 

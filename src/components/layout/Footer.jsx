@@ -7,8 +7,8 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10">
           {/* Brand */}
-          <div className="col-span-1 lg:col-span-1">
-            <div className="flex items-center gap-2.5 mb-4">
+          <div className="col-span-1 text-center md:text-left lg:col-span-1">
+            <div className="flex items-center justify-center gap-2.5 mb-4 md:justify-start">
               <div className="w-9 h-9 bg-[#00b8a7] rounded-xl flex items-center justify-center">
                 <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
@@ -19,11 +19,11 @@ export default function Footer() {
             <p className="text-sm md:text-base text-slate-400 leading-relaxed mb-4">
               A privacy-first men's health consultation platform. Consult verified doctors confidentially, 24/7.
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center gap-2 md:justify-start">
               <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
               <span className="text-sm md:text-base text-emerald-400">100% Confidential</span>
             </div>
-            <div className="flex items-center gap-3 mt-4">
+            <div className="flex items-center justify-center gap-3 mt-4 md:justify-start">
               {/* YouTube */}
               <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube"
                 className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-600 flex items-center justify-center transition-colors">
@@ -56,7 +56,7 @@ export default function Footer() {
           </div>
 
           {/* Consultations */}
-          <div>
+          <div className="text-center md:text-left">
             <h4 className="text-white font-semibold mb-3 md:mb-4 text-sm md:text-base">Consultations</h4>
             <ul className="space-y-2.5">
               {[
@@ -76,7 +76,7 @@ export default function Footer() {
           </div>
 
           {/* Platform */}
-          <div>
+          <div className="text-center md:text-left">
             <h4 className="text-white font-semibold mb-3 md:mb-4 text-sm md:text-base">Platform</h4>
             <ul className="space-y-2.5">
               {[
@@ -96,7 +96,7 @@ export default function Footer() {
           </div>
 
           {/* Legal & Contact */}
-          <div>
+          <div className="text-center md:text-left">
             <h4 className="text-white font-semibold mb-3 md:mb-4 text-sm md:text-base">Legal & Support</h4>
             <ul className="space-y-2.5">
               {[
@@ -121,11 +121,11 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-slate-800 mt-10 pt-7 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm md:text-base text-slate-500 text-center sm:text-left">
+        <div className="border-t border-slate-800 mt-10 pt-7 flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-sm md:text-base text-slate-500 text-center md:text-left">
             © 2026 MensHealth.Care. All rights reserved. HIPAA compliant platform.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4 md:justify-end">
             <span className="text-sm md:text-base text-slate-500 flex items-center gap-1.5">
               <svg className="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />

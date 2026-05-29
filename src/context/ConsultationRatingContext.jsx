@@ -10,6 +10,7 @@ import {
   PATIENT_APPOINTMENTS,
   getStoredThreads,
 } from '../modules/patient/patientPanelData';
+import { patientApi } from '../apis/backendEndpoints';
 import {
   buildAppointmentConsultation,
   buildMessageConsultation,
@@ -103,6 +104,7 @@ export function ConsultationRatingProvider({ children }) {
       consultationId,
       doctorId: doctorId || targetConsultation.doctorId,
       doctorName: doctorName || targetConsultation.doctorName,
+      consultationType: targetConsultation.type,
       rating: Number(rating),
       review: review.trim(),
       createdAt: new Date().toISOString(),
@@ -114,6 +116,9 @@ export function ConsultationRatingProvider({ children }) {
     writeStoredRatings(nextRatings);
     writeStoredConsultations(nextConsultations);
     refreshFromStorage();
+    patientApi.submitDoctorRating(ratingData).catch((error) => {
+      console.error('Unable to sync doctor rating:', error);
+    });
 
     return { success: true };
   }, [refreshFromStorage]);

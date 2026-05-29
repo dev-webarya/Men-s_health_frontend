@@ -1,13 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
 import { TYPE_COLORS } from '../../utils/constants/consultation';
 
-const ONGOING = [
-  { id: 1, type: 'Chat',   patient: 'User4729', concern: 'Erectile Dysfunction',    scheduledAt: '10:45 AM', startedAt: '10:46 AM', status: 'active',          duration: '14 min' },
-  { id: 2, type: 'Audio',  patient: 'User8822', concern: 'Testosterone & Energy',   scheduledAt: '10:55 AM', startedAt: '10:57 AM', status: 'active',          duration: '6 min'  },
-  { id: 3, type: 'Video',  patient: 'User7881', concern: 'Prostate Concerns',       scheduledAt: '11:30 AM', startedAt: null,        status: 'in_waiting_room', duration: '-'      },
-  { id: 4, type: 'Video',  patient: 'User5501', concern: 'Premature Ejaculation',   scheduledAt: '3:00 PM',  startedAt: null,        status: 'scheduled',       duration: '-'      },
-  { id: 5, type: 'Chat',   patient: 'User3309', concern: 'Performance Anxiety',     scheduledAt: '4:30 PM',  startedAt: null,        status: 'scheduled',       duration: '-'      },
-];
+const ONGOING = [];
 
 const STATUS_INFO = {
   active:          { label: 'In Progress',   cls: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-400 animate-pulse' },
@@ -38,6 +33,7 @@ export default function DoctorOngoing() {
     if (tab === 'Scheduled')    return c.status === 'scheduled';
     return true;
   });
+  const ongoingPagination = usePagination(filtered, 10);
 
   const activeCount   = consultations.filter(c => c.status === 'active').length;
   const waitingCount  = consultations.filter(c => c.status === 'in_waiting_room').length;
@@ -118,7 +114,7 @@ export default function DoctorOngoing() {
       )}
 
       {confirmModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0  flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
@@ -184,7 +180,7 @@ export default function DoctorOngoing() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map(c => {
+                {ongoingPagination.paginatedItems.map(c => {
                   const s = STATUS_INFO[c.status];
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
@@ -245,6 +241,7 @@ export default function DoctorOngoing() {
             </table>
           </div>
         )}
+        <Pagination {...ongoingPagination} onPageChange={ongoingPagination.setPage} />
       </div>
     </div>
   );

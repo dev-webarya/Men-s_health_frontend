@@ -5,12 +5,14 @@ import React from 'react';
  * Reusable pagination for all pages
  */
 export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage, totalItems }) {
-  if (totalPages <= 1) return null;
+  const safeTotalItems = Math.max(totalItems || 0, 0);
+  const safeTotalPages = Math.max(totalPages || 1, 1);
+  const safeCurrentPage = Math.min(Math.max(currentPage || 1, 1), safeTotalPages);
 
   const pages = [];
   const maxVisiblePages = 5;
-  let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
-  let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+  let startPage = Math.max(1, safeCurrentPage - Math.floor(maxVisiblePages / 2));
+  let endPage = Math.min(safeTotalPages, startPage + maxVisiblePages - 1);
 
   if (endPage - startPage < maxVisiblePages - 1) {
     startPage = Math.max(1, endPage - maxVisiblePages + 1);
@@ -20,8 +22,8 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
     pages.push(i);
   }
 
-  const startItem = (currentPage - 1) * itemsPerPage + 1;
-  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+  const startItem = safeTotalItems === 0 ? 0 : (safeCurrentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min(safeCurrentPage * itemsPerPage, safeTotalItems);
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-200">
@@ -33,8 +35,8 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
 
       <div className="flex items-center gap-2">
         <button
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
+          onClick={() => onPageChange(safeCurrentPage - 1)}
+          disabled={safeCurrentPage === 1}
           className="px-3 py-1.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           ← Previous
@@ -57,7 +59,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
             key={page}
             onClick={() => onPageChange(page)}
             className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-              currentPage === page
+            safeCurrentPage === page
                 ? 'bg-purple-600 text-white border border-purple-600'
                 : 'text-slate-600 border border-slate-200 hover:bg-slate-50'
             }`}
@@ -66,21 +68,21 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
           </button>
         ))}
 
-        {endPage < totalPages && (
+        {endPage < safeTotalPages && (
           <>
-            {endPage < totalPages - 1 && <span className="text-slate-400">...</span>}
+            {endPage < safeTotalPages - 1 && <span className="text-slate-400">...</span>}
             <button
-              onClick={() => onPageChange(totalPages)}
+              onClick={() => onPageChange(safeTotalPages)}
               className="px-3 py-1.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
             >
-              {totalPages}
+              {safeTotalPages}
             </button>
           </>
         )}
 
         <button
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
+          onClick={() => onPageChange(safeCurrentPage + 1)}
+          disabled={safeCurrentPage === safeTotalPages}
           className="px-3 py-1.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Next →

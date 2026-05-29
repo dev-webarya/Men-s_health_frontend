@@ -1,19 +1,65 @@
-import React, { useState } from 'react';
-import { LockKeyhole, ShieldCheck, Siren } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { LockKeyhole, ShieldCheck } from 'lucide-react';
+import { patientApi } from '../../apis/backendEndpoints';
 import { PRIVACY_DEFAULTS } from './patientPanelData';
 
 export default function PatientSettings() {
   const [settings, setSettings] = useState(PRIVACY_DEFAULTS);
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSettings() {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await patientApi.getSettings();
+        if (active) setSettings((prev) => ({ ...prev, ...data }));
+      } catch (err) {
+        if (active) setError(err.message || 'Unable to load settings.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadSettings();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggle = (field) => {
     setSettings((prev) => ({ ...prev, [field]: !prev[field] }));
     setSaved(false);
+    setError('');
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 2200);
+  const handleSave = async () => {
+    setSaving(true);
+    setSaved(false);
+    setError('');
+    try {
+      const updatedSettings = await patientApi.updateSettings({
+        aliasMode: settings.aliasMode,
+        neutralNotifications: settings.neutralNotifications,
+        faceHidden: settings.faceHidden,
+        reportSharingApproval: settings.reportSharingApproval,
+        followUpDigest: settings.followUpDigest,
+        emailReminders: settings.emailReminders,
+        smsReminders: settings.smsReminders,
+      });
+      setSettings((prev) => ({ ...prev, ...updatedSettings }));
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2200);
+    } catch (err) {
+      setError(err.message || 'Unable to save settings.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -27,11 +73,24 @@ export default function PatientSettings() {
         </div>
         <button
           onClick={handleSave}
-          className="rounded-2xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
+          disabled={saving}
+          className="rounded-2xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-60"
         >
-          Save preferences
+          {saving ? 'Saving...' : 'Save preferences'}
         </button>
       </div>
+
+      {loading && (
+        <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-600 shadow-sm">
+          Loading settings...
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {error}
+        </div>
+      )}
 
       {saved && (
         <div className="rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-medium text-emerald-700 shadow-sm">
@@ -87,6 +146,18 @@ export default function PatientSettings() {
                 checked={settings.followUpDigest}
                 onToggle={() => toggle('followUpDigest')}
               />
+              <SettingRow
+                label="Email reminders"
+                description="Receive consultation and follow-up reminders on your registered email."
+                checked={settings.emailReminders}
+                onToggle={() => toggle('emailReminders')}
+              />
+              <SettingRow
+                label="SMS reminders"
+                description="Receive concise reminders on your registered phone number."
+                checked={settings.smsReminders}
+                onToggle={() => toggle('smsReminders')}
+              />
             </div>
           </div>
 
@@ -103,6 +174,7 @@ function SettingRow({ label, description, checked, onToggle }) {
       <span className="text-xs sm:text-sm font-semibold text-slate-700">{label}</span>
       <p className="mt-1 text-sm text-slate-500">{description}</p>
       <button
+        type="button"
         onClick={onToggle}
         className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-teal-600' : 'bg-slate-200'}`}
       >

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import ForgotPasswordModal from './ForgotPasswordModal';
 import AdminLoginModal from './AdminLoginModal';
@@ -37,8 +37,6 @@ export default function LoginModal({ isOpen, onClose, onOpenRegister, onSuccess 
 
   const isDoctor = role === 'doctor';
   const accentBtn = isDoctor ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700';
-  const accentRing = isDoctor ? 'ring-2 ring-emerald-400 border-emerald-400' : 'ring-2 ring-blue-400 border-blue-400';
-  const accentDemo = isDoctor ? 'border-emerald-200 text-emerald-600 hover:bg-emerald-50' : 'border-blue-200 text-blue-600 hover:bg-blue-50';
   const dashboard = ROLES.find(r => r.key === role).dashboard;
 
   const handleClose = () => {
@@ -49,9 +47,9 @@ export default function LoginModal({ isOpen, onClose, onOpenRegister, onSuccess 
     e.preventDefault();
     if (!email || !password) { setError('Please fill in all fields.'); return; }
     setLoading(true); setError('');
-    const ok = await login(email, password, role);
+    const result = await login(email, password, role);
     setLoading(false);
-    if (ok) {
+    if (result.success) {
       handleClose();
       if (onSuccess) {
         onSuccess();
@@ -59,21 +57,7 @@ export default function LoginModal({ isOpen, onClose, onOpenRegister, onSuccess 
         navigate(dashboard);
       }
     }
-    else setError('Invalid credentials. Try demo login.');
-  };
-
-  const handleDemo = async () => {
-    setLoading(true); setError('');
-    const ok = await login(`${role}@demo.com`, 'demo123', role);
-    setLoading(false);
-    if (ok) {
-      handleClose();
-      if (onSuccess) {
-        onSuccess();
-      } else {
-        navigate(dashboard);
-      }
-    }
+    else setError(result.message || 'Invalid credentials.');
   };
 
   return (
@@ -167,18 +151,6 @@ export default function LoginModal({ isOpen, onClose, onOpenRegister, onSuccess 
               {loading ? 'Signing in…' : `Sign in as ${role === 'doctor' ? 'Doctor' : 'Patient'}`}
             </button>
           </form>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 h-px bg-slate-100" />
-            <span className="text-base text-slate-400">or</span>
-            <div className="flex-1 h-px bg-slate-100" />
-          </div>
-          <button
-            onClick={handleDemo}
-            disabled={loading}
-            className={`w-full border-2 py-2.5 rounded-xl text-base font-semibold transition-colors disabled:opacity-60 ${accentDemo}`}
-          >
-            Demo {role === 'doctor' ? 'Doctor' : 'Patient'} Login
-          </button>
         </div>
         {/* Footer */}
         <div className="px-6 pb-5 text-center space-y-1.5">
@@ -203,7 +175,7 @@ export default function LoginModal({ isOpen, onClose, onOpenRegister, onSuccess 
         </div>
       </div>
     </div>
-    <ForgotPasswordModal isOpen={forgotOpen} onClose={() => setForgotOpen(false)} />
+    <ForgotPasswordModal isOpen={forgotOpen} onClose={() => setForgotOpen(false)} role={role} />
     <AdminLoginModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
   </>
   );

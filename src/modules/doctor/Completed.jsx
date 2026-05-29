@@ -1,15 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
 import { TYPE_COLORS } from '../../utils/constants/consultation';
 
-const COMPLETED_DATA = [
-  { id: 1, type: 'Video',   patient: 'User3312', concern: 'Erectile Dysfunction',  date: 'Apr 6, 2026', duration: '28 min', earning: 560, status: 'completed',  prescriptionIssued: true,  notes: '' },
-  { id: 2, type: 'Chat',    patient: 'User7891', concern: 'Low Testosterone',       date: 'Apr 6, 2026', duration: '35 min', earning: 319, status: 'completed',  prescriptionIssued: false, notes: '' },
-  { id: 3, type: 'Audio',   patient: 'User5566', concern: 'Performance Anxiety',   date: 'Apr 5, 2026', duration: '30 min', earning: 399, status: 'completed',  prescriptionIssued: true,  notes: '' },
-  { id: 4, type: 'Message', patient: 'User1123', concern: 'Hair Loss',              date: 'Apr 4, 2026', duration: '-',       earning: 239, status: 'completed',  prescriptionIssued: false, notes: '' },
-  { id: 5, type: 'Audio',   patient: 'User9900', concern: 'Prostate Check (BPH)',  date: 'Apr 3, 2026', duration: '45 min', earning: 479, status: 'completed',  prescriptionIssued: true,  notes: '' },
-  { id: 6, type: 'Video',   patient: 'User4411', concern: 'Premature Ejaculation', date: 'Apr 2, 2026', duration: '20 min', earning: 0,   status: 'cancelled',  prescriptionIssued: false, notes: '' },
-  { id: 7, type: 'Audio',   patient: 'User6612', concern: 'STI Concerns',          date: 'Apr 1, 2026', duration: '-',       earning: 0,   status: 'no_show',    prescriptionIssued: false, notes: '' },
-];
+const COMPLETED_DATA = [];
 
 const STATUS_INFO = {
   completed: { label: 'Completed', cls: 'bg-emerald-100 text-emerald-700' },
@@ -43,6 +36,7 @@ export default function DoctorCompleted() {
     if (tab === 'No Show')   return c.status === 'no_show';
     return true;
   });
+  const completedPagination = usePagination(filtered, 10);
 
   const totalEarnings = completed.filter(c => c.status === 'completed').reduce((s, c) => s + c.earning, 0);
 
@@ -170,7 +164,7 @@ export default function DoctorCompleted() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(c => {
+              {completedPagination.paginatedItems.map(c => {
                 const s = STATUS_INFO[c.status] || { label: c.status, cls: 'bg-slate-100 text-slate-600' };
                 const isOpen = notesOpen[c.id];
                 return (
@@ -262,6 +256,7 @@ export default function DoctorCompleted() {
             </tbody>
           </table>
         </div>
+        <Pagination {...completedPagination} onPageChange={completedPagination.setPage} />
       </div>
     </div>
   );

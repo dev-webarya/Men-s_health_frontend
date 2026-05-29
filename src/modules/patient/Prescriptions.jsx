@@ -1,18 +1,58 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Pill } from 'lucide-react';
-import { PRESCRIPTIONS, getConsultationMeta } from './patientPanelData';
+import { patientApi } from '../../apis/backendEndpoints';
+import { getConsultationMeta } from './patientPanelData';
 
 export default function PatientPrescriptions() {
-  const [selectedId, setSelectedId] = useState(PRESCRIPTIONS[0]?.id || null);
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
   const selected = useMemo(
-    () => PRESCRIPTIONS.find((item) => item.id === selectedId) || null,
-    [selectedId]
+    () => prescriptions.find((item) => String(item.id) === String(selectedId)) || null,
+    [prescriptions, selectedId]
   );
 
   const showNotice = (text) => {
     setNotice(text);
     window.setTimeout(() => setNotice(''), 2500);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    patientApi.getPrescriptions()
+      .then((items) => {
+        if (!mounted) return;
+        setPrescriptions(Array.isArray(items) ? items : []);
+        const nextItems = Array.isArray(items) ? items : [];
+        setSelectedId((current) => (
+          nextItems.some((item) => String(item.id) === String(current)) ? current : nextItems[0]?.id || null
+        ));
+      })
+      .catch((error) => showNotice(error.message || 'Unable to load prescriptions.'))
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleDownload = async (prescription) => {
+    if (prescription?.pdf_url) {
+      window.open(prescription.pdf_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    try {
+      const data = await patientApi.downloadPrescription(prescription.id);
+      if (data?.pdf_url) {
+        window.open(data.pdf_url, '_blank', 'noopener,noreferrer');
+      } else {
+        showNotice(`Prepared ${prescription?.pdfName || 'prescription.pdf'} for download.`);
+      }
+    } catch (err) {
+      showNotice(err.message || 'Unable to download prescription.');
+    }
   };
 
   return (
@@ -25,7 +65,7 @@ export default function PatientPrescriptions() {
           </p>
         </div>
         <button
-          onClick={() => showNotice('Prescription PDF export prepared. Backend download can be connected next.')}
+          onClick={() => selected && handleDownload(selected)}
           className="inline-flex items-center gap-2 rounded-2xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
         >
           <Download className="h-4 w-4" />
@@ -38,10 +78,16 @@ export default function PatientPrescriptions() {
           {notice}
         </div>
       )}
+      {loading && <p className="text-sm text-slate-500">Loading prescriptions...</p>}
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
         <div className="space-y-3">
-          {PRESCRIPTIONS.map((item) => {
+          {!loading && prescriptions.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
+              No prescriptions found.
+            </div>
+          )}
+          {prescriptions.map((item) => {
             const meta = getConsultationMeta(item.consultType);
 
             return (
@@ -49,7 +95,7 @@ export default function PatientPrescriptions() {
                 key={item.id}
                 onClick={() => setSelectedId(item.id)}
                 className={`w-full rounded-[24px] border p-4 text-left transition-colors ${
-                  selectedId === item.id
+                  String(selectedId) === String(item.id)
                     ? 'border-teal-300 bg-white shadow-sm'
                     : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
@@ -74,7 +120,7 @@ export default function PatientPrescriptions() {
         </div>
 
         <div className="lg:col-span-2">
-          {selected && (
+          {selected ? (
             <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -85,7 +131,7 @@ export default function PatientPrescriptions() {
                   <p className="mt-2 text-sm text-slate-600">{selected.summary}</p>
                 </div>
                 <button
-                  onClick={() => showNotice(`Prepared ${selected.pdfName} for download.`)}
+                  onClick={() => handleDownload(selected)}
                   className="inline-flex items-center gap-2 rounded-2xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
                 >
                   <Download className="h-4 w-4" />
@@ -107,7 +153,7 @@ export default function PatientPrescriptions() {
                   <p className="text-sm font-semibold text-slate-900">Medication Instructions</p>
                 </div>
                 <div className="space-y-3">
-                  {selected.medications.map((medication) => (
+                  {(selected.medications || []).map((medication) => (
                     <div key={medication.name} className="rounded-md border border-slate-200 bg-white p-3">
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm font-semibold text-slate-900">{medication.name}</p>
@@ -123,7 +169,7 @@ export default function PatientPrescriptions() {
               <div className="mt-5 space-y-3">
                 <p className="text-sm font-semibold text-slate-900">Care Notes</p>
                 <ul className="space-y-2 text-sm text-slate-700">
-                  {selected.careNotes.map((note) => (
+                  {(selected.careNotes || []).map((note) => (
                     <li key={note}>• {note}</li>
                   ))}
                 </ul>
@@ -133,10 +179,15 @@ export default function PatientPrescriptions() {
                 </p>
               </div>
             </div>
+          ) : (
+            !loading && (
+              <div className="rounded-[28px] border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">
+                Select a prescription to view details.
+              </div>
+            )
           )}
         </div>
       </div>
     </div>
   );
 }
-

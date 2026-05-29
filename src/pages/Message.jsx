@@ -1,114 +1,227 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, MapPin, Star, Users, CheckCircle, Mic, MicOff, Video, VideoOff, Phone, Settings, MessageSquare, ChevronRight, FileText, Upload, AlertCircle } from 'lucide-react';
-import { colorMap } from '../utils/constants/mockDoctors';
-import { openRazorpay } from '../utils/razorpay';
 import { useConsultationStep } from '../components/layout/ConsultationLayout';
 import { useAuth } from '../context/AuthContext';
 import BackButton from '../components/common/BackButton';
 import Footer from '../components/layout/Footer';
 import LoginModal from '../components/common/LoginModal';
-import { createMessageThread } from '../modules/patient/patientPanelData';
+import MensHealthIssuesSection from '../components/common/MensHealthIssuesSection';
+import SecureMessageConsult from '../components/consultation/SecureMessageConsult';
+import { messageConsultationApi, patientApi, uploadApi } from '../apis/backendEndpoints';
 import { useConsultationRatings } from '../context/ConsultationRatingContext';
-import { buildLatestAppointmentData, saveLatestAppointment } from '../utils/latestAppointment';
 
+const RAZORPAY_KEY_ID = 'rzp_test_RlZy2hUEUVQyxy';
+const RAZORPAY_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 const DOCTORS = [
   {
-    id: 1,
-    name: 'Dr. Arjun Sharma',
-    initials: 'AS',
-    specialty: "Men's Health & Urology",
-    experience: 14,
-    rating: 4.9,
-    reviews: 2341,
-    available: true,
-    waitTime: 'Responds in < 1 hour',
-    color: 'blue',
-    price: 199,
-    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80',
-    tags: ['Erectile Dysfunction', 'Sexual Health']
-  },
-  {
-    id: 2,
-    name: 'Dr. Ravi Mehta',
-    initials: 'RM',
-    specialty: 'Andrology & Sexual Medicine',
-    experience: 10,
-    rating: 4.8,
-    reviews: 1874,
-    available: true,
-    waitTime: 'Responds in < 2 hours',
-    color: 'emerald',
-    price: 229,
-    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
-    tags: ['Premature Ejaculation', 'Male Infertility']
-  },
-  {
-    id: 3,
-    name: 'Dr. Suresh Nair',
-    initials: 'SN',
-    specialty: 'Sexual Health & Psychiatry',
-    experience: 8,
-    rating: 4.7,
-    reviews: 1102,
-    available: false,
-    waitTime: 'Responds Tomorrow',
-    color: 'purple',
-    price: 249,
-    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&q=80',
-    tags: ['Performance Anxiety', 'Stress']
-  },
-  {
-    id: 4,
+    id: 'msg-doc-1',
     name: 'Dr. Pradeep Gupta',
-    initials: 'PG',
     specialty: "Urology & Men's Reconstructive Surgery",
-    experience: 18,
-    rating: 4.9,
-    reviews: 3210,
     available: true,
-    waitTime: 'Responds in < 30 min',
-    color: 'orange',
-    price: 299,
-    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&q=80',
-    tags: ['Penile Disorders', 'Prostate']
+    price: 499,
+  },
+  {
+    id: 'msg-doc-2',
+    name: 'Dr. Vikram Singh',
+    specialty: "Men's Health Specialist",
+    available: true,
+    price: 499,
   },
 ];
 
-const autoAssignDoctor = async (intakeData) => {
-  await new Promise(resolve => setTimeout(resolve, 1500));
+function loadRazorpayCheckout() {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existingScript = document.querySelector(`script[src="${RAZORPAY_SCRIPT_URL}"]`);
+    if (existingScript) {
+      existingScript.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existingScript.addEventListener('error', () => reject(new Error('Payment gateway failed to load. Please refresh the page.')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = RAZORPAY_SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => reject(new Error('Payment gateway failed to load. Please refresh the page.'));
+    document.body.appendChild(script);
+  });
+}
 
-  const availableDoctors = DOCTORS.filter(d => d.available);
-  const doctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
-  return doctor;
-};
+async function openConsultationRazorpay({ amount, doctorName, consultType, customerName, customerEmail, customerPhone, orderId, keyId, onSuccess, onDismiss, onError }) {
+  try {
+    const amountInRupees = Number.parseInt(amount, 10);
+    if (!Number.isFinite(amountInRupees) || amountInRupees < 1) throw new Error('Payment amount is not valid.');
+    const loaded = await loadRazorpayCheckout();
+    if (!loaded || typeof window.Razorpay === 'undefined') throw new Error('Payment gateway not loaded. Please refresh the page.');
+    const options = {
+      key: keyId || RAZORPAY_KEY_ID,
+      amount: amountInRupees * 100,
+      currency: 'INR',
+      ...(orderId ? { order_id: orderId } : {}),
+      name: 'MensHealth',
+      description: `${consultType} Consultation - ${doctorName || 'Doctor'}`,
+      prefill: { name: customerName || 'Patient', email: customerEmail || 'patient@demo.com', contact: customerPhone || '8382998889' },
+      notes: { consultationType: consultType, doctorName: doctorName || '' },
+      theme: { color: '#00b8a7' },
+      handler: (response) => onSuccess?.({ paymentId: response.razorpay_payment_id, orderId: response.razorpay_order_id || '', signature: response.razorpay_signature || '' }),
+      modal: { ondismiss: () => onDismiss?.() },
+    };
+    const razorpayInstance = new window.Razorpay(options);
+    razorpayInstance.on('payment.failed', (response) => onError?.(new Error(response?.error?.description || 'Payment failed. Please try again.')));
+    razorpayInstance.open();
+  } catch (error) {
+    onError?.(error);
+  }
+}
+
+const MESSAGE_FLOW_STORAGE_KEY = 'message_consultation_flow';
+
+function serializableIntake(intakeData) {
+  return {
+    ...intakeData,
+    files: (intakeData.files || []).map((file) => ({
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      url: file.url || file.file_url || '',
+      file_url: file.file_url || file.url || '',
+      download_url: file.download_url || file.downloadUrl || file.url || file.file_url || '',
+      public_id: file.public_id,
+    })),
+  };
+}
+
+async function uploadMessageDocuments(files = [], threadId = 'message') {
+  const uploads = [];
+  for (const file of files || []) {
+    if (file?.url || file?.file_url) {
+      uploads.push(file);
+      continue;
+    }
+    if (!(file instanceof File)) {
+      uploads.push({
+        name: file?.name || file?.filename || 'Document',
+        size: file?.size || 0,
+        type: file?.type || '',
+        url: file?.url || file?.file_url || '',
+        file_url: file?.file_url || file?.url || '',
+        download_url: file?.download_url || file?.url || file?.file_url || '',
+        public_id: file?.public_id,
+      });
+      continue;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', `mens-health/appointments/${threadId}`);
+    formData.append('doc_type', 'message_appointment_document');
+    const uploaded = await uploadApi.uploadSingleFile(formData);
+    uploads.push({
+      name: uploaded.filename || file.name,
+      size: uploaded.size || file.size || 0,
+      type: file.type || uploaded.format || '',
+      url: uploaded.url,
+      file_url: uploaded.url,
+      download_url: uploaded.download_url || uploaded.url,
+      public_id: uploaded.public_id,
+    });
+  }
+  return uploads.filter((item) => item.name || item.url || item.file_url);
+}
+
+async function createMessageAppointment({ threadId, doctor, intakeData, paymentStatus }) {
+  if (!doctor?.id) return null;
+  const now = new Date();
+  const documents = await uploadMessageDocuments(intakeData?.files || intakeData?.uploadedReports || [], threadId || 'message');
+  const savedIntakeData = serializableIntake({
+    ...(intakeData || {}),
+    files: documents,
+    uploadedReports: documents,
+    uploadedFiles: documents,
+  });
+  return patientApi.createAppointment({
+    doctor_id: String(doctor.id),
+    doctor_name: doctor.name,
+    concern: intakeData?.concernCategory || intakeData?.issueTitle || 'Message consultation',
+    appointment_type: 'message',
+    date: now.toISOString().slice(0, 10),
+    time: 'Async',
+    notes: intakeData?.description || '',
+    summary: intakeData?.description || intakeData?.issueTitle || 'Secure message consultation',
+    specialty: doctor.specialty,
+    scheduleType: 'Async',
+    paymentStatus: paymentStatus?.payment_status || paymentStatus?.status || 'pending',
+    messageThreadId: threadId,
+    intakeData: savedIntakeData,
+    patientDetails: {
+      fullName: intakeData?.fullName || '',
+      phoneNumber: intakeData?.phoneNumber || '',
+      email: intakeData?.email || '',
+      age: intakeData?.age || '',
+      dob: intakeData?.dob || '',
+      gender: intakeData?.gender || '',
+      language: intakeData?.language || '',
+      useAlias: Boolean(intakeData?.useAlias),
+      aliasName: intakeData?.aliasName || '',
+    },
+    files: documents,
+    uploadedReports: documents,
+    attachments: documents,
+  });
+}
 
 // ============================================================================
 // CONSULTATION LANDING PAGE
 // ============================================================================
 function ConsultationLandingPage({ onStartConsultation }) {
-  const [activeFAQ, setActiveFAQ] = useState(null);
   const navigate = useNavigate();
 
   const { isAuthenticated } = useAuth();
-  const [flowStep, setFlowStep] = useState(0);
-  const [flowData, setFlowData] = useState({
+  const [persistedFlow] = useState(() => {
+    try {
+      const saved = localStorage.getItem(MESSAGE_FLOW_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch (error) {
+      console.error('Error loading saved message consultation:', error);
+      return null;
+    }
+  });
+  const [flowStep, setFlowStep] = useState(() => persistedFlow?.flowStep || 0);
+  const [flowData, setFlowData] = useState(() => persistedFlow?.flowData || {
+    consultationId: null,
+    threadId: null,
+    appointmentId: null,
     intakeData: null,
     assignedDoctor: null,
     paymentStatus: null,
+    amount: 0,
+    messageSubmitted: false,
   });
 
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
 
+  useEffect(() => {
+    if (flowStep === 0) {
+      localStorage.removeItem(MESSAGE_FLOW_STORAGE_KEY);
+      return;
+    }
+
+    localStorage.setItem(MESSAGE_FLOW_STORAGE_KEY, JSON.stringify({ flowStep, flowData }));
+  }, [flowStep, flowData]);
+
   const handleStartMessaging = () => {
     if (!isAuthenticated) {
+      alert('Please login to book an appointment');
       setPendingAction('start');
       setShowLoginModal(true);
       return;
     }
 
-    setFlowData({ intakeData: null, assignedDoctor: null, paymentStatus: null });
+    setFlowData({ consultationId: null, threadId: null, appointmentId: null, intakeData: null, assignedDoctor: null, paymentStatus: null, amount: 0, messageSubmitted: false });
     setFlowStep(1);
     onStartConsultation?.();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -122,7 +235,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
   const handleLoginSuccess = () => {
     setShowLoginModal(false);
     if (pendingAction === 'start') {
-      setFlowData({ intakeData: null, assignedDoctor: null, paymentStatus: null });
+      setFlowData({ consultationId: null, threadId: null, appointmentId: null, intakeData: null, assignedDoctor: null, paymentStatus: null, amount: 0, messageSubmitted: false });
       setFlowStep(1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -130,17 +243,23 @@ function ConsultationLandingPage({ onStartConsultation }) {
   };
 
   const handleStep1Complete = (data) => {
-    setFlowData(prev => ({
-      ...prev,
-      intakeData: data.intakeData,
-      assignedDoctor: data.assignedDoctor,
-    }));
-    setFlowStep(2);
+      setFlowData(prev => ({
+        ...prev,
+        consultationId: data.consultationId,
+        threadId: data.threadId,
+        appointmentId: data.appointmentId,
+        intakeData: data.intakeData,
+        assignedDoctor: data.assignedDoctor,
+        paymentStatus: data.paymentStatus,
+        amount: data.amount || 0,
+        messageSubmitted: false,
+      }));
+    setFlowStep(data.nextStep === 'consult' ? 3 : 2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleStep2Complete = (paymentData) => {
-    setFlowData(prev => ({ ...prev, paymentStatus: paymentData }));
+    setFlowData(prev => ({ ...prev, paymentStatus: paymentData, messageSubmitted: false }));
     setFlowStep(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -152,22 +271,38 @@ function ConsultationLandingPage({ onStartConsultation }) {
 
   const handleBackToLanding = () => {
     setFlowStep(0);
-    setFlowData({ intakeData: null, assignedDoctor: null, paymentStatus: null });
+    setFlowData({ consultationId: null, threadId: null, appointmentId: null, intakeData: null, assignedDoctor: null, paymentStatus: null, amount: 0, messageSubmitted: false });
+    localStorage.removeItem(MESSAGE_FLOW_STORAGE_KEY);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackOneStep = () => {
+    if (flowStep <= 1) {
+      handleBackToLanding();
+      return;
+    }
+
+    setFlowStep(prev => Math.max(1, prev - 1));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleGoMessages = (threadId) => {
+    localStorage.removeItem(MESSAGE_FLOW_STORAGE_KEY);
     navigate(`/patient/messages${threadId ? `?thread=${threadId}` : ''}`);
+  };
+
+  const handleMessageSubmitted = (threadId) => {
+    setFlowData(prev => ({ ...prev, threadId: threadId || prev.threadId, messageSubmitted: true }));
   };
 
   if (flowStep > 0) {
     return (
       <>
-        <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div className="bg-white border-b border-gray-200">
           <div className="max-w-full mx-auto   py-4">
             <div className="flex  max-w-7xl mx-auto items-center gap-4 mb-4">
               <button
-                onClick={flowStep === 1 ? handleBackToLanding : handleBackToStep1}
+                onClick={handleBackOneStep}
                 className="text-teal-600 hover:text-teal-700 font-semibold flex items-center gap-1 text-sm transition-colors"
               >
                 <ChevronRight className="w-4 h-4 rotate-180" />
@@ -188,17 +323,24 @@ function ConsultationLandingPage({ onStartConsultation }) {
         )}
         {flowStep === 2 && flowData.assignedDoctor && flowData.intakeData && (
           <Step2_DoctorPayment
+            threadId={flowData.threadId}
             doctor={flowData.assignedDoctor}
             intakeData={flowData.intakeData}
+            amount={flowData.amount}
             onComplete={handleStep2Complete}
             onBack={handleBackToStep1}
           />
         )}
         {flowStep === 3 && flowData.assignedDoctor && flowData.intakeData && (
-          <Step3_MessageComposer
+          <SecureMessageConsult
+            threadId={flowData.threadId}
             doctor={flowData.assignedDoctor}
             intakeData={flowData.intakeData}
+            paymentStatus={flowData.paymentStatus}
+            showProgress={false}
             onGoMessages={handleGoMessages}
+            onGoDashboard={() => navigate('/patient')}
+            onMessageSubmitted={handleMessageSubmitted}
           />
         )}
 
@@ -211,38 +353,6 @@ function ConsultationLandingPage({ onStartConsultation }) {
     );
   }
 
-  const faqs = [
-    {
-      id: 1,
-      question: "How does text-based consultation work?",
-      answer: "Simply describe your health concern in a message. A specialist will read it and respond with detailed advice. You can continue the conversation back-and-forth for 24 hours. Perfect for non-urgent concerns and second opinions."
-    },
-    {
-      id: 2,
-      question: "How long does it take to get a response?",
-      answer: "Most doctors respond within 30 minutes to 2 hours depending on availability. For premium members, response time is guaranteed within 1 hour. You can message anytime and get expert advice at your convenience."
-    },
-    {
-      id: 3,
-      question: "Can I send photos or documents?",
-      answer: "Yes! You can share photos of skin issues, prescription bottles, test reports, and any relevant documents. This helps doctors provide more accurate diagnosis and treatment recommendations."
-    },
-    {
-      id: 4,
-      question: "Will I get a prescription?",
-      answer: "Yes! If needed, doctors will provide digital prescriptions that you can download and use at any pharmacy. Prescriptions are valid and legally recognized across India."
-    },
-    {
-      id: 5,
-      question: "Is my consultation confidential?",
-      answer: "Absolutely. All conversations are encrypted end-to-end. Your health data is secure and only accessible to your assigned doctor. You can remain completely anonymous if you prefer."
-    },
-    {
-      id: 6,
-      question: "What if I need follow-up advice?",
-      answer: "After your consultation, you get 24 hours to message your doctor with any follow-up questions. You can also book follow-up consultations anytime from your dashboard."
-    }
-  ];
  function ProgressIndicator({ currentStep }) {
    const steps = [
      { num: 1, label: 'Intake' },
@@ -361,21 +471,49 @@ function ConsultationLandingPage({ onStartConsultation }) {
      setIsSubmitting(true);
 
      try {
-       const doctor = await autoAssignDoctor(intakeData);
+      const payload = {
+        ...serializableIntake(intakeData),
+        concern_category_id: intakeData.concernCategory,
+        subject: intakeData.issueTitle || intakeData.concernCategory,
+        initial_message: '',
+        description: intakeData.description,
+      };
+      const thread = await messageConsultationApi.submitIntake(payload);
+      const doctor = thread.assigned_doctor;
 
-       if (doctor) {
-         const appointmentData = await buildLatestAppointmentData(intakeData, 'Message');
-         saveLatestAppointment(appointmentData);
-         onComplete({
-           type: 'instant',
-           intakeData,
-           assignedDoctor: doctor
-         });
+      if (thread?.thread_id && doctor) {
+        let appointment = null;
+        try {
+          appointment = await createMessageAppointment({
+            threadId: thread.thread_id,
+            doctor,
+            intakeData,
+            paymentStatus: thread,
+          });
+        } catch {
+          appointment = null;
+        }
+        onComplete({
+          consultationId: thread.thread_id,
+          threadId: thread.thread_id,
+          appointmentId: appointment?.id || null,
+          type: 'instant',
+          intakeData,
+          assignedDoctor: doctor,
+          paymentStatus: {
+            payment_status: thread.payment_status,
+            isFirstMessageFree: thread.is_first_free_message,
+            amount: thread.amount,
+            status: thread.payment_status,
+          },
+          amount: thread.amount || doctor.price || doctor.fee || 0,
+          nextStep: thread.next_step,
+        });
        } else {
          setErrors({ submit: 'Unable to assign a doctor. Please try again.' });
        }
      } catch (error) {
-       setErrors({ submit: 'Something went wrong. Please try again.' });
+       setErrors({ submit: error.message || 'Something went wrong. Please try again.' });
      } finally {
        setIsSubmitting(false);
      }
@@ -696,34 +834,73 @@ function ConsultationLandingPage({ onStartConsultation }) {
    );
  }
 
- function Step2_DoctorPayment({ doctor, intakeData, onComplete, onBack }) {
-   const [paymentMethod, setPaymentMethod] = useState('free');
+ function Step2_DoctorPayment({ threadId, doctor, intakeData, amount, onComplete, onBack }) {
    const [isProcessing, setIsProcessing] = useState(false);
-   const [showConfirm, setShowConfirm] = useState(false);
+  const fee = amount || doctor.price || doctor.fee || 0;
 
-   const handlePayment = () => {
-     if (paymentMethod === 'free') {
-       setShowConfirm(true);
-       setTimeout(() => {
-         onComplete({ paymentId: 'free-consultation', status: 'success' });
-       }, 2000);
-       return;
-     }
-
-     setIsProcessing(true);
-     openRazorpay({
-       amount: doctor.price,
-       doctorName: doctor.name,
-       consultType: 'Message',
-       onSuccess: (paymentId) => {
-         setIsProcessing(false);
-         onComplete({ paymentId, status: 'success' });
-       },
-       onDismiss: () => {
-         setIsProcessing(false);
-       }
-     });
-   };
+  const handlePayment = async () => {
+    if (!threadId) {
+      alert('Message thread is missing. Please restart booking.');
+      return;
+    }
+    setIsProcessing(true);
+    try {
+      const order = await messageConsultationApi.createRazorpayOrder(threadId, {});
+      openConsultationRazorpay({
+        amount: order.amount_rupees || fee,
+        orderId: order.order_id,
+        keyId: order.key_id,
+        doctorName: doctor.name,
+        consultType: 'Message',
+        customerName: intakeData?.fullName || intakeData?.aliasName || 'Patient',
+        customerEmail: intakeData?.email || 'patient@demo.com',
+        customerPhone: intakeData?.phoneNumber || '8382998889',
+        onSuccess: async ({ paymentId, orderId, signature }) => {
+          try {
+            const payment = await messageConsultationApi.savePayment(threadId, {
+              razorpay_payment_id: paymentId,
+              razorpay_order_id: orderId || order.order_id,
+              razorpay_signature: signature,
+              amount: order.amount_rupees || fee,
+              status: 'success',
+            });
+            onComplete({ ...payment, paymentId, orderId: orderId || order.order_id, signature, status: 'success' });
+          } catch (error) {
+            alert(error?.message || 'Payment verification failed. Please try again.');
+          } finally {
+            setIsProcessing(false);
+          }
+        },
+        onDismiss: () => {
+          setIsProcessing(false);
+        },
+        onError: (error) => {
+          console.error('Razorpay error:', error);
+          alert(error?.message || 'Payment failed. Please try again.');
+          setIsProcessing(false);
+        }
+      });
+    } catch (error) {
+      if (String(error.message || '').toLowerCase().includes('free')) {
+        try {
+          const payment = await messageConsultationApi.savePayment(threadId, {
+            paymentId: 'free-consultation',
+            payment_method: 'free',
+            status: 'success',
+            amount: 0,
+          });
+          onComplete({ ...payment, paymentId: 'free-consultation', status: 'success' });
+        } catch (saveError) {
+          alert(saveError?.message || 'Unable to confirm free consultation.');
+        } finally {
+          setIsProcessing(false);
+        }
+        return;
+      }
+      alert(error?.message || 'Unable to start payment.');
+      setIsProcessing(false);
+    }
+  };
 
    return (
      <div className="max-w-2xl mx-auto px-4 py-6">
@@ -752,7 +929,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
              </div>
            </div>
            <div className="text-right">
-             <p className="text-xl font-bold text-gray-900">₹{doctor.price}</p>
+             <p className="text-xl font-bold text-gray-900">₹{fee}</p>
              <p className="text-xs text-gray-500">per consult</p>
            </div>
          </div>
@@ -776,73 +953,37 @@ function ConsultationLandingPage({ onStartConsultation }) {
          </div>
 
          <div className="mb-6">
-           <h4 className="font-semibold text-gray-900 mb-3">Choose Payment</h4>
-           <div className="space-y-2">
-             <button
-               onClick={() => setPaymentMethod('free')}
-               className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all ${
-                 paymentMethod === 'free'
-                   ? 'border-[#00b8a7] bg-[#00b8a7]/5'
-                   : 'border-gray-200 hover:border-gray-300'
-               }`}
-             >
-               <div className="flex items-center gap-3">
-                 <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                   paymentMethod === 'free' ? 'border-[#00b8a7] bg-[#00b8a7]' : 'border-gray-300'
-                 }`}>
-                   {paymentMethod === 'free' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                 </div>
-                 <div>
-                   <p className="font-medium text-gray-900">🎉 First Consultation FREE</p>
-                   <p className="text-xs text-gray-500">Start at no cost</p>
-                 </div>
+          <h4 className="font-semibold text-gray-900 mb-4 text-center text-lg">Consultation Summary</h4>
+          <div className="bg-teal-50 border border-teal-100 rounded-lg p-3 flex items-center justify-between">
+             <div className="flex items-center gap-3">
+               <div className="w-4 h-4 rounded-full border-2 border-[#00b8a7] bg-[#00b8a7] flex items-center justify-center">
+                 <div className="w-1.5 h-1.5 bg-white rounded-full" />
                </div>
-               <span className="font-bold text-green-600">₹0</span>
-             </button>
+                <p className="font-medium text-gray-900">Message Consultation</p>
+             </div>
+             <span className="font-bold text-gray-900">₹{fee}</span>
+          </div>
+        </div>
 
-             <button
-               onClick={() => setPaymentMethod('now')}
-               className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all ${
-                 paymentMethod === 'now'
-                   ? 'border-[#00b8a7] bg-[#00b8a7]/5'
-                   : 'border-gray-200 hover:border-gray-300'
-               }`}
-             >
-               <div className="flex items-center gap-3">
-                 <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                   paymentMethod === 'now' ? 'border-[#00b8a7] bg-[#00b8a7]' : 'border-gray-300'
-                 }`}>
-                   {paymentMethod === 'now' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                 </div>
-                 <div>
-                   <p className="font-medium text-gray-900">💳 Pay Now</p>
-                   <p className="text-xs text-gray-500">Priority support</p>
-                 </div>
-               </div>
-               <span className="font-bold text-gray-900">₹{doctor.price}</span>
-             </button>
-           </div>
-         </div>
-
-         <div className="flex gap-3">
-           <button
-             onClick={onBack}
-             className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50"
-           >
-             Back
-           </button>
-           <button
-             onClick={handlePayment}
-             disabled={isProcessing}
-             className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50"
-           >
-             {isProcessing ? 'Processing...' : paymentMethod === 'free' ? 'Start Free Consultation' : `Pay ₹${doctor.price}`}
-           </button>
-         </div>
-
-         <p className="text-center text-xs text-gray-400 mt-4">
-           Secure payment powered by Razorpay
-         </p>
+        <div className="flex gap-3">
+          <button
+            onClick={onBack}
+            className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50"
+          >
+            Back
+          </button>
+          <button
+            onClick={handlePayment}
+            disabled={isProcessing}
+            className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50 flex items-center justify-center"
+          >
+            {isProcessing ? (
+              <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
+            ) : (
+              `Pay ₹${fee} with Razorpay`
+            )}
+          </button>
+        </div>
        </div>
      </div>
    );
@@ -853,6 +994,7 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [files, setFiles] = useState([]);
+  const [isSending, setIsSending] = useState(false);
 
    const handleUpload = (e) => {
      const newFiles = Array.from(e.target.files || []);
@@ -863,27 +1005,40 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
      setFiles(prev => prev.filter((_, i) => i !== index));
    };
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!subject.trim() || !message.trim()) return;
-    const thread = createMessageThread({
-      doctor,
-      concernCategory: intakeData?.concernCategory || 'General Health Check',
-      subject,
-      message,
-      attachments: files,
-    });
-    syncConsultation({
-      id: thread.id,
-      type: 'message',
-      doctorId: doctor?.id,
-      doctorName: doctor?.name,
-      specialty: doctor?.specialty,
-      title: subject.trim(),
-      status: 'active',
-      createdAt: new Date().toISOString(),
-    });
-    onSend?.({ subject, message, files, threadId: thread.id });
-    onGoMessages?.(thread.id);
+    setIsSending(true);
+    try {
+      const uploadedDocuments = await uploadMessageDocuments(files, `message-${Date.now()}`);
+      const thread = await messageConsultationApi.createThread({
+        concern_category_id: intakeData?.concernCategory || 'General Health Check',
+        subject,
+        initial_message: message,
+        doctor_id: doctor?.id ? String(doctor.id) : undefined,
+        doctor,
+        uploadedFiles: uploadedDocuments,
+      });
+      await createMessageAppointment({
+        threadId: thread.thread_id,
+        doctor,
+        intakeData: { ...intakeData, files: uploadedDocuments },
+        paymentStatus: thread,
+      });
+      syncConsultation({
+        id: thread.thread_id,
+        type: 'message',
+        doctorId: doctor?.id,
+        doctorName: doctor?.name,
+        specialty: doctor?.specialty,
+        title: subject.trim(),
+        status: 'active',
+        createdAt: new Date().toISOString(),
+      });
+      onSend?.({ subject, message, files: uploadedDocuments, threadId: thread.thread_id });
+      onGoMessages?.(thread.thread_id);
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return (
@@ -946,10 +1101,10 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
            </div>
            <button
              onClick={handleSend}
-            disabled={!message.trim()}
+            disabled={!message.trim() || isSending}
             className="w-full bg-[#00b8a7] hover:bg-[#00897b] text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-base"
           >
-            Send Secure Message
+            {isSending ? 'Sending...' : 'Send Secure Message'}
           </button>
         </div>
       </div>
@@ -999,6 +1154,8 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
           </div>
         </div>
       </div>
+
+
 
       {/* Benefits Section - Simple and Direct */}
       <div className="py-8 sm:py-12 px-4 sm:px-6 bg-white">
@@ -1088,7 +1245,7 @@ function Step3_MessageComposer({ doctor, intakeData, onSend, onGoMessages }) {
           </div>
         </div>
       </div>
-
+      <MensHealthIssuesSection className="bg-white" />
       {/* Testimonials - Simple & Real */}
       <div className="py-8 sm:py-10 px-4 sm:px-6 bg-teal-50">
         <div className="max-w-7xl mx-auto">
@@ -1136,8 +1293,8 @@ function AssignDoctorPage({ onDoctorAssigned }) {
           return () => clearTimeout(t);
         } else {
           // requested doctor not available — inform and fallback to auto-assign
-          setFollowupNote(`Requested ${requested.name} is currently offline. Assigning another available doctor...`);
           const fallback = setTimeout(() => {
+            setFollowupNote(`Requested ${requested.name} is currently offline. Assigning another available doctor...`);
             const availableDoctors = DOCTORS.filter(doc => doc.available);
             if (availableDoctors.length > 0) {
               const randomDoctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
@@ -1358,24 +1515,32 @@ function ConsultationBookingPage({ doctor, onBack, onConfirm }) {
 // ============================================================================
 // PAYMENT PAGE
 // ============================================================================
-function PaymentPage({ doctor, mode, date, time, onBack, onPaymentSuccess }) {
+function PaymentPage({ doctor, onBack, onPaymentSuccess }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('free');
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handlePaymentNow = () => {
     setIsProcessing(true);
-    openRazorpay({
+    openConsultationRazorpay({
       amount: doctor.price,
       doctorName: doctor.name,
       consultType: 'Message',
-      onSuccess: (paymentId) => {
+      customerName: 'Patient',
+      customerEmail: 'patient@demo.com',
+      customerPhone: '8382998889',
+      onSuccess: ({ paymentId }) => {
         setIsProcessing(false);
         onPaymentSuccess(paymentId);
       },
       onDismiss: () => {
         setIsProcessing(false);
       },
+      onError: (error) => {
+        console.error('Razorpay error:', error);
+        alert(error?.message || 'Payment failed. Please try again.');
+        setIsProcessing(false);
+      }
     });
   };
 

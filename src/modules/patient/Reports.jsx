@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Eye, Upload } from 'lucide-react';
-import { REPORTS as DEFAULT_REPORTS } from './patientPanelData';
+import React, { useEffect, useState } from 'react';
+import { Eye, Trash2, Upload } from 'lucide-react';
+import { patientApi } from '../../apis/backendEndpoints';
+import { useAuth } from '../../context/AuthContext';
 
 const TYPE_STYLES = {
   'Lab Report': 'bg-blue-100 text-blue-700',
@@ -8,42 +9,97 @@ const TYPE_STYLES = {
   Prescription: 'bg-purple-100 text-purple-700',
 };
 
+function reportTypeToApi(type) {
+  return String(type || 'Lab Report').toLowerCase().replace(/\s+/g, '_');
+}
+
+function getReportUrl(report) {
+  return report?.file_url || report?.url || report?.download_url || '';
+}
+
+function getFileName(report) {
+  const value = report?.file_name || report?.filename || report?.name;
+  return value && String(value).toLowerCase() !== 'string' ? value : '';
+}
+
+function displayText(value, fallback = '') {
+  const blocked = ['string', 'uploaded document', 'document', 'self uploaded'];
+  if (!value || blocked.includes(String(value).trim().toLowerCase())) return fallback;
+  return value;
+}
+
 export default function PatientReports() {
-  const [reports, setReports] = useState(DEFAULT_REPORTS);
-  const [selectedId, setSelectedId] = useState(DEFAULT_REPORTS[0]?.id || null);
+  const { user } = useAuth();
+  const [reports, setReports] = useState([]);
   const [showUpload, setShowUpload] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
   const [uploadForm, setUploadForm] = useState({
     name: '',
     type: 'Lab Report',
     sensitive: true,
     fileName: '',
+    file: null,
   });
+  const patientName = displayText(user?.name || user?.full_name, '-');
 
-  const selected = useMemo(
-    () => reports.find((item) => item.id === selectedId) || null,
-    [reports, selectedId]
-  );
-
-  const handleUpload = () => {
-    const newReport = {
-      id: Date.now(),
-      name: uploadForm.name || uploadForm.fileName || 'Uploaded document',
-      doctor: 'Self uploaded',
-      date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-      type: uploadForm.type,
-      size: 'Pending',
-      sensitivity: uploadForm.sensitive ? 'Sensitive' : 'Normal',
-      preview: 'Uploaded document preview will appear here once backend storage is connected.',
-      relatedConcern: 'Uploaded by patient',
-      sharedWith: 'Only you',
-      visibility: uploadForm.sensitive ? 'Restricted to your approval' : 'Available when attached to a consultation',
-      tags: ['Uploaded'],
+  useEffect(() => {
+    let mounted = true;
+    patientApi.getReports()
+      .then((items) => {
+        if (!mounted) return;
+        const nextItems = Array.isArray(items) ? items : [];
+        setReports(nextItems);
+      })
+      .catch((error) => setNotice(error.message || 'Unable to load reports.'))
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
     };
-    const nextReports = [newReport, ...reports];
-    setReports(nextReports);
-    setSelectedId(newReport.id);
-    setShowUpload(false);
-    setUploadForm({ name: '', type: 'Lab Report', sensitive: true, fileName: '' });
+  }, []);
+
+  const handleUpload = async () => {
+    if (uploadForm.file) {
+      const formData = new FormData();
+      formData.append('name', uploadForm.name || uploadForm.fileName || uploadForm.file.name);
+      formData.append('report_type', reportTypeToApi(uploadForm.type));
+      formData.append('sensitive', String(uploadForm.sensitive));
+      formData.append('file', uploadForm.file);
+      try {
+        const data = await patientApi.uploadReport(formData);
+        const nextReports = [data, ...reports];
+        setReports(nextReports);
+        setShowUpload(false);
+        setUploadForm({ name: '', type: 'Lab Report', sensitive: true, fileName: '', file: null });
+      } catch (err) {
+        setNotice(err.message || 'Upload failed.');
+      }
+      return;
+    }
+
+    setNotice('Please choose a file to upload.');
+  };
+
+  const handleDelete = async (reportId) => {
+    try {
+      await patientApi.deleteReport(reportId);
+      const nextReports = reports.filter((report) => String(report.id) !== String(reportId));
+      setReports(nextReports);
+      setNotice('Report deleted successfully.');
+    } catch (err) {
+      setNotice(err.message || 'Unable to delete report.');
+    }
+  };
+
+  const handleView = (report) => {
+    const fileUrl = getReportUrl(report);
+    if (!fileUrl) {
+      setNotice('File URL is not available.');
+      return;
+    }
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -65,90 +121,70 @@ export default function PatientReports() {
       </div>
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
-        <div className="space-y-3">
-          {reports.map((report) => (
-            <button
-              key={report.id}
-              onClick={() => setSelectedId(report.id)}
-              className={`w-full rounded-[24px] border p-4 text-left transition-colors ${
-                selectedId === report.id
-                  ? 'border-teal-300 bg-white shadow-sm'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-slate-900">{report.name}</p>
-                <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${TYPE_STYLES[report.type]}`}>
-                  {report.type}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-slate-500">{report.doctor}</p>
-              <p className="mt-3 text-sm text-slate-600">{report.relatedConcern}</p>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="text-xs text-slate-400">{report.date}</span>
-                <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${
-                  report.sensitivity === 'Sensitive' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
-                }`}>
-                  {report.sensitivity}
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
+        {notice && <div className="lg:col-span-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">{notice}</div>}
+        {loading && <p className="lg:col-span-3 text-sm text-slate-500">Loading reports...</p>}
+        <div className="lg:col-span-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="min-w-full text-sm">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-slate-700">User Name</th>
+                <th className="px-4 py-3 text-left font-semibold text-slate-700">Consult Type</th>
+                <th className="px-4 py-3 text-left font-semibold text-slate-700">File</th>
+                <th className="px-4 py-3 text-left font-semibold text-slate-700">Date</th>
+                <th className="px-4 py-3 text-left font-semibold text-slate-700">Status</th>
+                <th className="px-4 py-3 text-left font-semibold text-slate-700">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!loading && reports.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    No reports found.
+                  </td>
+                </tr>
+              )}
+              {reports.map((report) => {
+                const rowUserName = displayText(report.user_name, patientName);
+                const consultType = displayText(report.consult_type || report.type || report.report_type, '-');
+                const status = displayText(report.status || report.sensitivity, '-');
+                const fileName = getFileName(report) || '-';
 
-        <div className="lg:col-span-2">
-          {selected && (
-            <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TYPE_STYLES[selected.type]}`}>
-                      {selected.type}
-                    </span>
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      selected.sensitivity === 'Sensitive' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
-                    }`}>
-                      {selected.sensitivity}
-                    </span>
-                  </div>
-                  <h2 className="mt-3 text-2xl font-bold text-slate-900">{selected.name}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{selected.doctor}</p>
-                </div>
-                <button className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
-                  <Eye className="h-4 w-4" />
-                  Preview file
-                </button>
-              </div>
-
-              <div className="mt-5 space-y-2 text-sm text-slate-700">
-                <p><span className="font-semibold text-slate-900">Date:</span> {selected.date}</p>
-                <p><span className="font-semibold text-slate-900">Size:</span> {selected.size}</p>
-                <p><span className="font-semibold text-slate-900">Visibility:</span> {selected.visibility}</p>
-                <p><span className="font-semibold text-slate-900">Shared With:</span> {selected.sharedWith}</p>
-                <p><span className="font-semibold text-slate-900">Linked Concern:</span> {selected.relatedConcern}</p>
-              </div>
-
-              <div className="mt-5">
-                <p className="text-sm font-semibold text-slate-900">Preview</p>
-                <p className="mt-2 text-sm leading-7 text-slate-700">{selected.preview}</p>
-              </div>
-
-              <div className="mt-5">
-                <p className="text-sm font-semibold text-slate-900">Tags</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {selected.tags.map((tag) => (
-                    <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-4 text-sm font-semibold text-slate-900">Privacy Reminder</p>
-                <p className="mt-1 text-sm leading-6 text-slate-700">
-                  Sensitive files remain clearly marked in the panel so you can decide when to share them with a doctor during a consultation.
-                </p>
-              </div>
-            </div>
-          )}
+                return (
+                  <tr key={report.id} className="border-t border-slate-200">
+                    <td className="px-4 py-3 font-medium text-slate-900">{rowUserName}</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TYPE_STYLES[consultType] || 'bg-slate-100 text-slate-600'}`}>
+                        {consultType}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">{fileName}</td>
+                    <td className="px-4 py-3 text-slate-600">{displayText(report.date, '-')}</td>
+                    <td className="px-4 py-3 text-slate-600">{status}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleView(report)}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(report.id)}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -182,7 +218,10 @@ export default function PatientReports() {
                 <input
                   type="file"
                   className="hidden"
-                  onChange={(event) => setUploadForm((prev) => ({ ...prev, fileName: event.target.files?.[0]?.name || '' }))}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] || null;
+                    setUploadForm((prev) => ({ ...prev, file, fileName: file?.name || '' }));
+                  }}
                 />
               </label>
               <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
@@ -218,4 +257,3 @@ export default function PatientReports() {
     </div>
   );
 }
-

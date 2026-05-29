@@ -9,87 +9,87 @@ import { openRazorpay } from '../utils/razorpay';
 import BackButton from '../components/common/BackButton';
 import Footer from '../components/layout/Footer';
 import LoginModal from '../components/common/LoginModal';
+import MensHealthIssuesSection from '../components/common/MensHealthIssuesSection';
 import ConsultationTimingSelector from '../components/common/ConsultationTimingSelector';
 import ConsultationRatingAction from '../components/common/ConsultationRatingAction';
+import AudioConsultRoom from '../components/consultation/AudioConsultRoom';
 import { useConsultationRatings } from '../context/ConsultationRatingContext';
 import { buildLatestAppointmentData, saveLatestAppointment } from '../utils/latestAppointment';
 import { buildConsultationRequestPayload } from '../utils/consultationTiming';
-// ============================================================================
-// MOCK DATA - Doctors (Same as Video.jsx)
-// ============================================================================
-const DOCTORS = [
-  {
-    id: 1,
-    name: 'Dr. Arjun Sharma',
-    initials: 'AS',
-    specialty: "Men's Health & Urology",
-    experience: 14,
-    rating: 4.9,
-    reviews: 2341,
-    available: true,
-    waitTime: '< 5 min',
-    color: 'blue',
-    price: 799,
-    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80',
-    tags: ['Erectile Dysfunction', 'Sexual Health']
-  },
-  {
-    id: 2,
-    name: 'Dr. Ravi Mehta',
-    initials: 'RM',
-    specialty: 'Andrology & Sexual Medicine',
-    experience: 10,
-    rating: 4.8,
-    reviews: 1874,
-    available: true,
-    waitTime: '~10 min',
-    color: 'emerald',
-    price: 849,
-    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
-    tags: ['Premature Ejaculation', 'Male Infertility']
-  },
-  {
-    id: 3,
-    name: 'Dr. Suresh Nair',
-    initials: 'SN',
-    specialty: 'Sexual Health & Psychiatry',
-    experience: 8,
-    rating: 4.7,
-    reviews: 1102,
-    available: false,
-    waitTime: 'Today 5:00 PM',
-    color: 'purple',
-    price: 899,
-    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&q=80',
-    tags: ['Performance Anxiety', 'Stress']
-  },
-  {
-    id: 4,
-    name: 'Dr. Pradeep Gupta',
-    initials: 'PG',
-    specialty: "Urology & Men's Reconstructive Surgery",
-    experience: 18,
-    rating: 4.9,
-    reviews: 3210,
-    available: true,
-    waitTime: '< 5 min',
-    color: 'orange',
-    price: 999,
-    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&q=80',
-    tags: ['Penile Disorders', 'Prostate']
-  },
-];
+import { createDoctorConsultationRequest, updateDoctorConsultationRequest, updateDoctorRequestPayment } from '../services/doctorConsultationStore';
+import { isFirstConsultationOfferAvailable, markFirstConsultationBooked } from '../utils/firstConsultationOffer';
+import { audioConsultationApi, uploadApi } from '../apis/backendEndpoints';
 
-// ============================================================================
-// MOCK API - Auto Assign Doctor (Same as Video.jsx)
-// ============================================================================
-const autoAssignDoctor = async (intakeData) => {
-  await new Promise(resolve => setTimeout(resolve, 1500));
-  const availableDoctors = DOCTORS.filter(d => d.available);
-  const doctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
-  console.log('Assigned doctor:', doctor);
-  return doctor;
-};
+function normalizeDoctor(doctor) {
+  if (!doctor) return null;
+  return {
+    ...doctor,
+    id: String(doctor.id || doctor.user_id || ''),
+    name: doctor.name,
+    initials: doctor.initials,
+    specialty: doctor.specialty || doctor.specialization,
+    experience: doctor.experience || doctor.experience_years,
+    rating: doctor.rating,
+    reviews: doctor.reviews,
+    price: doctor.price ? Number(doctor.price) : doctor.audio_fee ? Number(doctor.audio_fee) : undefined,
+    waitTime: doctor.waitTime || doctor.wait_time,
+    available: doctor.available,
+    color: doctor.color,
+    image: doctor.image,
+    tags: doctor.tags,
+  };
+}
+
+async function uploadIntakeFiles(files = [], consultationId = 'audio-draft') {
+  const uploads = [];
+  for (const file of Array.from(files || [])) {
+    if (file?.url || file?.file_url) {
+      uploads.push(file);
+      continue;
+    }
+    if (typeof File !== 'undefined' && file instanceof File) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', `mens-health/appointments/${consultationId}`);
+      formData.append('doc_type', 'appointment_document');
+      const uploaded = await uploadApi.uploadSingleFile(formData);
+      uploads.push({
+        name: uploaded.filename || file.name,
+        file_name: uploaded.filename || file.name,
+        url: uploaded.url,
+        file_url: uploaded.url,
+        download_url: uploaded.download_url || uploaded.url,
+        type: file.type || uploaded.format,
+        file_type: file.type || uploaded.format,
+        size: uploaded.size || file.size,
+        file_size: uploaded.size || file.size,
+      });
+      continue;
+    }
+    uploads.push(file);
+  }
+  return uploads;
+}
+
+async function fetchAutoAssignedAudioDoctor({ recommendedDoctor, concernCategory, language, city, instantEnabled }) {
+  const recommended = normalizeDoctor(recommendedDoctor);
+  if (recommended) return recommended;
+
+  try {
+    const response = await audioConsultationApi.getAvailableDoctors({
+      concern_category_id: concernCategory,
+      preferred_language: language,
+      city,
+      instant_enabled: instantEnabled,
+    });
+    const doctor = normalizeDoctor(response?.doctors?.[0]);
+    if (doctor) return doctor;
+  } catch (error) {
+    console.error('Audio doctor lookup failed:', error);
+  }
+
+  return null;
+}
 
 // ============================================================================
 // PROGRESS INDICATOR (Copied from Video.jsx)
@@ -146,8 +146,6 @@ function ProgressIndicator({ currentStep }) {
 // LANDING PAGE (Audio Version)
 // ============================================================================
 function ConsultationLandingPage({ onStartConsultation }) {
-  const { isAuthenticated } = useAuth();
-
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
@@ -170,7 +168,6 @@ function ConsultationLandingPage({ onStartConsultation }) {
           </div>
         </div>
       </div>
-
       {/* Benefits Section */}
       <div className="py-10 px-6 bg-white">
         <div className="max-w-7xl mx-auto">
@@ -241,8 +238,10 @@ function ConsultationLandingPage({ onStartConsultation }) {
         </div>
       </div>
 
-      {/* Health Issues */}
-      <div className="py-10 px-6 bg-white">
+      <MensHealthIssuesSection className="bg-white" />
+
+      {/* Previous compact health issue cards hidden; shared full issue list is shown above. */}
+      <div className="hidden">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 mb-4 text-center">Common Health Issues We Treat</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -464,29 +463,68 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
         date: selectedDate,
         time: selectedTime,
       });
+      const consultationId = `audio-${Date.now()}`;
+      const uploadedFiles = await uploadIntakeFiles(intakeData.files, consultationId);
       const submissionIntakeData = {
         ...intakeData,
+        files: uploadedFiles,
+        uploadedReports: uploadedFiles,
         consultationType: requestPayload.type,
         scheduleDate: requestPayload.date || '',
         scheduleTime: requestPayload.time || '',
       };
-      const doctor = await autoAssignDoctor(submissionIntakeData);
-
-      if (doctor) {
-        const appointmentData = await buildLatestAppointmentData(submissionIntakeData, 'Audio');
-        saveLatestAppointment(appointmentData);
-        onComplete({
-          type: requestPayload.type,
-          intakeData: submissionIntakeData,
-          requestPayload,
-          assignedDoctor: doctor,
-          schedule: requestPayload.type === 'scheduled'
-            ? { date: requestPayload.date, time: requestPayload.time }
-            : null,
+      let intakeResponse = null;
+      try {
+        intakeResponse = await audioConsultationApi.submitIntake({
+          ...submissionIntakeData,
+          consultation_id: consultationId,
         });
-      } else {
-        setErrors({ submit: 'Unable to assign a doctor. Please try again.' });
+      } catch (error) {
+        console.error('Audio intake API failed, using local fallback flow:', error);
       }
+      const doctor = await fetchAutoAssignedAudioDoctor({
+        recommendedDoctor: intakeResponse?.recommended_doctor,
+        concernCategory: submissionIntakeData.concernCategory,
+        language: submissionIntakeData.language,
+        city: submissionIntakeData.city,
+        instantEnabled: requestPayload.type !== 'scheduled',
+      });
+      if (!doctor) {
+        setErrors({
+          submit: 'No approved audio doctor is available in database right now. Please add/approve a real doctor and try again.',
+        });
+        return;
+      }
+
+      const isBackendConsultation = Boolean(intakeResponse?.consultation_id);
+      const nextConsultationId = intakeResponse?.consultation_id || consultationId;
+      const doctorRequest = createDoctorConsultationRequest({
+        id: nextConsultationId,
+        consultationId: nextConsultationId,
+        type: 'Audio',
+        doctor,
+        intakeData: submissionIntakeData,
+        schedule: requestPayload.type === 'scheduled'
+          ? { date: requestPayload.date, time: requestPayload.time }
+          : null,
+        status: requestPayload.type === 'scheduled' ? 'scheduled' : 'awaiting_payment',
+        paymentStatus: 'pending',
+      });
+      const appointmentData = await buildLatestAppointmentData(submissionIntakeData, 'Audio');
+      saveLatestAppointment(appointmentData);
+      onComplete({
+        consultationId: nextConsultationId,
+        isBackendConsultation,
+        backendIntake: intakeResponse,
+        doctorRequestId: doctorRequest.id,
+        type: requestPayload.type,
+        intakeData: submissionIntakeData,
+        requestPayload,
+        assignedDoctor: doctor,
+        schedule: requestPayload.type === 'scheduled'
+          ? { date: requestPayload.date, time: requestPayload.time }
+          : null,
+      });
     } catch (error) {
       console.error('Error assigning doctor:', error);
       setErrors({ submit: 'Something went wrong. Please try again.' });
@@ -859,17 +897,23 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
 // ============================================================================
 // STEP 2: DOCTOR PREVIEW + PAYMENT (Copied from Video.jsx)
 // ============================================================================
-function Step2_DoctorPayment({ doctor, intakeData = {}, onComplete, onBack }) {
-  const [paymentMethod, setPaymentMethod] = useState('free');
+function Step2_DoctorPayment({ consultationId, doctor, intakeData = {}, onComplete, onBack }) {
+  const [isFreeOfferAvailable, setIsFreeOfferAvailable] = useState(() => isFirstConsultationOfferAvailable());
+  const [paymentMethod, setPaymentMethod] = useState('now');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
-  const handlePayment = () => {
-    if (paymentMethod === 'free') {
-      setShowConfirm(true);
-      setTimeout(() => {
-        onComplete({ paymentId: 'free-consultation', status: 'success' });
-      }, 2000);
+  const handlePayment = (selectedMethod = paymentMethod) => {
+    if (isProcessing) return;
+
+    if (selectedMethod === 'free') {
+      if (!isFreeOfferAvailable) {
+        setPaymentMethod('now');
+        return;
+      }
+
+      markFirstConsultationBooked('audio-free');
+      setIsFreeOfferAvailable(false);
+      onComplete({ paymentId: 'free-consultation', status: 'success', amount: 0, payment_method: 'free' });
       return;
     }
 
@@ -878,13 +922,25 @@ function Step2_DoctorPayment({ doctor, intakeData = {}, onComplete, onBack }) {
       amount: doctor.price,
       doctorName: doctor.name,
       consultType: 'Audio',
-      onSuccess: (paymentId) => {
+      consultationId,
+      doctorId: doctor.id,
+      customerName: intakeData?.fullName || intakeData?.aliasName || 'Patient',
+      customerEmail: intakeData?.email || 'patient@demo.com',
+      customerPhone: intakeData?.phoneNumber || '8382998889',
+      onSuccess: ({ paymentId, orderId, signature }) => {
+        markFirstConsultationBooked('audio-paid');
+        setIsFreeOfferAvailable(false);
         setIsProcessing(false);
-        onComplete({ paymentId, status: 'success' });
+        onComplete({ paymentId, orderId, signature, status: 'success', amount: doctor.price, payment_method: 'razorpay' });
       },
       onDismiss: () => {
         setIsProcessing(false);
-      }
+      },
+      onError: (error) => {
+        console.error('Razorpay error:', error);
+        alert(error?.message || 'Payment failed. Please try again.');
+        setIsProcessing(false);
+      },
     });
   };
 
@@ -946,11 +1002,14 @@ function Step2_DoctorPayment({ doctor, intakeData = {}, onComplete, onBack }) {
           <h4 className="font-semibold text-gray-900 mb-3">Choose Payment</h4>
           <div className="space-y-2">
             <button
-              onClick={() => setPaymentMethod('free')}
+              onClick={() => isFreeOfferAvailable && setPaymentMethod('free')}
+              disabled={!isFreeOfferAvailable || isProcessing}
               className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all ${
                 paymentMethod === 'free'
                   ? 'border-[#00b8a7] bg-[#00b8a7]/5'
-                  : 'border-gray-200 hover:border-gray-300'
+                  : isFreeOfferAvailable
+                    ? 'border-gray-200 hover:border-gray-300'
+                    : 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -961,7 +1020,7 @@ function Step2_DoctorPayment({ doctor, intakeData = {}, onComplete, onBack }) {
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">🎉 First Consultation FREE</p>
-                  <p className="text-xs text-gray-500">Start at no cost</p>
+                  <p className="text-xs text-gray-500">{isFreeOfferAvailable ? 'Start at no cost' : 'Available only on first booking'}</p>
                 </div>
               </div>
               <span className="font-bold text-green-600">₹0</span>
@@ -983,7 +1042,7 @@ function Step2_DoctorPayment({ doctor, intakeData = {}, onComplete, onBack }) {
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">💳 Pay Now</p>
-                  <p className="text-xs text-gray-500">Priority support</p>
+                  <p className="text-xs text-gray-500">Demo payment only</p>
                 </div>
               </div>
               <span className="font-bold text-gray-900">₹{doctor.price}</span>
@@ -1000,7 +1059,7 @@ function Step2_DoctorPayment({ doctor, intakeData = {}, onComplete, onBack }) {
             Back
           </button>
           <button
-            onClick={handlePayment}
+            onClick={() => handlePayment()}
             disabled={isProcessing}
             className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50"
           >
@@ -1087,7 +1146,7 @@ function Step3_AudioCall({ doctor, onComplete }) {
 
 // SUCCESS SCREEN (For Completed Consultations)
 // ============================================================================
-function SuccessScreen({ consultationId, doctor, callDuration, onReset, isScheduled, schedule }) {
+function SuccessScreen({ consultationId, doctor, onReset, isScheduled, schedule }) {
   const navigate = useNavigate();
 
   if (isScheduled) {
@@ -1188,15 +1247,27 @@ function SuccessScreen({ consultationId, doctor, callDuration, onReset, isSchedu
 // ============================================================================
 // MAIN AUDIO PAGE - 3 Step Flow (Like Video.jsx)
 // ============================================================================
+const AUDIO_FLOW_STORAGE_KEY = 'audio_consultation_flow';
+
 export default function AudioPage() {
-  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { syncConsultation } = useConsultationRatings();
 
-  const [currentStep, setCurrentStep] = useState(0);
-  const [flowType, setFlowType] = useState(null);
-  const [flowData, setFlowData] = useState({
+  const [persistedFlow] = useState(() => {
+    try {
+      const saved = localStorage.getItem(AUDIO_FLOW_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch (error) {
+      console.error('Error loading saved consultation:', error);
+      return null;
+    }
+  });
+
+  const [currentStep, setCurrentStep] = useState(() => persistedFlow?.currentStep === 'waiting' ? 3 : persistedFlow?.currentStep ?? 0);
+  const [flowType, setFlowType] = useState(() => persistedFlow?.flowType || null);
+  const [flowData, setFlowData] = useState(() => persistedFlow?.flowData || {
     consultationId: null,
+    doctorRequestId: null,
     intakeData: null,
     assignedDoctor: null,
     paymentStatus: null,
@@ -1208,21 +1279,13 @@ export default function AudioPage() {
   const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem('audio_consultation_flow');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setFlowData(parsed.flowData || flowData);
-        setCurrentStep(0);
-      } catch (e) {
-        console.error('Error loading saved consultation:', e);
-      }
+    if (currentStep === 0) {
+      localStorage.removeItem(AUDIO_FLOW_STORAGE_KEY);
+      return;
     }
-  }, []);
 
-  useEffect(() => {
-    localStorage.setItem('audio_consultation_flow', JSON.stringify({ currentStep, flowData }));
-  }, [currentStep, flowData]);
+    localStorage.setItem(AUDIO_FLOW_STORAGE_KEY, JSON.stringify({ currentStep, flowType, flowData }));
+  }, [currentStep, flowType, flowData]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1234,9 +1297,11 @@ export default function AudioPage() {
       setShowLoginModal(true);
       return;
     }
+    setFlowType(null);
     setCurrentStep(1);
     setFlowData({
       consultationId: null,
+      doctorRequestId: null,
       intakeData: null,
       assignedDoctor: null,
       paymentStatus: null,
@@ -1253,9 +1318,11 @@ export default function AudioPage() {
   const handleLoginSuccess = () => {
     setShowLoginModal(false);
     if (pendingAction === 'startConsultation') {
+      setFlowType(null);
       setCurrentStep(1);
       setFlowData({
         consultationId: null,
+        doctorRequestId: null,
         intakeData: null,
         assignedDoctor: null,
         paymentStatus: null,
@@ -1271,6 +1338,8 @@ export default function AudioPage() {
       setFlowType('scheduled');
       setFlowData(prev => ({
         ...prev,
+        consultationId: data.consultationId,
+        doctorRequestId: data.doctorRequestId,
         intakeData: data.intakeData,
         assignedDoctor: data.assignedDoctor,
         schedule: data.schedule,
@@ -1280,6 +1349,8 @@ export default function AudioPage() {
       setFlowType('instant');
       setFlowData(prev => ({
         ...prev,
+        consultationId: data.consultationId,
+        doctorRequestId: data.doctorRequestId,
         intakeData: data.intakeData,
         assignedDoctor: data.assignedDoctor
       }));
@@ -1288,22 +1359,90 @@ export default function AudioPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleStep2Complete = (paymentData) => {
+  const handleStep2Complete = async (paymentData) => {
     const nextConsultationId = flowData.consultationId || `audio-${Date.now()}`;
+    const nextDoctorRequestId = flowData.doctorRequestId || nextConsultationId;
+    let assignedDoctor = flowData.assignedDoctor;
+    let paymentResponse = null;
+    let assignmentResponse = null;
+    let sessionResponse = null;
+    let joinResponse = null;
+    let startResponse = null;
+    let isBackendSessionReady = false;
+    const preferredDoctorId = assignedDoctor?.id || assignedDoctor?.user_id || flowData.assignedDoctor?.id || '';
+    const paymentPayload = {
+      ...paymentData,
+      amount: paymentData.amount ?? flowData.assignedDoctor?.price ?? 599,
+      currency: 'INR',
+      preferred_doctor_id: preferredDoctorId,
+    };
+
+    try {
+      paymentResponse = await audioConsultationApi.savePayment(nextConsultationId, paymentPayload);
+      assignedDoctor = normalizeDoctor(paymentResponse?.assigned_doctor) || assignedDoctor;
+    } catch (error) {
+      console.error('Unable to save audio payment, trying backend auto-assign fallback:', error);
+    }
+
+    if (!paymentResponse?.assigned_doctor && paymentPayload.status === 'success') {
+      try {
+        assignmentResponse = await audioConsultationApi.autoAssignDoctor(nextConsultationId, {
+          payment_status: 'success',
+          preferred_doctor_id: preferredDoctorId,
+          concern_category_id: flowData.intakeData?.concernCategory,
+          preferred_language: flowData.intakeData?.language,
+          city: flowData.intakeData?.city,
+          intake_data: flowData.intakeData || {},
+          payment_data: paymentPayload,
+        });
+        assignedDoctor = normalizeDoctor(assignmentResponse?.doctor) || assignedDoctor;
+      } catch (error) {
+        console.error('Unable to auto-assign audio doctor, continuing with local audio room:', error);
+      }
+    }
+
+    const hasBackendDoctor = Boolean(paymentResponse?.assigned_doctor || assignmentResponse?.assigned);
+    if (hasBackendDoctor) {
+      try {
+        sessionResponse = await audioConsultationApi.createSession(nextConsultationId, {});
+        joinResponse = await audioConsultationApi.joinSession(nextConsultationId, {});
+        startResponse = await audioConsultationApi.startSession(nextConsultationId, {});
+        isBackendSessionReady = true;
+      } catch (error) {
+        console.error('Unable to open backend audio session, using local audio room:', error);
+      }
+    }
+
+    const nextPaymentStatus = {
+      ...paymentData,
+      backendPayment: paymentResponse,
+      backendAssignment: assignmentResponse,
+      backendSession: sessionResponse,
+      backendJoin: joinResponse,
+      backendStart: startResponse,
+      isBackendSessionReady,
+    };
+
+    updateDoctorRequestPayment(
+      nextDoctorRequestId,
+      nextPaymentStatus,
+      flowType === 'scheduled' ? 'scheduled' : 'active'
+    );
 
     setFlowData(prev => ({
       ...prev,
       consultationId: nextConsultationId,
-      paymentStatus: paymentData,
+      assignedDoctor,
+      paymentStatus: nextPaymentStatus,
       consultationStatus: 'active',
     }));
 
     syncConsultation({
       id: nextConsultationId,
       type: 'audio',
-      doctorId: flowData.assignedDoctor?.id,
-      doctorName: flowData.assignedDoctor?.name,
-      specialty: flowData.assignedDoctor?.specialty,
+      doctorId: assignedDoctor?.id,
+      doctorName: assignedDoctor?.name,
+      specialty: assignedDoctor?.specialty,
       title: flowData.intakeData?.concernCategory || 'Audio consultation',
       status: 'active',
       createdAt: new Date().toISOString(),
@@ -1317,10 +1456,18 @@ export default function AudioPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleStep3Complete = (finalDuration) => {
-    setFlowData(prev => ({ ...prev, callDuration: finalDuration }));
+  const handleAudioRoomComplete = (finalDuration) => {
+    setFlowData(prev => ({
+      ...prev,
+      callDuration: finalDuration,
+      consultationStatus: 'completed',
+    }));
 
     if (flowData.consultationId) {
+      updateDoctorConsultationRequest(flowData.doctorRequestId || flowData.consultationId, {
+        status: 'completed',
+        notificationRead: true,
+      });
       syncConsultation({
         id: flowData.consultationId,
         type: 'audio',
@@ -1332,25 +1479,73 @@ export default function AudioPage() {
         completedAt: new Date().toISOString(),
       });
     }
-
-    setCurrentStep('success');
   };
 
   const handleBackToStep1 = () => {
     setCurrentStep(1);
   };
 
+  const handleBackOneStep = () => {
+    if (currentStep === 1) {
+      setFlowType(null);
+      setCurrentStep(0);
+      setFlowData({
+        consultationId: null,
+        doctorRequestId: null,
+        intakeData: null,
+        assignedDoctor: null,
+        paymentStatus: null,
+        consultationStatus: 'pending',
+        schedule: null,
+      });
+      localStorage.removeItem(AUDIO_FLOW_STORAGE_KEY);
+      return;
+    }
+
+    if (currentStep === 2) {
+      setCurrentStep(1);
+      return;
+    }
+
+    if (currentStep === 3) {
+      if (flowData.consultationStatus === 'completed') {
+        setFlowType(null);
+        setCurrentStep(0);
+        setFlowData({
+          consultationId: null,
+          doctorRequestId: null,
+          intakeData: null,
+          assignedDoctor: null,
+          paymentStatus: null,
+          consultationStatus: 'pending',
+          schedule: null,
+        });
+        localStorage.removeItem(AUDIO_FLOW_STORAGE_KEY);
+        return;
+      }
+
+      setCurrentStep(2);
+      return;
+    }
+
+    if (currentStep === 'success') {
+      setCurrentStep(flowType === 'scheduled' ? 2 : 3);
+    }
+  };
+
   const handleReset = () => {
+    setFlowType(null);
     setCurrentStep(0);
     setFlowData({
       consultationId: null,
+      doctorRequestId: null,
       intakeData: null,
       assignedDoctor: null,
       paymentStatus: null,
       consultationStatus: 'pending',
       schedule: null,
     });
-    localStorage.removeItem('audio_consultation_flow');
+    localStorage.removeItem(AUDIO_FLOW_STORAGE_KEY);
   };
 
   // Landing page view
@@ -1376,11 +1571,11 @@ export default function AudioPage() {
       />
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <div className="bg-white border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-4">
             <button
-              onClick={handleReset}
+              onClick={handleBackOneStep}
               className="text-gray-600 hover:text-gray-900 flex items-center gap-1 text-sm font-medium"
             >
               ← <span className="hidden sm:inline">Back</span>
@@ -1412,6 +1607,7 @@ export default function AudioPage() {
 
         {currentStep === 2 && (
           <Step2_DoctorPayment
+            consultationId={flowData.consultationId}
             doctor={flowData.assignedDoctor}
             intakeData={flowData.intakeData}
             onComplete={handleStep2Complete}
@@ -1420,9 +1616,14 @@ export default function AudioPage() {
         )}
 
         {currentStep === 3 && flowType === 'instant' && flowData.assignedDoctor && (
-          <Step3_AudioCall
+          <AudioConsultRoom
+            consultationId={flowData.consultationId}
             doctor={flowData.assignedDoctor}
-            onComplete={handleStep3Complete}
+            intakeData={flowData.intakeData}
+            paymentStatus={flowData.paymentStatus}
+            apiEnabled={Boolean(flowData.paymentStatus?.isBackendSessionReady)}
+            onBack={() => setCurrentStep(2)}
+            onConsultationComplete={handleAudioRoomComplete}
           />
         )}
 
@@ -1430,7 +1631,6 @@ export default function AudioPage() {
           <SuccessScreen
             consultationId={flowData.consultationId}
             doctor={flowData.assignedDoctor}
-            callDuration={flowData.callDuration}
             onReset={handleReset}
             isScheduled={flowType === 'scheduled'}
             schedule={flowData.schedule}

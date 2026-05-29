@@ -1,15 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Download } from 'lucide-react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
 import { CONCERN_CATEGORIES } from '../../utils/constants/consultation';
-
-const PRESCRIPTIONS = [
-  { id: 1, type: 'Video', patient: 'User3312', concern: 'Testosterone & Wellness',  detail: '28 min consultation', received: 'Apr 6, 2026', fee: 560, paymentStatus: 'paid',   medicines: ['Testosterone Gel 1% (apply 5g daily)', 'Vitamin D3 60K IU (weekly)'],                         followUp: 'Apr 20, 2026', issued: true  },
-  { id: 2, type: 'Chat', patient: 'User5566', concern: 'Performance Anxiety',       detail: 'Message consultation', received: 'Apr 5, 2026', fee: 319, paymentStatus: 'paid',   medicines: ['Sertraline 25mg (once daily at night)', 'Clonazepam 0.25mg (SOS, max 1/day)'],              followUp: 'Apr 19, 2026', issued: true  },
-  { id: 3, type: 'Audio', patient: 'User9900', concern: 'Prostate Check (BPH)',    detail: '45 min call', received: 'Apr 3, 2026', fee: 399, paymentStatus: 'paid',   medicines: ['Tamsulosin 0.4mg (once daily after dinner)', 'Dutasteride 0.5mg (once daily)'],             followUp: 'Apr 17, 2026', issued: true  },
-  { id: 4, type: 'Chat', patient: 'User7891', concern: 'Low Testosterone',         detail: 'Follow-up inquiry', received: 'Apr 6, 2026', fee: 199, paymentStatus: 'pending', medicines: ['Draft — pending lab results'],                                                               followUp: null,           issued: false },
-  { id: 5, type: 'Video', patient: 'User4729', concern: 'Erectile Dysfunction',    detail: '32 min consultation', received: 'Apr 2, 2026', fee: 560, paymentStatus: 'paid',   medicines: ['Sildenafil 50mg (30 min before activity, max 1/day)', 'L-Arginine 3g (daily)'],            followUp: 'Apr 16, 2026', issued: true  },
-  { id: 6, type: 'Audio', patient: 'User8822', concern: 'Testosterone & Energy',   detail: '20 min call', received: 'Mar 30, 2026', fee: 399, paymentStatus: 'failed',  medicines: ['Testosterone Undecanoate 40mg (twice daily with food)', 'Zinc 50mg (daily)'],              followUp: 'Apr 13, 2026', issued: true  },
-];
+import { doctorApi } from '../../apis/backendEndpoints';
 
 function Modal({ onClose, onIssue }) {
   const [form, setForm] = useState({ patient: '', concern: CONCERN_CATEGORIES[0], medicine: '', dosage: '', followUp: '' });
@@ -38,7 +31,7 @@ function Modal({ onClose, onIssue }) {
           <div>
             <label className="block text-sm font-semibold text-slate-600 mb-1">Patient Alias</label>
             <input value={form.patient} onChange={e => setForm(p => ({ ...p, patient: e.target.value }))}
-              placeholder="e.g. User4729"
+              placeholder="Patient alias"
               className="w-full text-base border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
           </div>
           <div>
@@ -272,8 +265,26 @@ function ViewModal({ prescription, onClose }) {
 export default function DoctorPrescriptions() {
   const [tab,       setTab]       = useState('All');
   const [showNew,   setShowNew]   = useState(false);
-  const [issued,    setIssued]    = useState(PRESCRIPTIONS);
+  const [issued,    setIssued]    = useState([]);
   const [viewModal, setViewModal] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadPrescriptions = () => {
+    setLoading(true);
+    setError('');
+    doctorApi.getPrescriptions({ tab })
+      .then((items) => setIssued((Array.isArray(items) ? items : []).map(normalizePrescription)))
+      .catch((err) => {
+        setIssued([]);
+        setError(err.message || 'Unable to load prescriptions.');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadPrescriptions();
+  }, [tab]);
 
   const filtered = issued.filter(p => {
     if (tab === 'All')    return true;
@@ -281,12 +292,11 @@ export default function DoctorPrescriptions() {
     if (tab === 'Draft')  return !p.issued;
     return true;
   });
+  const prescriptionPagination = usePagination(filtered, 10);
 
-  const handleNewIssue = (data) => {
-    setIssued(p => [
-      { id: Date.now(), ...data, date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }), issued: true },
-      ...p,
-    ]);
+  const handleNewIssue = async (data) => {
+    await doctorApi.createPrescription({ ...data, issued: true });
+    loadPrescriptions();
   };
 
   return (
@@ -304,6 +314,7 @@ export default function DoctorPrescriptions() {
           + Issue New Prescription
         </button>
       </div>
+      {error && <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       {/* Tab filters */}
       <div className="flex flex-wrap gap-2">
@@ -326,7 +337,12 @@ export default function DoctorPrescriptions() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map(p => {
+              {loading && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">Loading prescriptions...</td>
+                </tr>
+              )}
+              {!loading && prescriptionPagination.paginatedItems.map(p => {
                 const paymentStatusCls = {
                   paid: 'bg-emerald-100 text-emerald-700',
                   pending: 'bg-yellow-100 text-yellow-700',
@@ -364,8 +380,40 @@ export default function DoctorPrescriptions() {
               })}
             </tbody>
           </table>
+          {!loading && filtered.length === 0 && <p className="px-4 py-6 text-sm text-slate-500">No prescriptions found.</p>}
         </div>
+        <Pagination {...prescriptionPagination} onPageChange={prescriptionPagination.setPage} />
       </div>
     </div>
   );
+}
+
+function normalizePrescription(item) {
+  return {
+    id: item.id || item._id,
+    type: item.type || item.mode || 'Message',
+    patient: item.patient || item.patientAlias || item.patient_id || 'Patient',
+    concern: item.concern || item.diagnosis || 'Consultation',
+    detail: item.detail || item.summary || 'Prescription',
+    received: item.received || formatDate(item.created_at),
+    date: item.date || formatDate(item.created_at),
+    fee: item.fee || item.amount || 0,
+    paymentStatus: normalizePaymentStatus(item.paymentStatus || item.payment_status || 'paid'),
+    medicines: item.medicines || item.medications || [],
+    followUp: item.followUp || item.follow_up_date || item.follow_up,
+    issued: Boolean(item.issued ?? item.status !== 'draft'),
+  };
+}
+
+function formatDate(value) {
+  if (!value) return '-';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function normalizePaymentStatus(value) {
+  const status = String(value || 'paid').toLowerCase();
+  if (['settled', 'success', 'captured'].includes(status)) return 'paid';
+  if (['pending', 'failed', 'paid'].includes(status)) return status;
+  return 'paid';
 }

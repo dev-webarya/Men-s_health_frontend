@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { adminApi } from '../../apis/backendEndpoints';
+import { Pagination } from '../../components/common/Pagination';
 
 // Privacy-focused notification templates
 // All notifications are neutral to avoid exposing sensitive context on lock screens
@@ -86,33 +88,108 @@ const mockTemplates = [
 ];
 
 export default function AdminNotifications() {
-  const [templates, setTemplates] = useState(mockTemplates);
+  const [templates, setTemplates] = useState([]);
   const [message, setMessage] = useState('');
   const [target, setTarget] = useState('all');
   const [sent, setSent] = useState(false);
   const [neutralMode, setNeutralMode] = useState(true);
   const [selectedType, setSelectedType] = useState('all');
+  const [notificationType, setNotificationType] = useState('system');
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [templatesPage, setTemplatesPage] = useState(1);
+  const [logsPage, setLogsPage] = useState(1);
+  const itemsPerPage = 10;
 
-  const toggleTemplate = (id) => {
-    setTemplates(prev => prev.map(t => t.id === id ? { ...t, active: !t.active } : t));
+  useEffect(() => {
+    let mounted = true;
+    const loadNotifications = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await adminApi.getNotifications({ type: selectedType, limit: 50 });
+        if (!mounted) return;
+        setTemplates(data?.templates || []);
+        setLogs(data?.logs || []);
+      } catch (err) {
+        if (!mounted) return;
+        setTemplates([]);
+        setLogs([]);
+        setError(err.message || 'Unable to load notifications');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    loadNotifications();
+    return () => {
+      mounted = false;
+    };
+  }, [selectedType]);
+
+  const toggleTemplate = async (id) => {
+    const current = templates.find(t => t.id === id);
+    const nextActive = !current?.active;
+    setTemplates(prev => prev.map(t => t.id === id ? { ...t, active: nextActive } : t));
+    try {
+      const data = await adminApi.updateNotificationTemplate(id, { active: nextActive });
+      if (data) setTemplates(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
+    } catch (err) {
+      setError(err.message || 'Unable to update notification template');
+      setTemplates(prev => prev.map(t => t.id === id ? { ...t, active: current?.active } : t));
+    }
   };
 
-  const toggleNeutral = (id) => {
-    setTemplates(prev => prev.map(t => t.id === id ? { ...t, neutral: !t.neutral } : t));
+  const toggleNeutral = async (id) => {
+    const current = templates.find(t => t.id === id);
+    const nextNeutral = !current?.neutral;
+    setTemplates(prev => prev.map(t => t.id === id ? { ...t, neutral: nextNeutral } : t));
+    try {
+      const data = await adminApi.updateNotificationTemplate(id, { neutral: nextNeutral });
+      if (data) setTemplates(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
+    } catch (err) {
+      setError(err.message || 'Unable to update notification template');
+      setTemplates(prev => prev.map(t => t.id === id ? { ...t, neutral: current?.neutral } : t));
+    }
   };
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!message.trim()) return;
-    setSent(true);
-    setTimeout(() => {
-      setSent(false);
-      setMessage('');
-    }, 2500);
+    setLoading(true);
+    setError('');
+    try {
+      const result = await adminApi.sendNotification({
+        message: message.trim(),
+        target,
+        type: notificationType,
+        channel: 'Push + Email',
+        neutral: neutralMode,
+      });
+      if (result?.notification) setLogs(prev => [result.notification, ...prev]);
+      setSent(true);
+      setTimeout(() => {
+        setSent(false);
+        setMessage('');
+      }, 2500);
+    } catch (err) {
+      setError(err.message || 'Unable to send notification');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const filteredTemplates = selectedType === 'all' 
     ? templates 
     : templates.filter(t => t.type === selectedType);
+  const paginatedTemplates = filteredTemplates.slice((templatesPage - 1) * itemsPerPage, templatesPage * itemsPerPage);
+  const templatesTotalPages = Math.ceil(filteredTemplates.length / itemsPerPage);
+  const displayLogs = logs;
+  const paginatedLogs = displayLogs.slice((logsPage - 1) * itemsPerPage, logsPage * itemsPerPage);
+  const logsTotalPages = Math.ceil(displayLogs.length / itemsPerPage);
+
+  useEffect(() => {
+    setTemplatesPage(1);
+  }, [selectedType]);
 
   return (
     <div className="space-y-6">
@@ -120,6 +197,11 @@ export default function AdminNotifications() {
         <h1 className="text-xl font-bold text-slate-800">Notifications Management</h1>
         <p className="text-slate-500 text-base">Configure neutral notifications for privacy protection</p>
       </div>
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+          {error}
+        </div>
+      )}
 
       {/* Privacy Settings */}
       <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
@@ -157,7 +239,11 @@ export default function AdminNotifications() {
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">Notification Type</label>
-              <select className="w-full border border-slate-200 rounded-xl px-4 py-2 text-base focus:outline-none focus:ring-2 focus:ring-purple-200">
+              <select
+                value={notificationType}
+                onChange={e => setNotificationType(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-4 py-2 text-base focus:outline-none focus:ring-2 focus:ring-purple-200"
+              >
                 <option value="system">System Announcement</option>
                 <option value="maintenance">Maintenance Alert</option>
                 <option value="update">Feature Update</option>
@@ -181,10 +267,10 @@ export default function AdminNotifications() {
           <div className="flex items-center gap-3">
             <button
               onClick={handleSend}
-              disabled={!message.trim()}
+              disabled={!message.trim() || loading}
               className="bg-purple-600 text-white px-6 py-2.5 rounded-xl text-base font-medium hover:bg-purple-700 disabled:opacity-50"
             >
-              Send Notification
+              {loading ? 'Sending...' : 'Send Notification'}
             </button>
             {sent && <span className="text-emerald-600 text-sm">✓ Notification sent!</span>}
           </div>
@@ -207,7 +293,7 @@ export default function AdminNotifications() {
           </select>
         </div>
         <div className="space-y-4">
-          {filteredTemplates.map(t => (
+          {paginatedTemplates.map(t => (
             <div key={t.id} className="p-4 bg-slate-50 rounded-xl">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
@@ -259,6 +345,13 @@ export default function AdminNotifications() {
             </div>
           ))}
         </div>
+        <Pagination
+          currentPage={templatesPage}
+          totalPages={templatesTotalPages}
+          onPageChange={setTemplatesPage}
+          itemsPerPage={itemsPerPage}
+          totalItems={filteredTemplates.length}
+        />
       </div>
 
       {/* Notification Log */}
@@ -276,30 +369,27 @@ export default function AdminNotifications() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              <tr>
-                <td className="px-4 py-3 text-slate-600">Apr 25, 2026 10:30 AM</td>
-                <td className="px-4 py-3 text-slate-800">Booking Confirmation</td>
-                <td className="px-4 py-3 text-slate-600">Patient</td>
-                <td className="px-4 py-3 text-slate-600">SMS + Push</td>
-                <td className="px-4 py-3"><span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">Delivered</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 text-slate-600">Apr 25, 2026 09:15 AM</td>
-                <td className="px-4 py-3 text-slate-800">Consultation Reminder</td>
-                <td className="px-4 py-3 text-slate-600">Patient</td>
-                <td className="px-4 py-3 text-slate-600">SMS</td>
-                <td className="px-4 py-3"><span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">Delivered</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 text-slate-600">Apr 25, 2026 08:45 AM</td>
-                <td className="px-4 py-3 text-slate-800">New Message</td>
-                <td className="px-4 py-3 text-slate-600">Doctor</td>
-                <td className="px-4 py-3 text-slate-600">Push + Email</td>
-                <td className="px-4 py-3"><span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">Delivered</span></td>
-              </tr>
+              {paginatedLogs.map((log) => (
+                <tr key={log.id}>
+                  <td className="px-4 py-3 text-slate-600">
+                    {log.time && String(log.time).includes('T') ? new Date(log.time).toLocaleString('en-IN') : log.time}
+                  </td>
+                  <td className="px-4 py-3 text-slate-800">{log.type}</td>
+                  <td className="px-4 py-3 text-slate-600">{log.audience}</td>
+                  <td className="px-4 py-3 text-slate-600">{log.channel}</td>
+                  <td className="px-4 py-3"><span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">{log.status}</span></td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={logsPage}
+          totalPages={logsTotalPages}
+          onPageChange={setLogsPage}
+          itemsPerPage={itemsPerPage}
+          totalItems={displayLogs.length}
+        />
       </div>
     </div>
   );

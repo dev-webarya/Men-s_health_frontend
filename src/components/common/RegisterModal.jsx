@@ -1,180 +1,271 @@
-import React, { useState } from 'react';
+/* eslint-disable react-refresh/only-export-components, no-unused-vars */
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import DoctorRegister from '../../pages/auth/DoctorRegister';
+// NOTE: Firebase removed - using direct backend auth via AuthContext
+
+// ============================================
+// CONSTANTS & CONFIGURATION
+// ============================================
 
 const ROLES = [
-  { key: 'patient', label: 'Patient', accent: 'teal', color: '#00b8a7', ring: 'ring-[#00b8a7] border-[#00b8a7]' },
-  { key: 'doctor', label: 'Doctor', accent: 'emerald', color: '#10b981', ring: 'ring-emerald-400 border-emerald-400' },
+  { key: 'patient', label: 'Patient', ring: 'ring-teal-500 border-teal-500' },
+  { key: 'doctor', label: 'Doctor', ring: 'ring-emerald-500 border-emerald-500' },
 ];
-function Toggle({ on, onToggle, label }) {
-  return (
-    <button type="button" onClick={onToggle} className="flex items-center gap-3 w-full">
-      <span className={`relative w-10 h-5 rounded-full transition-colors ${on ? 'bg-[#00b8a7]' : 'bg-gray-300'}`}>
-        <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
-      </span>
-      <span className="text-sm text-gray-700">{label}</span>
-    </button>
-  );
-}
+
+// Validation patterns
+const PHONE_REGEX = /^[6-9]\d{9}$/; // Indian mobile
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+
+// ============================================
+// REUSABLE COMPONENTS
+// ============================================
+
+const Toggle = ({ on, onToggle, label }) => (
+  <button type="button" onClick={onToggle} className="flex items-center gap-3 w-full">
+    <span className={`relative w-10 h-5 rounded-full transition-colors ${on ? 'bg-teal-500' : 'bg-gray-300'}`}>
+      <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
+    </span>
+    <span className="text-sm text-gray-700">{label}</span>
+  </button>
+);
+
+const ErrorAlert = ({ message, onDismiss }) => (
+  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+    <svg className="w-5 h-5 text-red-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p className="text-sm text-red-700 flex-1">{message}</p>
+    {onDismiss && (
+      <button onClick={onDismiss} className="text-red-500 hover:text-red-700 shrink-0">
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    )}
+  </div>
+);
+
+// ============================================
+// CUSTOM HOOK FOR FORM STATE
+// ============================================
+
+const useFormState = (initialState) => {
+  const [formData, setFormData] = useState(initialState);
+  const [errors, setErrors] = useState({});
+
+  const setValue = useCallback((name, value) => {
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: undefined }));
+    }
+  }, [errors]);
+
+  const setFieldError = useCallback((name, error) => {
+    setErrors(prev => ({ ...prev, [name]: error }));
+  }, []);
+
+  const clearErrors = useCallback(() => setErrors({}), []);
+
+  return { formData, errors, setValue, setFieldError, clearErrors, setFormData };
+};
 
 // Patient Registration Form Component
+// NOTE: Using direct backend auth via AuthContext (Firebase removed)
 function PatientForm({ onClose, onSwitchToLogin }) {
-  const { login } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
+  const abortControllerRef = useRef(null);
+
+  const { formData, errors, setValue, setFieldError, clearErrors } = useFormState({
+    mobile: '',
+    displayName: '',
+    dob: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    drinks: false,
+    smokes: false,
+    hasDisease: false,
+    diseaseDetail: '',
+    takesMedicine: false,
+    medicineDetail: '',
+    agreeTerms: false,
+    agreeNotEmergency: false,
+  });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Mobile & OTP
-  const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
-  const [resendTimer, setResendTimer] = useState(0);
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
-  // Registration fields
-  const [displayName, setDisplayName] = useState('');
-  const [dob, setDob] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  /**
+   * Comprehensive validation with detailed errors
+   */
+  const validate = useCallback(() => {
+    const newErrors = {};
 
-  // Health info
-  const [drinks, setDrinks] = useState(false);
-  const [smokes, setSmokes] = useState(false);
-  const [hasDisease, setHasDisease] = useState(false);
-  const [diseaseDetail, setDiseaseDetail] = useState('');
-  const [takesMedicine, setTakesMedicine] = useState(false);
-  const [medicineDetail, setMedicineDetail] = useState('');
-
-  // Consent
-  const [agreeTerms, setAgreeTerms] = useState(false);
-  const [agreeNotEmergency, setAgreeNotEmergency] = useState(false);
-
-  const validateMobile = () => /^\d{10}$/.test(mobile);
-
-  const handleSendOtp = async () => {
-    if (!validateMobile()) {
-      setError('Enter a valid 10-digit mobile number');
-      return;
+    // Mobile validation
+    if (!formData.mobile) {
+      newErrors.mobile = 'Mobile number is required';
+    } else if (!PHONE_REGEX.test(formData.mobile)) {
+      newErrors.mobile = 'Enter valid 10-digit Indian mobile number';
     }
-    setError('');
-    setSendingOtp(true);
-    await new Promise(r => setTimeout(r, 800));
-    setOtpSent(true);
-    setResendTimer(30);
-    setSendingOtp(false);
-    const interval = setInterval(() => {
-      setResendTimer(t => {
-        if (t <= 1) clearInterval(interval);
-        return t - 1;
-      });
-    }, 1000);
-  };
 
-  const handleVerifyOtp = async () => {
-    if (otp.length < 6) {
-      setError('Enter 6-digit OTP');
-      return;
+    // Name validation
+    if (!formData.displayName.trim()) {
+      newErrors.displayName = 'Full name is required';
+    } else if (formData.displayName.trim().length < 2) {
+      newErrors.displayName = 'Name must be at least 2 characters';
     }
-    setError('');
-    setVerifyingOtp(true);
-    await new Promise(r => setTimeout(r, 600));
-    setOtpVerified(true);
-    setVerifyingOtp(false);
-  };
 
-  const handleSubmit = async (e) => {
+    // Email validation (mandatory for account creation)
+    if (!formData.email) {
+      newErrors.email = 'Email is required for account creation';
+    } else if (!EMAIL_REGEX.test(formData.email)) {
+      newErrors.email = 'Enter valid email address';
+    }
+
+    // Password validation
+    if (!formData.password) {
+      newErrors.password = 'Password is required';
+    } else if (!PASSWORD_REGEX.test(formData.password)) {
+      newErrors.password = 'Password must be 8+ chars with uppercase, number & special char';
+    }
+
+    // Confirm password
+    if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    // Consent validation
+    if (!formData.agreeTerms) {
+      newErrors.agreeTerms = 'You must agree to Terms & Conditions';
+    }
+    if (!formData.agreeNotEmergency) {
+      newErrors.agreeNotEmergency = 'You must acknowledge this is not for emergency use';
+    }
+
+    return newErrors;
+  }, [formData]);
+
+  /**
+   * Event handlers with useCallback
+   */
+  const handleChange = useCallback((e) => {
+    const { name, value, type, checked } = e.target;
+    setValue(name, type === 'checkbox' ? checked : value);
+  }, [setValue]);
+
+  const handleMobileChange = useCallback((e) => {
+    const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+    setValue('mobile', value);
+  }, [setValue]);
+
+  /**
+   * Patient registration handler - direct backend API call
+   */
+  const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
-    if (!validateMobile()) { setError('Enter valid mobile number'); return; }
-    if (!otpVerified) { setError('Verify OTP first'); return; }
-    if (password.length < 8) { setError('Password must be at least 8 characters'); return; }
-    if (password !== confirmPassword) { setError('Passwords do not match'); return; }
-    if (!agreeTerms) { setError('Please agree to Terms & Conditions'); return; }
-    if (!agreeNotEmergency) { setError('Please acknowledge not for emergency use'); return; }
-    
+
+    // Validate all fields
+    const newErrors = validate();
+    if (Object.keys(newErrors).length > 0) {
+      Object.entries(newErrors).forEach(([key, value]) => {
+        setFieldError(key, value);
+      });
+      // Focus first error
+      const firstError = Object.keys(newErrors)[0];
+      const element = document.querySelector(`[name="${firstError}"]`);
+      if (element) element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    clearErrors();
     setError('');
     setLoading(true);
-    await new Promise(r => setTimeout(r, 800));
-    await login(email || `${mobile}@patient.local`, password, 'patient');
+
+    // Register using AuthContext (direct backend API)
+    const result = await register(formData.email, formData.password, {
+      name: formData.displayName,
+      phone: formData.mobile,
+      role: 'patient',
+      dob: formData.dob,
+      health_info: {
+        drinks: formData.drinks,
+        smokes: formData.smokes,
+        has_disease: formData.hasDisease,
+        disease_detail: formData.diseaseDetail,
+        takes_medicine: formData.takesMedicine,
+        medicine_detail: formData.medicineDetail,
+      },
+      agree_terms: formData.agreeTerms,
+      agree_not_emergency: formData.agreeNotEmergency,
+    });
+    
     setLoading(false);
-    onClose();
-    navigate('/patient');
-  };
+    
+    if (result.success) {
+      onClose();
+      navigate('/patient');
+    } else {
+      setError(result.message || 'Registration failed. Please try again.');
+    }
+  }, [formData, validate, clearErrors, setFieldError, onClose, navigate, register]);
 
   return (
-    <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5 bg-white">
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">{error}</div>
-      )}
+    <form onSubmit={handleSubmit} className="overflow-y-auto flex-1 px-5 py-4 space-y-5 bg-white">
+      {error && <ErrorAlert message={error} onDismiss={() => setError('')} />}
 
-      {/* 1. Mobile Number with OTP Send Button */}
+      {/* 1. Mobile Number */}
       <div className="space-y-2">
-        <label className="block text-sm font-medium text-gray-700">Mobile Number <span className="text-red-500">*</span></label>
-        <div className="flex gap-2 flex-wrap sm:flex-nowrap">
+        <label className="block text-sm font-medium text-gray-700">
+          Mobile Number <span className="text-red-500">*</span>
+        </label>
+        <div className="flex gap-2">
           <span className="flex items-center px-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm shrink-0">+91</span>
-          <input 
-            type="tel" 
-            value={mobile} 
-            onChange={e => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+          <input
+            type="tel"
+            name="mobile"
+            value={formData.mobile}
+            onChange={handleMobileChange}
             placeholder="9876543210"
             maxLength={10}
-            className="flex-1 min-w-[120px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7]"
+            className={`flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+              errors.mobile ? 'border-red-500' : 'border-gray-300'
+            }`}
           />
-          <button 
-            type="button"
-            onClick={handleSendOtp}
-            disabled={sendingOtp || resendTimer > 0 || mobile.length < 10}
-            className="shrink-0 px-4 py-2 bg-[#00b8a7] text-white rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-[#00897b] transition-colors"
-          >
-            {sendingOtp ? 'Sending...' : resendTimer > 0 ? `${resendTimer}s` : otpSent ? 'Resend' : 'Send OTP'}
-          </button>
         </div>
+        {errors.mobile && <p className="text-red-500 text-xs">{errors.mobile}</p>}
       </div>
 
-      {/* 2. OTP Section */}
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-gray-700">OTP Verification <span className="text-red-500">*</span></label>
-        <div className="flex gap-2">
-          <input 
-            type="text" 
-            value={otp}
-            onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="6-digit OTP"
-            maxLength={6}
-            disabled={otpVerified}
-            className={`flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7] ${otpVerified ? 'bg-green-50 border-green-300' : 'border-gray-300'}`}
-          />
-          {!otpVerified ? (
-            <button 
-              type="button"
-              onClick={handleVerifyOtp}
-              disabled={verifyingOtp || otp.length < 6}
-              className="px-4 py-2 bg-[#00b8a7] text-white rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-[#00897b] transition-colors"
-            >
-              {verifyingOtp ? 'Verifying...' : 'Verify'}
-            </button>
-          ) : (
-            <span className="px-3 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium">Verified</span>
-          )}
-        </div>
-        {otpVerified && <p className="text-xs text-green-600">Mobile number verified successfully</p>}
-      </div>
-
-      {/* 3. Registration Fields */}
+      {/* 2. Registration Fields */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-200 pb-1">Registration Details</h3>
         
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Full Name <span className="text-red-500">*</span></label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Full Name <span className="text-red-500">*</span>
+          </label>
           <input 
-            value={displayName} 
-            onChange={e => setDisplayName(e.target.value)}
+            name="displayName"
+            value={formData.displayName} 
+            onChange={handleChange}
             placeholder="Your full name"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7]"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+              errors.displayName ? 'border-red-500' : 'border-gray-300'
+            }`}
           />
+          {errors.displayName && <p className="text-red-500 text-xs mt-1">{errors.displayName}</p>}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -182,124 +273,186 @@ function PatientForm({ onClose, onSwitchToLogin }) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
             <input 
               type="date"
-              value={dob} 
-              onChange={e => setDob(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7]"
+              name="dob"
+              value={formData.dob} 
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email <span className="text-red-500">*</span>
+            </label>
             <input 
               type="email"
-              value={email} 
-              onChange={e => setEmail(e.target.value)}
+              name="email"
+              value={formData.email} 
+              onChange={handleChange}
               placeholder="you@email.com"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7]"
+              className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                errors.email ? 'border-red-500' : 'border-gray-300'
+              }`}
             />
+            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password <span className="text-red-500">*</span>
+            </label>
             <input 
               type="password"
-              value={password} 
-              onChange={e => setPassword(e.target.value)}
+              name="password"
+              value={formData.password} 
+              onChange={handleChange}
               placeholder="Min 8 characters"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7]"
+              className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                errors.password ? 'border-red-500' : 'border-gray-300'
+              }`}
             />
+            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Confirm Password <span className="text-red-500">*</span>
+            </label>
             <input 
               type="password"
-              value={confirmPassword} 
-              onChange={e => setConfirmPassword(e.target.value)}
+              name="confirmPassword"
+              value={formData.confirmPassword} 
+              onChange={handleChange}
               placeholder="Repeat password"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7]"
+              className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
+              }`}
             />
+            {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
           </div>
         </div>
       </div>
 
-      {/* 4. Health Information */}
+      {/* 3. Health Information */}
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-200 pb-1">Health Information <span className="text-gray-400 font-normal">(optional)</span></h3>
+        <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-200 pb-1">
+          Health Information <span className="text-gray-400 font-normal">(optional)</span>
+        </h3>
         
-        <Toggle on={drinks} onToggle={() => setDrinks(!drinks)} label="Do you drink alcohol?" />
-        <Toggle on={smokes} onToggle={() => setSmokes(!smokes)} label="Do you smoke?" />
+        <Toggle 
+          on={formData.drinks} 
+          onToggle={() => setValue('drinks', !formData.drinks)} 
+          label="Do you drink alcohol?" 
+        />
+        <Toggle 
+          on={formData.smokes} 
+          onToggle={() => setValue('smokes', !formData.smokes)} 
+          label="Do you smoke?" 
+        />
         
         <div className="space-y-2">
-          <Toggle on={hasDisease} onToggle={() => setHasDisease(!hasDisease)} label="Any existing disease?" />
-          {hasDisease && (
+          <Toggle 
+            on={formData.hasDisease} 
+            onToggle={() => setValue('hasDisease', !formData.hasDisease)} 
+            label="Any existing disease?" 
+          />
+          {formData.hasDisease && (
             <input 
-              value={diseaseDetail}
-              onChange={e => setDiseaseDetail(e.target.value)}
+              name="diseaseDetail"
+              value={formData.diseaseDetail}
+              onChange={handleChange}
               placeholder="e.g. Diabetes, Hypertension"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7] ml-12"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ml-12"
             />
           )}
         </div>
 
         <div className="space-y-2">
-          <Toggle on={takesMedicine} onToggle={() => setTakesMedicine(!takesMedicine)} label="Taking any medicines?" />
-          {takesMedicine && (
+          <Toggle 
+            on={formData.takesMedicine} 
+            onToggle={() => setValue('takesMedicine', !formData.takesMedicine)} 
+            label="Taking any medicines?" 
+          />
+          {formData.takesMedicine && (
             <input 
-              value={medicineDetail}
-              onChange={e => setMedicineDetail(e.target.value)}
+              name="medicineDetail"
+              value={formData.medicineDetail}
+              onChange={handleChange}
               placeholder="e.g. Metformin, Aspirin"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00b8a7] ml-12"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ml-12"
             />
           )}
         </div>
       </div>
 
-      {/* 5. Consent */}
+      {/* 4. Consent */}
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-200 pb-1">Consent <span className="text-red-500">*</span></h3>
+        <h3 className="text-sm font-semibold text-gray-900 border-b border-gray-200 pb-1">
+          Consent <span className="text-red-500">*</span>
+        </h3>
         
         <label className="flex items-start gap-3 cursor-pointer">
           <input 
             type="checkbox" 
-            checked={agreeTerms}
-            onChange={e => setAgreeTerms(e.target.checked)}
-            className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#00b8a7] focus:ring-[#00b8a7]"
+            name="agreeTerms"
+            checked={formData.agreeTerms}
+            onChange={handleChange}
+            className="mt-0.5 w-4 h-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
           />
-          <span className="text-sm text-gray-600">I agree to the <span className="text-[#00b8a7] font-medium">Terms & Conditions</span> and <span className="text-[#00b8a7] font-medium">Privacy Policy</span></span>
+          <span className="text-sm text-gray-600">
+            I agree to the <span className="text-teal-600 font-medium">Terms & Conditions</span> and <span className="text-teal-600 font-medium">Privacy Policy</span>
+          </span>
         </label>
+        {errors.agreeTerms && <p className="text-red-500 text-xs ml-7">{errors.agreeTerms}</p>}
 
         <label className="flex items-start gap-3 cursor-pointer">
           <input 
             type="checkbox" 
-            checked={agreeNotEmergency}
-            onChange={e => setAgreeNotEmergency(e.target.checked)}
-            className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#00b8a7] focus:ring-[#00b8a7]"
+            name="agreeNotEmergency"
+            checked={formData.agreeNotEmergency}
+            onChange={handleChange}
+            className="mt-0.5 w-4 h-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
           />
-          <span className="text-sm text-gray-600">I understand this platform is <span className="font-medium text-amber-600">not for emergency use</span>. I agree to seek immediate medical attention for emergencies.</span>
+          <span className="text-sm text-gray-600">
+            I understand this platform is <span className="font-medium text-amber-600">not for emergency use</span>. I agree to seek immediate medical attention for emergencies.
+          </span>
         </label>
+        {errors.agreeNotEmergency && <p className="text-red-500 text-xs ml-7">{errors.agreeNotEmergency}</p>}
       </div>
 
-      {/* 6. Continue Button */}
+      {/* 5. Submit Button */}
       <button 
-        type="button"
-        onClick={handleSubmit}
+        type="submit"
         disabled={loading}
-        className="w-full bg-[#00b8a7] text-white py-3 rounded-lg font-semibold text-base hover:bg-[#00897b] disabled:opacity-50 transition-colors"
+        className="w-full bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded-lg font-semibold text-base transition-all flex items-center justify-center gap-2"
       >
-        {loading ? 'Creating Account...' : 'Create Account'}
+        {loading ? (
+          <>
+            <svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+            <span>Creating Account...</span>
+          </>
+        ) : (
+          'Create Account'
+        )}
       </button>
 
       {/* Footer */}
       <div className="text-center pt-2">
         <p className="text-sm text-gray-500">
           Already have an account?{' '}
-          <button onClick={() => { onClose(); onSwitchToLogin?.(); }} className="text-[#00b8a7] font-medium hover:underline">
+          <button 
+            type="button" 
+            onClick={() => { onClose(); onSwitchToLogin?.(); }} 
+            className="text-teal-600 font-medium hover:underline"
+          >
             Sign in
           </button>
         </p>
       </div>
-    </div>
+    </form>
   );
 }
 
@@ -307,14 +460,14 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }) {
   const [role, setRole] = useState('patient');
 
   if (!isOpen) return null;
-
+  
   const isDoctor = role === 'doctor';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       
-      <div className={`relative bg-white rounded-xl shadow-xl w-full ${isDoctor ? 'max-w-4xl' : 'max-w-md'} max-h-[90vh] flex flex-col overflow-hidden`}>
+      <div className={`relative bg-white rounded-xl shadow-xl w-full ${isDoctor ? 'max-w-2xl' : 'max-w-md'} max-h-[90vh] flex flex-col overflow-hidden`}>
         {/* Header with Role Toggle - Just like Login */}
         <div className="flex flex-col px-5 py-4 border-b border-gray-200 bg-white flex-shrink-0">
           <div className="flex items-center justify-between mb-3">
@@ -343,7 +496,6 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }) {
             })}
           </div>
         </div>
-
         {/* Body - Patient or Doctor Form */}
         {role === 'patient' ? (
           <PatientForm onClose={onClose} onSwitchToLogin={onSwitchToLogin} />

@@ -1,156 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Activity, CheckCircle, XCircle, Clock } from 'lucide-react';
-
-// ============================================================================
-// MOCK PATIENT DATA - Matching PatientForm fields from RegisterModal.jsx
-// ============================================================================
-const mockPatients = [
-  {
-    id: 'PAT001',
-    alias: 'Patient-A1',
-    fullName: 'Rahul Sharma',
-    mobile: '+91 9876543210',
-    email: 'rahul.s@email.com',
-    dob: '1990-05-15',
-    city: 'Mumbai',
-    gender: 'Male',
-    otpVerified: true,
-    registrationDate: '2026-04-20T10:30:00',
-    status: 'pending',
-    healthInfo: {
-      drinks: true,
-      smokes: false,
-      hasDisease: true,
-      diseaseDetail: 'Type 2 Diabetes since 2020',
-      takesMedicine: true,
-      medicineDetail: 'Metformin 500mg daily',
-    },
-    consent: {
-      agreeTerms: true,
-      agreeNotEmergency: true,
-    },
-    documents: [
-      { label: 'ID Proof', name: 'id_proof_pat001.pdf', url: '' },
-      { label: 'Medical Report', name: 'report_pat001.pdf', url: '' },
-    ],
-    accessLogs: [
-      { admin: 'Admin User', action: 'VIEWED_FULL_DATA', reason: 'Initial verification review', timestamp: '2026-04-20T11:00:00' },
-    ],
-  },
-  {
-    id: 'PAT002',
-    alias: 'Patient-B2',
-    fullName: 'Priya Patel',
-    mobile: '+91 9123456789',
-    email: 'priya.p@email.com',
-    dob: '1995-08-22',
-    city: 'Delhi',
-    gender: 'Female',
-    otpVerified: true,
-    registrationDate: '2026-04-21T14:15:00',
-    status: 'approved',
-    healthInfo: {
-      drinks: false,
-      smokes: false,
-      hasDisease: false,
-      diseaseDetail: '',
-      takesMedicine: false,
-      medicineDetail: '',
-    },
-    consent: {
-      agreeTerms: true,
-      agreeNotEmergency: true,
-    },
-    documents: [],
-    accessLogs: [],
-  },
-  {
-    id: 'PAT003',
-    alias: 'Patient-C3',
-    fullName: 'Amit Kumar',
-    mobile: '+91 9988776655',
-    email: 'amit.k@email.com',
-    dob: '1988-12-03',
-    city: 'Bangalore',
-    gender: 'Male',
-    otpVerified: true,
-    registrationDate: '2026-04-22T09:45:00',
-    status: 'pending',
-    healthInfo: {
-      drinks: false,
-      smokes: true,
-      hasDisease: true,
-      diseaseDetail: 'Hypertension',
-      takesMedicine: true,
-      medicineDetail: 'Amlodipine 5mg',
-    },
-    consent: {
-      agreeTerms: true,
-      agreeNotEmergency: true,
-    },
-    documents: [
-      { label: 'ID Proof', name: 'id_proof_pat003.pdf', url: '' },
-    ],
-    accessLogs: [],
-  },
-  {
-    id: 'PAT004',
-    alias: 'Patient-D4',
-    fullName: 'Sneha Gupta',
-    mobile: '+91 7766554433',
-    email: 'sneha.g@email.com',
-    dob: '1992-03-18',
-    city: 'Chennai',
-    gender: 'Female',
-    otpVerified: true,
-    registrationDate: '2026-04-22T16:20:00',
-    status: 'rejected',
-    healthInfo: {
-      drinks: false,
-      smokes: false,
-      hasDisease: false,
-      diseaseDetail: '',
-      takesMedicine: false,
-      medicineDetail: '',
-    },
-    consent: {
-      agreeTerms: true,
-      agreeNotEmergency: true,
-    },
-    documents: [],
-    accessLogs: [],
-    rejectionReason: 'Incomplete registration details',
-  },
-  {
-    id: 'PAT005',
-    alias: 'Patient-E5',
-    fullName: 'Vikram Singh',
-    mobile: '+91 8899001122',
-    email: 'vikram.s@email.com',
-    dob: '1985-07-30',
-    city: 'Hyderabad',
-    gender: 'Male',
-    otpVerified: true,
-    registrationDate: '2026-04-23T08:00:00',
-    status: 'approved',
-    healthInfo: {
-      drinks: true,
-      smokes: false,
-      hasDisease: false,
-      diseaseDetail: '',
-      takesMedicine: false,
-      medicineDetail: '',
-    },
-    consent: {
-      agreeTerms: true,
-      agreeNotEmergency: true,
-    },
-    documents: [],
-    accessLogs: [
-      { admin: 'Admin User', action: 'VIEWED_FULL_DATA', reason: 'Health profile verification', timestamp: '2026-04-23T09:30:00' },
-    ],
-  },
-];
+import { useAdminUsers } from '../../hooks/useVerification';
+import { Pagination } from '../../components/common/Pagination';
 
 const statusStyles = {
   pending: 'bg-amber-100 text-amber-700 border-amber-200',
@@ -158,58 +9,104 @@ const statusStyles = {
   rejected: 'bg-red-100 text-red-700 border-red-200',
 };
 
+function getDocumentUrl(doc) {
+  if (!doc) return '';
+  if (typeof doc === 'string') return doc;
+  return doc.url || doc.href || doc.path || doc.location || '';
+}
+
+function openDocument(doc) {
+  const url = getDocumentUrl(doc);
+  if (!url || typeof window === 'undefined') return;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function downloadDocument(doc) {
+  const url = getDocumentUrl(doc);
+  if (!url || typeof document === 'undefined') return;
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = doc?.name || url.split('/').pop() || 'document';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function formatValue(value) {
+  if (value === null || value === undefined || value === '') return '-';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '-';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function patientValue(patient, key, fallback = '-') {
+  const details = patient.registrationDetails || {};
+  const aliases = {
+    alias: ['alias'],
+    mobile: ['mobile', 'phone', 'mobile_number', 'contact_number'],
+    city: ['city', 'location', 'address_city', 'current_city'],
+    gender: ['gender', 'sex'],
+    registrationDate: ['registrationDate', 'created_at'],
+  };
+  for (const candidate of aliases[key] || [key]) {
+    const value = patient[candidate] ?? details[candidate];
+    if (value !== undefined && value !== null && value !== '') return value;
+  }
+  return fallback;
+}
+
 export default function PatientsVerification() {
-  const [patients, setPatients] = useState(mockPatients);
+  const { users: patients, handleVerifyUser, fetchUsers } = useAdminUsers('patients');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 10;
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
   const stats = {
     total: patients.length,
-    pending: patients.filter(p => p.status === 'pending').length,
-    approved: patients.filter(p => p.status === 'approved').length,
-    rejected: patients.filter(p => p.status === 'rejected').length,
+    pending: patients.filter(p => (p.status || p.verification_status) === 'pending').length,
+    approved: patients.filter(p => (p.status || p.verification_status) === 'approved').length,
+    rejected: patients.filter(p => (p.status || p.verification_status) === 'rejected').length,
   };
 
   const filteredPatients = patients.filter(patient => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = 
-      patient.alias.toLowerCase().includes(searchLower) ||
-      patient.fullName.toLowerCase().includes(searchLower) ||
-      patient.email.toLowerCase().includes(searchLower) ||
-      patient.mobile.includes(searchTerm);
-    const matchesStatus = statusFilter === 'all' || patient.status === statusFilter;
+      String(patientValue(patient, 'alias', '')).toLowerCase().includes(searchLower) ||
+      (patient.fullName || patient.name || '').toLowerCase().includes(searchLower) ||
+      (patient.email || '').toLowerCase().includes(searchLower) ||
+      String(patientValue(patient, 'mobile', '')).includes(searchTerm);
+    const matchesStatus = statusFilter === 'all' || (patient.status || patient.verification_status) === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
   const paginatedPatients = filteredPatients.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   const totalPages = Math.ceil(filteredPatients.length / itemsPerPage);
 
-  const handleApprove = (patientId) => {
-    setPatients(prev => prev.map(p => 
-      p.id === patientId ? { ...p, status: 'approved' } : p
-    ));
-    if (selectedPatient?.id === patientId) {
-      setSelectedPatient(prev => ({ ...prev, status: 'approved' }));
-    }
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
+  const handleApprove = async (patientId) => {
+    await handleVerifyUser(patientId, 'approved');
+    await fetchUsers(statusFilter);
+    setSelectedPatient(null);
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     if (!rejectReason.trim() || !selectedPatient) return;
-    
-    setPatients(prev => prev.map(p => 
-      p.id === selectedPatient.id 
-        ? { ...p, status: 'rejected', rejectionReason: rejectReason }
-        : p
-    ));
-    
-    setSelectedPatient(prev => ({ ...prev, status: 'rejected', rejectionReason: rejectReason }));
+    await handleVerifyUser(selectedPatient.id, 'rejected', rejectReason);
+    await fetchUsers(statusFilter);
     setShowRejectModal(false);
     setRejectReason('');
+    setSelectedPatient(null);
   };
 
   const formatDate = (dateString) => {
@@ -273,14 +170,19 @@ export default function PatientsVerification() {
 
   const PatientDetailModal = () => {
     if (!selectedPatient) return null;
+    const healthInfo = selectedPatient.healthInfo || {};
+    const consent = selectedPatient.consent || {};
+    const extraDetails = Object.entries(selectedPatient.registrationDetails || {}).filter(([key]) => ![
+      'email', 'name', 'phone', 'dob', 'city', 'gender', 'verification_status',
+    ].includes(key));
 
     return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-        <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-          <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-3 z-50">
+        <div className="bg-white rounded-xl max-w-2xl w-full max-h-[78vh] overflow-y-auto">
+          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-10">
             <div>
-              <h2 className="text-xl font-bold text-slate-800">{selectedPatient.fullName}</h2>
-              <p className="text-sm text-slate-500">ID: {selectedPatient.id}</p>
+              <h2 className="text-lg font-bold text-slate-800">{selectedPatient.fullName}</h2>
+              <p className="text-sm text-slate-500">{selectedPatient.email}</p>
             </div>
             <button 
               onClick={() => setSelectedPatient(null)} 
@@ -290,8 +192,8 @@ export default function PatientsVerification() {
             </button>
           </div>
 
-          <div className="p-6 space-y-6">
-            <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
+          <div className="p-4 space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
               <span className="font-semibold text-slate-700">Status:</span>
               <span className={`px-3 py-1 rounded-full text-sm font-medium border ${statusStyles[selectedPatient.status]}`}>
                 {selectedPatient.status.charAt(0).toUpperCase() + selectedPatient.status.slice(1)}
@@ -302,11 +204,11 @@ export default function PatientsVerification() {
             </div>
 
             {/* Single Card with All Information */}
-            <div className="bg-white rounded-xl p-5 border border-slate-200">
-              <h3 className="font-bold text-slate-800 mb-4">Registration Details</h3>
+            <div className="bg-white rounded-xl p-4 border border-slate-200">
+              <h3 className="font-bold text-slate-800 mb-3">Registration Details</h3>
               
               {/* Personal Info */}
-              <div className="grid sm:grid-cols-2 gap-4 mb-5 pb-4 border-b border-slate-100">
+              <div className="grid sm:grid-cols-2 gap-3 mb-4 pb-3 border-b border-slate-100">
                 <div>
                   <p className="text-xs text-slate-500">Full Name</p>
                   <p className="font-medium text-slate-800">{selectedPatient.fullName}</p>
@@ -342,41 +244,46 @@ export default function PatientsVerification() {
               </div>
 
               {/* Health Info */}
-              <div className="mb-5 pb-4 border-b border-slate-100">
+              <div className="mb-4 pb-3 border-b border-slate-100">
                 <p className="text-xs text-slate-500 mb-3 font-semibold">Health Information</p>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${selectedPatient.healthInfo.drinks ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                    <span className="text-sm text-slate-700">Alcohol: {selectedPatient.healthInfo.drinks ? 'Yes' : 'No'}</span>
+                    <div className={`w-2 h-2 rounded-full ${healthInfo.drinks ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                    <span className="text-sm text-slate-700">Alcohol: {healthInfo.drinks ? 'Yes' : 'No'}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${selectedPatient.healthInfo.smokes ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                    <span className="text-sm text-slate-700">Smoking: {selectedPatient.healthInfo.smokes ? 'Yes' : 'No'}</span>
+                    <div className={`w-2 h-2 rounded-full ${healthInfo.smokes ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                    <span className="text-sm text-slate-700">Smoking: {healthInfo.smokes ? 'Yes' : 'No'}</span>
                   </div>
                 </div>
-                {selectedPatient.healthInfo.hasDisease && (
+                {healthInfo.hasDisease && (
                   <div className="mt-2">
                     <span className="text-xs text-slate-500">Disease: </span>
-                    <span className="text-sm text-slate-700">{selectedPatient.healthInfo.diseaseDetail || 'Yes'}</span>
+                    <span className="text-sm text-slate-700">{healthInfo.diseaseDetail || 'Yes'}</span>
                   </div>
                 )}
-                {selectedPatient.healthInfo.takesMedicine && (
+                {healthInfo.takesMedicine && (
                   <div className="mt-1">
                     <span className="text-xs text-slate-500">Medications: </span>
-                    <span className="text-sm text-slate-700">{selectedPatient.healthInfo.medicineDetail || 'Yes'}</span>
+                    <span className="text-sm text-slate-700">{healthInfo.medicineDetail || 'Yes'}</span>
                   </div>
                 )}
               </div>
 
               {/* Documents */}
-              <div className="mb-5 pb-4 border-b border-slate-100">
+              <div className="mb-4 pb-3 border-b border-slate-100">
                 <p className="text-xs text-slate-500 mb-2 font-semibold">Documents</p>
                 {selectedPatient.documents && selectedPatient.documents.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid sm:grid-cols-2 gap-2">
                     {selectedPatient.documents.map((doc, idx) => (
-                      <div key={idx} className="bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
-                        <p className="text-sm font-medium text-slate-800">{doc.label || 'Document'}</p>
-                        <p className="text-xs text-slate-500">{doc.name || 'file.pdf'}</p>
+                      <div key={idx} className="bg-slate-50 rounded-lg px-3 py-2 border border-slate-200 min-w-0">
+                        <p className="text-sm font-medium text-slate-800 truncate">{doc.label || 'Document'}</p>
+                        <p className="text-xs text-slate-500 truncate" title={doc.name || 'file.pdf'}>{doc.name || 'file.pdf'}</p>
+                        <p className="text-xs text-slate-400 truncate">{[doc.type, doc.format, doc.size].filter(Boolean).join(' | ')}</p>
+                        <div className="flex gap-2 mt-2">
+                          <button type="button" onClick={() => openDocument(doc)} disabled={!getDocumentUrl(doc)} className="text-xs font-semibold text-blue-600 disabled:opacity-40">View</button>
+                          <button type="button" onClick={() => downloadDocument(doc)} disabled={!getDocumentUrl(doc)} className="text-xs font-semibold text-emerald-600 disabled:opacity-40">Download</button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -389,14 +296,28 @@ export default function PatientsVerification() {
               <div>
                 <p className="text-xs text-slate-500 mb-2 font-semibold">Consent</p>
                 <div className="flex flex-wrap gap-4">
-                  <span className="text-sm text-slate-700">Terms: {selectedPatient.consent.agreeTerms ? 'Yes' : 'No'}</span>
-                  <span className="text-sm text-slate-700">Non-Emergency: {selectedPatient.consent.agreeNotEmergency ? 'Yes' : 'No'}</span>
+                  <span className="text-sm text-slate-700">Terms: {consent.agreeTerms ? 'Yes' : 'No'}</span>
+                  <span className="text-sm text-slate-700">Non-Emergency: {consent.agreeNotEmergency ? 'Yes' : 'No'}</span>
                 </div>
               </div>
+
+              {extraDetails.length > 0 && (
+                <div className="mt-4 pt-3 border-t border-slate-100">
+                  <p className="text-xs text-slate-500 mb-3 font-semibold">Other Submitted Details</p>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {extraDetails.map(([key, value]) => (
+                      <div key={key}>
+                        <p className="text-xs text-slate-500 capitalize">{key.replaceAll('_', ' ')}</p>
+                        <p className="font-medium text-slate-800 break-words">{formatValue(value)}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {selectedPatient.status === 'pending' && (
-              <div className="flex gap-3 pt-4 border-t border-slate-200">
+              <div className="flex gap-3 pt-3 border-t border-slate-200">
                 <button
                   onClick={() => handleApprove(selectedPatient.id)}
                   className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition-colors"
@@ -475,7 +396,6 @@ export default function PatientsVerification() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
-                    <th className="px-6 py-3 text-left font-bold text-slate-700">ID</th>
                     <th className="px-6 py-3 text-left font-bold text-slate-700">Alias</th>
                     <th className="px-6 py-3 text-left font-bold text-slate-700">Mobile</th>
                     <th className="px-6 py-3 text-left font-bold text-slate-700">City</th>
@@ -488,17 +408,16 @@ export default function PatientsVerification() {
                 <tbody>
                   {paginatedPatients.map(patient => (
                     <tr key={patient.id} className="border-b border-slate-200 hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-3 font-mono text-slate-600">{patient.id}</td>
                       <td className="px-6 py-3">
-                        <span className="font-medium text-slate-800">{patient.alias}</span>
+                        <span className="font-medium text-slate-800">{patientValue(patient, 'alias')}</span>
                       </td>
-                      <td className="px-6 py-3 text-slate-600">{patient.mobile}</td>
-                      <td className="px-6 py-3 text-slate-600">{patient.city}</td>
-                      <td className="px-6 py-3 text-slate-600 capitalize">{patient.gender}</td>
-                      <td className="px-6 py-3 text-slate-600">{formatDate(patient.registrationDate)}</td>
+                      <td className="px-6 py-3 text-slate-600">{patientValue(patient, 'mobile')}</td>
+                      <td className="px-6 py-3 text-slate-600">{patientValue(patient, 'city')}</td>
+                      <td className="px-6 py-3 text-slate-600 capitalize">{patientValue(patient, 'gender')}</td>
+                      <td className="px-6 py-3 text-slate-600">{formatDate(patientValue(patient, 'registrationDate', patient.created_at))}</td>
                       <td className="px-6 py-3">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${statusStyles[patient.status]}`}>
-                          {patient.status.charAt(0).toUpperCase() + patient.status.slice(1)}
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${statusStyles[patient.status || patient.verification_status] || statusStyles.pending}`}>
+                          {(patient.status || patient.verification_status || 'pending').charAt(0).toUpperCase() + (patient.status || patient.verification_status || 'pending').slice(1)}
                         </span>
                       </td>
                       <td className="px-6 py-3 text-center">
@@ -515,32 +434,15 @@ export default function PatientsVerification() {
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div className="bg-white px-6 py-4 border-t border-slate-200 flex items-center justify-between">
-                <p className="text-sm text-slate-500">
-                  Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredPatients.length)} of {filteredPatients.length}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="px-3 py-1 border border-slate-200 rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-slate-50"
-                  >
-                    Previous
-                  </button>
-                  <span className="px-3 py-1 text-sm font-medium text-slate-700">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="px-3 py-1 border border-slate-200 rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-slate-50"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+            <div className="bg-white px-6 py-4 border-t border-slate-200">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                itemsPerPage={itemsPerPage}
+                totalItems={filteredPatients.length}
+              />
+            </div>
           </>
         )}
       </div>

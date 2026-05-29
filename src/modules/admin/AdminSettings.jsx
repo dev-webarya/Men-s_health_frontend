@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { adminApi } from '../../apis/backendEndpoints';
 
 const initialSettings = {
   followUpDays: 7,
@@ -12,12 +13,46 @@ const initialSettings = {
 export default function AdminSettings() {
   const [settings, setSettings] = useState(initialSettings);
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const set = (key, val) => setSettings(s => ({ ...s, [key]: val }));
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  useEffect(() => {
+    let mounted = true;
+    const loadSettings = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await adminApi.getSettings();
+        if (mounted && data) {
+          setSettings(prev => ({ ...prev, ...data }));
+        }
+      } catch (err) {
+        if (mounted) setError(err.message || 'Unable to load settings');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    loadSettings();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await adminApi.updateSettings(settings);
+      setSettings(prev => ({ ...prev, ...(data || {}) }));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      setError(err.message || 'Unable to save settings');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -29,9 +64,16 @@ export default function AdminSettings() {
         </div>
         <div className="flex items-center gap-3">
           {saved && <span className="text-base text-emerald-600 bg-emerald-50 px-4 py-2 rounded-xl">✓ Settings saved</span>}
-          <button onClick={handleSave} className="bg-purple-600 text-white px-5 py-2.5 rounded-xl text-base font-medium hover:bg-purple-700">Save Changes</button>
+          <button onClick={handleSave} disabled={loading} className="bg-purple-600 text-white px-5 py-2.5 rounded-xl text-base font-medium hover:bg-purple-700 disabled:opacity-50">
+            {loading ? 'Saving...' : 'Save Changes'}
+          </button>
         </div>
       </div>
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+          {error}
+        </div>
+      )}
 
       {/* Follow-up Rules */}
       <div className="bg-white rounded-2xl border border-slate-100 p-6">

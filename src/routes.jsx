@@ -45,14 +45,15 @@ import PatientReminders from './modules/patient/Reminders';
 import DoctorLayout from './modules/doctor/DoctorLayout';
 import DoctorDashboard from './modules/doctor/Dashboard';
 import DoctorRequests from './modules/doctor/Requests';
-import DoctorOngoing from './modules/doctor/Ongoing';
-import DoctorCompleted from './modules/doctor/Completed';
-import DoctorCalls from './modules/doctor/Calls';
+import DoctorConsultations from './modules/doctor/Consultations';
 import DoctorSchedule from './modules/doctor/Schedule';
 import DoctorProfile from './modules/doctor/Profile';
 import DoctorMessages from './modules/doctor/Messages';
+import DoctorMessageReply from './modules/doctor/DoctorMessageReply';
+import DoctorChat from './modules/doctor/Chat';
 import DoctorPatients from './modules/doctor/Patients';
 import DoctorPrescriptions from './modules/doctor/Prescriptions';
+import DoctorEarnings from './modules/doctor/Earnings';
 
 // Admin panel
 import AdminLayout from './modules/admin/AdminLayout';
@@ -74,10 +75,7 @@ import AdminRatings from './modules/admin/Ratings';
 import AdminNotifications from './modules/admin/Notifications';
 import AdminSettings from './modules/admin/AdminSettings';
 
-// Doctor panel - additional modules
-import DoctorFees from './modules/doctor/Fees';
 import DoctorFollowups from './modules/doctor/Followups';
-import DoctorChat from './modules/doctor/Chat';
 import DoctorNotifications from './modules/doctor/Notifications';
 
 export default function AppRoutes() {
@@ -111,6 +109,9 @@ export default function AppRoutes() {
 
       {/* Auth pages — standalone (no main layout) */}
       <Route path="/admin-login" element={<AdminLogin />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/patient/login" element={<PatientLogin />} />
+      <Route path="/doctor/login" element={<DoctorLogin />} />
       <Route path="/register" element={<Navigate to="/" replace />} />
 
       {/* Patient panel */}
@@ -128,20 +129,20 @@ export default function AppRoutes() {
 
       {/* Doctor panel */}
       <Route path="/doctor" element={<DoctorLayout />}>
-        <Route index element={<DoctorDashboard />} />
-        <Route path="requests"      element={<DoctorRequests />} />
-        <Route path="ongoing"       element={<DoctorOngoing />} />
-        <Route path="chat"           element={<DoctorChat />} />
-        <Route path="completed"     element={<DoctorCompleted />} />
+        <Route index element={<Navigate to="/doctor/dashboard" replace />} />
+        <Route path="dashboard" element={<DoctorDashboard />} />
+        <Route path="instant-requests" element={<DoctorRequests />} />
+        <Route path="consultations" element={<DoctorConsultations />} />
         <Route path="prescriptions" element={<DoctorPrescriptions />} />
         <Route path="messages"      element={<DoctorMessages />} />
-        <Route path="calls"         element={<DoctorCalls />} />
+        <Route path="messages/:threadId" element={<DoctorMessageReply />} />
+        <Route path="chat"          element={<DoctorChat />} />
         <Route path="patients"      element={<DoctorPatients />} />
-        <Route path="schedule"      element={<DoctorSchedule />} />
-        <Route path="fees"          element={<DoctorFees />} />
-        <Route path="followups"     element={<DoctorFollowups />} />
+        <Route path="availability"  element={<DoctorSchedule />} />
+        <Route path="earnings"      element={<DoctorEarnings />} />
+        <Route path="follow-ups"    element={<DoctorFollowups />} />
         <Route path="notifications" element={<DoctorNotifications />} />
-        <Route path="profile"       element={<DoctorProfile />} />
+        <Route path="profile-verification" element={<DoctorProfile />} />
       </Route>
 
       {/* Admin panel */}

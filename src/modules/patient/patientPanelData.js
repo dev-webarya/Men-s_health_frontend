@@ -23,8 +23,8 @@ export const CONSULTATION_MODE_META = {
     accent: 'from-emerald-600 to-teal-600',
     tone: 'bg-emerald-100 text-emerald-700',
     softTone: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    description: 'Live text consultation when you want privacy and clarity.',
-    eta: 'Connect in minutes',
+    description: 'Live text consultation with a verified doctor.',
+    eta: 'Instant or scheduled',
   },
   Message: {
     path: '/message',
@@ -72,7 +72,7 @@ export const QUICK_ACTIONS = [
     id: 'chat',
     type: 'Chat',
     label: 'Chat Consult',
-    description: 'Real-time text consultation with faster follow-up.',
+    description: 'Real-time text consultation with a doctor.',
     path: '/chat',
     badge: 'Free Access',
     price: 'Free',
@@ -80,7 +80,7 @@ export const QUICK_ACTIONS = [
   {
     id: 'message',
     type: 'Message',
-    label: 'Secure Message',
+    label: 'Message',
     description: 'Write once, attach reports, and get a written doctor reply.',
     path: '/message',
     badge: 'Free Access',
@@ -114,7 +114,7 @@ export const CARE_PILLARS = [
     id: 'sexual-health',
     title: 'Sexual Health',
     subtitle: 'ED, PE, confidence, and libido support',
-    action: '/chat',
+    action: '/message',
   },
   {
     id: 'urology',
@@ -237,6 +237,40 @@ export const PATIENT_APPOINTMENTS = [
     nextStep: 'Book a follow-up once your lab reports are uploaded.',
   },
 ];
+
+const PATIENT_APPOINTMENTS_STORAGE_KEY = 'mens_health_patient_scheduled_appointments';
+
+export function getStoredPatientAppointments() {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const raw = window.localStorage.getItem(PATIENT_APPOINTMENTS_STORAGE_KEY);
+    if (!raw) return [];
+
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStoredPatientAppointments(appointments) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(PATIENT_APPOINTMENTS_STORAGE_KEY, JSON.stringify(appointments));
+}
+
+export function addStoredPatientAppointment(appointment) {
+  if (!appointment?.id) return null;
+
+  const storedAppointments = getStoredPatientAppointments();
+  const nextAppointments = [
+    appointment,
+    ...storedAppointments.filter((item) => String(item.id) !== String(appointment.id)),
+  ];
+
+  saveStoredPatientAppointments(nextAppointments);
+  return appointment;
+}
 
 export const MESSAGE_THREADS = [
   {

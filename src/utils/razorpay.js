@@ -1,115 +1,104 @@
-// Replace with your Razorpay Key ID from the Razorpay Dashboard
-// Set VITE_RAZORPAY_KEY_ID in your .env file for production
-const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_YOUR_KEY_HERE';
+import { paymentApi } from '../apis/backendEndpoints';
+
+const RAZORPAY_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
 function loadRazorpayScript() {
   return new Promise((resolve, reject) => {
-    if (window.Razorpay) { 
-      resolve(true); 
-      return; 
-    }
-    
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => {
-      if (window.Razorpay) {
-        resolve(true);
-      } else {
-        reject(new Error('Razorpay not available'));
-      }
-    };
-    script.onerror = () => reject(new Error('Failed to load Razorpay script'));
-    document.head.appendChild(script);
-  });
-}
-
-/**
- * Opens the Razorpay checkout modal.
- * @param {object} options
- * @param {number}   options.amount      - Amount in INR (e.g. 599)
- * @param {string}   options.doctorName  - Doctor or clinic name
- * @param {string}   options.consultType - e.g. 'Audio', 'Video', 'Message', 'Chat', 'Clinic Visit'
- * @param {function} options.onSuccess   - Called with paymentId on success
- * @param {function} options.onDismiss   - Called when modal is closed without payment
- */
-export async function openRazorpay({ amount, doctorName, consultType, onSuccess, onDismiss }) {
-  try {
-    // Check if using placeholder key (demo mode)
-    const isPlaceholder = RAZORPAY_KEY.includes('YOUR_KEY') || RAZORPAY_KEY === 'rzp_test_YOUR_KEY_HERE';
-    
-    if (isPlaceholder) {
-      // Force demo mode
-      const confirmed = window.confirm(
-        `🔐 Demo Mode\n\nSimulate payment of ₹${amount} for ${consultType} with ${doctorName}?\n\nTo enable live Razorpay:\n1. Get API key from https://dashboard.razorpay.com/app/keys\n2. Add to .env: VITE_RAZORPAY_KEY_ID=your_key\n3. Restart dev server`
-      );
-      if (confirmed) {
-        onSuccess?.('demo_' + Date.now());
-      } else {
-        onDismiss?.();
-      }
+    if (window.Razorpay) {
+      resolve(true);
       return;
     }
 
-    // Try to load real Razorpay
-    const loaded = await loadRazorpayScript();
-
-    if (!loaded || !window.Razorpay) {
-      throw new Error('Razorpay script failed to load');
+    const existingScript = document.querySelector(`script[src="${RAZORPAY_SCRIPT_URL}"]`);
+    if (existingScript) {
+      existingScript.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existingScript.addEventListener('error', () => reject(new Error('Payment gateway failed to load. Please refresh the page.')), { once: true });
+      return;
     }
 
+    const script = document.createElement('script');
+    script.src = RAZORPAY_SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => reject(new Error('Payment gateway failed to load. Please refresh the page.'));
+    document.body.appendChild(script);
+  });
+}
+
+export async function openRazorpay({
+  amount,
+  doctorName,
+  consultType,
+  consultationId,
+  doctorId,
+  customerName,
+  customerEmail,
+  customerPhone,
+  onSuccess,
+  onDismiss,
+  onError,
+}) {
+  try {
+    const amountInRupees = Number.parseInt(amount, 10);
+    if (!Number.isFinite(amountInRupees) || amountInRupees < 1) {
+      throw new Error('Payment amount is not valid.');
+    }
+
+    const [loaded, order] = await Promise.all([
+      loadRazorpayScript(),
+      paymentApi.createRazorpayOrder({
+        amount: amountInRupees,
+        currency: 'INR',
+        consultation_type: consultType,
+        consultation_id: consultationId,
+        doctor_id: doctorId === undefined || doctorId === null ? '' : String(doctorId),
+        doctor_name: doctorName,
+      }),
+    ]);
+    if (!loaded || typeof window.Razorpay === 'undefined') throw new Error('Payment gateway not loaded. Please refresh the page.');
+    if (!order?.key_id || !order?.order_id) throw new Error('Unable to create Razorpay order. Please try again.');
+
     const options = {
-      key: RAZORPAY_KEY,
-      amount: amount * 100, // paise
-      currency: 'INR',
-      name: "Men's Health Platform",
-      description: `${consultType} Consultation — ${doctorName}`,
-      image: '/favicon.svg',
-      handler: (response) => {
-        if (response.razorpay_payment_id) {
-          console.log('Payment successful:', response.razorpay_payment_id);
-          onSuccess?.(response.razorpay_payment_id);
-        } else {
-          onDismiss?.();
-        }
+      key: order.key_id,
+      order_id: order.order_id,
+      amount: order.amount,
+      currency: order.currency || 'INR',
+      name: 'MensHealth',
+      description: `${consultType} Consultation - ${doctorName || 'Doctor'}`,
+      prefill: {
+        name: customerName || 'Patient',
+        email: customerEmail || 'patient@demo.com',
+        contact: customerPhone || '8382998889',
       },
-      prefill: { 
-        name: '', 
-        email: '', 
-        contact: '' 
+      notes: {
+        consultationType: consultType,
+        doctorName: doctorName || '',
+        consultationId: consultationId || '',
+        doctorId: doctorId === undefined || doctorId === null ? '' : String(doctorId),
+        receipt: order.receipt || '',
       },
-      notes: { 
-        consultType, 
-        doctorName,
-        timestamp: new Date().toISOString()
+      theme: {
+        color: '#00b8a7',
       },
-      theme: { 
-        color: '#00b8a7' 
-      },
-      modal: { 
-        ondismiss: () => {
-          console.log('Razorpay modal closed');
-          onDismiss?.();
-        }
+      handler: (response) => onSuccess?.({
+        paymentId: response.razorpay_payment_id,
+        orderId: response.razorpay_order_id || order.order_id,
+        signature: response.razorpay_signature || '',
+        order,
+      }),
+      modal: {
+        ondismiss: () => onDismiss?.(),
       },
     };
 
     const rzp = new window.Razorpay(options);
     rzp.on('payment.failed', (response) => {
-      console.error('Razorpay payment failed:', response);
-      onDismiss?.();
+      onError?.(new Error(response?.error?.description || 'Payment failed. Please try again.'));
     });
     rzp.open();
   } catch (error) {
     console.error('Razorpay initialization error:', error.message);
-    // Fallback to demo mode on error
-    const confirmed = window.confirm(
-      `⚠️ Payment Setup Issue\n\nDemo Mode: Simulate payment of ₹${amount}?\n\nError: ${error.message}\n\nFor live payments, add Razorpay key to .env`
-    );
-    if (confirmed) {
-      onSuccess?.('demo_' + Date.now());
-    } else {
-      onDismiss?.();
-    }
+    onError?.(error);
+    onDismiss?.();
   }
 }

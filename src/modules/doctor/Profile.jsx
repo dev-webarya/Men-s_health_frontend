@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock, Eye, EyeOff, Star } from 'lucide-react';
 import VerificationBadge from '../../components/privacy/VerificationBadge';
 import { useAuth } from '../../context/AuthContext';
 import { useConsultationRatings } from '../../context/ConsultationRatingContext';
+import { doctorApi, uploadApi } from '../../apis/backendEndpoints';
 
 const LANGUAGES = ['Hindi', 'English', 'Marathi', 'Tamil', 'Bengali', 'Gujarati'];
 const MODES = ['Video', 'Audio', 'Chat', 'Message'];
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_BACKEND_BASE_URL ||
+  'http://127.0.0.1:8000'
+).replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');
 
 const initialForm = {
   name:               'Dr. Anil Kumar',
@@ -32,12 +38,105 @@ const initialForm = {
   idProof:            null,
 };
 
+function normalizeProfile(profile = {}, authUser = {}) {
+  const documents = profile.documents || {};
+  const photoUrl = resolvePhotoUrl(profile);
+  const verificationStatus = normalizeVerificationStatus(profile, authUser);
+  return {
+    ...initialForm,
+    ...profile,
+    name: profile.name || initialForm.name,
+    email: profile.email || initialForm.email,
+    phone: profile.phone || initialForm.phone,
+    specialty: profile.specialty || profile.specialization || initialForm.specialty,
+    subspecialty: profile.subspecialty || '',
+    exp: String(profile.exp || profile.experience_years || profile.experience || initialForm.exp),
+    bio: profile.bio || profile.about || '',
+    languages: Array.isArray(profile.languages) && profile.languages.length ? profile.languages : initialForm.languages,
+    qualification: profile.qualification || profile.degree || '',
+    registrationNumber: profile.registrationNumber || profile.registration_number || profile.license_number || '',
+    city: profile.city || '',
+    state: profile.state || '',
+    consultationModes: Array.isArray(profile.consultationModes) && profile.consultationModes.length ? profile.consultationModes : initialForm.consultationModes,
+    fees: { ...initialForm.fees, ...(profile.fees || {}) },
+    verificationStatus,
+    rating: Number(profile.rating || 0),
+    totalConsults: Number(profile.totalConsults || profile.total_consults || 0),
+    photo: null,
+    photoUrl,
+    photoPreview: photoUrl,
+    degreeCertificate: documents.degree_certificate || documents.degreeCertificate || documents.degree_certificate_url || null,
+    medicalLicense: documents.medical_license || documents.medicalLicense || documents.registration_proof || documents.registration_proof_url || null,
+    idProof: documents.id_proof || documents.idProof || documents.id_proof_url || null,
+  };
+}
+
+function resolvePhotoUrl(profile = {}) {
+  const raw = profile.photoUrl || profile.photo_url || profile.profilePhoto || profile.profile_photo || profile.profile_image || profile.image || profile.avatar || null;
+  if (!raw) return null;
+  if (typeof raw === 'object') {
+    return raw.url || raw.file_url || raw.secure_url || raw.download_url || null;
+  }
+  if (typeof raw !== 'string') return null;
+  if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+  if (raw.startsWith('/')) return `${API_BASE_URL}${raw}`;
+  return raw;
+}
+
+function normalizeVerificationStatus(profile = {}, authUser = {}) {
+  const status = String(profile.verificationStatus || profile.verification_status || profile.status || '').toLowerCase();
+  const authStatus = String(authUser.verification_status || authUser.verificationStatus || '').toLowerCase();
+  if (['approved', 'verified', 'active'].includes(status) || profile.verified === true || profile.is_verified === true || profile.isVerified === true) {
+    return 'approved';
+  }
+  if (['approved', 'verified', 'active'].includes(authStatus) || authUser.verified === true || authUser.is_verified === true || authUser.isVerified === true) {
+    return 'approved';
+  }
+  if (status === 'rejected') return 'rejected';
+  if (authStatus === 'rejected') return 'rejected';
+  return 'pending';
+}
+
+function buildProfilePayload(form) {
+  return {
+    name: form.name,
+    email: form.email,
+    phone: form.phone,
+    specialty: form.specialty,
+    subspecialty: form.subspecialty,
+    exp: String(form.exp || ''),
+    bio: form.bio,
+    languages: form.languages,
+    qualification: form.qualification,
+    registrationNumber: form.registrationNumber,
+    city: form.city,
+    state: form.state,
+    consultationModes: form.consultationModes,
+    fees: form.fees,
+    photoUrl: form.photoUrl || form.photoPreview || null,
+  };
+}
+
+function hasPendingDocumentUploads(form) {
+  return form.degreeCertificate instanceof File || form.medicalLicense instanceof File || form.idProof instanceof File;
+}
+
+function documentName(document) {
+  if (!document) return '';
+  if (document instanceof File) return document.name;
+  if (typeof document === 'string') return document.split('/').pop() || document;
+  return document.name || document.filename || document.file_name || document.url?.split('/').pop() || 'Uploaded document';
+}
+
 export default function DoctorProfile() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const { getDoctorRatingSummary } = useConsultationRatings();
   const [editing, setEditing] = useState(false);
   const [form,    setForm]    = useState(initialForm);
+  const [originalForm, setOriginalForm] = useState(initialForm);
   const [saved,   setSaved]   = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwords, setPasswords] = useState({ current: '', new: '', confirm: '' });
   const [showPasswords, setShowPasswords] = useState({ current: false, new: false, confirm: false });
@@ -46,7 +145,85 @@ export default function DoctorProfile() {
   const toggleLanguage = lang => update('languages', form.languages.includes(lang) ? form.languages.filter(l => l !== lang) : [...form.languages, lang]);
   const toggleMode     = mode => update('consultationModes', form.consultationModes.includes(mode) ? form.consultationModes.filter(m => m !== mode) : [...form.consultationModes, mode]);
   const updateFee      = (mode, val) => update('fees', { ...form.fees, [mode]: Number(val) });
-  const handleSave     = () => { setEditing(false); setSaved(true); setTimeout(() => setSaved(false), 2500); };
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    setError('');
+    doctorApi.getProfile()
+      .then((profile) => {
+        if (!mounted) return;
+        const next = normalizeProfile(profile, user);
+        setForm(next);
+        setOriginalForm(next);
+      })
+      .catch((err) => {
+        if (mounted) setError(err.message || 'Unable to load profile.');
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    setError('');
+    try {
+      let nextForm = form;
+      if (form.photo instanceof File) {
+        const formData = new FormData();
+        formData.append('file', form.photo);
+        formData.append('folder', `mens-health/doctors/${user?.id || 'profile'}/profile`);
+        formData.append('doc_type', 'doctor_profile_photo');
+        const uploaded = await uploadApi.uploadSingleFile(formData);
+        nextForm = {
+          ...form,
+          photo: null,
+          photoUrl: uploaded.url,
+          photoPreview: uploaded.url,
+        };
+        setForm(nextForm);
+      }
+
+      const updated = await doctorApi.updateProfile(buildProfilePayload(nextForm));
+      if (hasPendingDocumentUploads(form)) {
+        const formData = new FormData();
+        if (nextForm.degreeCertificate instanceof File) formData.append('degreeCertificate', nextForm.degreeCertificate);
+        if (nextForm.medicalLicense instanceof File) formData.append('medicalLicense', nextForm.medicalLicense);
+        if (nextForm.idProof instanceof File) formData.append('idProof', nextForm.idProof);
+        const withDocuments = await doctorApi.uploadProfileDocuments(formData);
+        const next = normalizeProfile(withDocuments, user);
+        setForm(next);
+        setOriginalForm(next);
+        updateUser?.({
+          name: next.name,
+          image: next.photoUrl,
+          photoUrl: next.photoUrl,
+          verified: next.verificationStatus === 'approved',
+          is_verified: next.verificationStatus === 'approved',
+          verification_status: next.verificationStatus,
+        });
+      } else {
+        const next = normalizeProfile(updated, user);
+        setForm(next);
+        setOriginalForm(next);
+        updateUser?.({
+          name: next.name,
+          image: next.photoUrl,
+          photoUrl: next.photoUrl,
+          verified: next.verificationStatus === 'approved',
+          is_verified: next.verificationStatus === 'approved',
+          verification_status: next.verificationStatus,
+        });
+      }
+      setEditing(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      setError(err.message || 'Unable to save profile.');
+    }
+  };
   const ratingSummary  = getDoctorRatingSummary(null, form.name);
   
   const handlePhotoUpload = (e) => {
@@ -68,8 +245,12 @@ export default function DoctorProfile() {
     }
   };
 
+  const effectiveVerificationStatus = normalizeVerificationStatus(form, user);
+
   return (
     <div className="space-y-5">
+      {loading && <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">Loading profile...</div>}
+      {error && <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       <div className="flex items-center justify-between">
         <h1 className="text-lg sm:text-xl font-bold text-slate-800">Profile</h1>
         {saved && <span className="text-sm text-emerald-600 font-semibold bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-lg">Profile saved</span>}
@@ -98,7 +279,13 @@ export default function DoctorProfile() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm sm:text-base font-bold text-slate-800">{form.name}</h2>
-              <VerificationBadge verified={user?.verified} size="sm" />
+              {effectiveVerificationStatus !== 'pending' && (
+                <VerificationBadge
+                  verified={effectiveVerificationStatus === 'approved'}
+                  status={effectiveVerificationStatus}
+                  size="sm"
+                />
+              )}
             </div>
             <p className="text-slate-500 text-xs sm:text-sm mt-0.5">{form.specialty} - {form.exp} yrs experience</p>
             {ratingSummary.totalReviews > 0 ? (
@@ -198,7 +385,7 @@ export default function DoctorProfile() {
                     </div>
                     {form[field] && (
                       <p className="text-emerald-600 text-xs mt-2 flex items-center gap-1 font-semibold">
-                        ✓ {form[field].name}
+                        OK {documentName(form[field])}
                       </p>
                     )}
                   </div>
@@ -243,7 +430,7 @@ export default function DoctorProfile() {
                     {form[field] ? (
                       <div className="flex items-center gap-2">
                         <span className="text-emerald-600 text-lg">✓</span>
-                        <span className="text-sm text-slate-700 font-medium truncate">{form[field].name}</span>
+                        <span className="text-sm text-slate-700 font-medium truncate">{documentName(form[field])}</span>
                       </div>
                     ) : (
                       <p className="text-sm text-slate-400 italic">Not uploaded</p>
@@ -300,7 +487,7 @@ export default function DoctorProfile() {
       {editing && (
         <div className="flex gap-3 pb-4">
           <button onClick={handleSave} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-base font-semibold rounded-lg transition-colors">Save Changes</button>
-          <button onClick={() => { setEditing(false); setForm(initialForm); }} className="px-5 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 text-base font-medium rounded-lg transition-colors">Discard</button>
+          <button onClick={() => { setEditing(false); setForm(originalForm); }} className="px-5 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 text-base font-medium rounded-lg transition-colors">Discard</button>
         </div>
       )}
 
@@ -365,10 +552,20 @@ export default function DoctorProfile() {
               </button>
               <button
                 disabled={!passwords.current || !passwords.new || passwords.new !== passwords.confirm}
-                onClick={() => {
-                  setShowPasswordModal(false);
-                  setPasswords({ current: '', new: '', confirm: '' });
-                  alert('Password changed successfully!');
+                onClick={async () => {
+                  try {
+                    await doctorApi.changePassword({
+                      currentPassword: passwords.current,
+                      newPassword: passwords.new,
+                      confirmPassword: passwords.confirm,
+                    });
+                    setShowPasswordModal(false);
+                    setPasswords({ current: '', new: '', confirm: '' });
+                    setSaved(true);
+                    setTimeout(() => setSaved(false), 2500);
+                  } catch (err) {
+                    setError(err.message || 'Unable to change password.');
+                  }
                 }}
                 className="flex-1 bg-orange-600 hover:bg-orange-700 disabled:bg-slate-300 text-white py-2 rounded-lg font-medium transition"
               >

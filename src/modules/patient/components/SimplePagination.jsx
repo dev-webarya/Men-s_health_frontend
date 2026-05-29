@@ -17,42 +17,48 @@ export default function SimplePagination({
     [totalPages]
   );
 
-  if (totalItems <= pageSize) return null;
+  const startItem = totalItems === 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
+  const endItem = Math.min(currentPage * pageSize, totalItems);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        disabled={currentPage <= 1}
-        onClick={() => onPageChange(currentPage - 1)}
-        className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Prev
-      </button>
-
-      {pageNumbers.map((page) => (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs font-medium text-slate-500">
+        Showing {startItem}-{endItem} of {totalItems}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
         <button
-          key={page}
           type="button"
-          onClick={() => onPageChange(page)}
-          className={`rounded-md border px-3 py-1 text-xs font-medium ${
-            currentPage === page
-              ? 'border-teal-600 bg-teal-50 text-teal-700'
-              : 'border-slate-300 text-slate-700'
-          }`}
+          disabled={currentPage <= 1}
+          onClick={() => onPageChange(currentPage - 1)}
+          className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {page}
+          Prev
         </button>
-      ))}
 
-      <button
-        type="button"
-        disabled={currentPage >= totalPages}
-        onClick={() => onPageChange(currentPage + 1)}
-        className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Next
-      </button>
+        {pageNumbers.map((page) => (
+          <button
+            key={page}
+            type="button"
+            onClick={() => onPageChange(page)}
+            className={`rounded-md border px-3 py-1 text-xs font-medium ${
+              currentPage === page
+                ? 'border-teal-600 bg-teal-50 text-teal-700'
+                : 'border-slate-300 text-slate-700'
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          disabled={currentPage >= totalPages}
+          onClick={() => onPageChange(currentPage + 1)}
+          className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 }

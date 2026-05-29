@@ -4,24 +4,24 @@ import {
   getConsultationMaxDate,
   getConsultationMinDate,
 } from '../../../utils/consultationTiming';
-import ConsultationActions from './ConsultationActions';
 import PaymentSection from './PaymentSection';
 
 const MODE_OPTIONS = [
   {
     id: 'video',
-    label: 'Video',
-    description: 'Face-hidden follow-up with your same doctor.',
+    label: 'Video Consult',
   },
   {
     id: 'audio',
-    label: 'Audio',
-    description: 'Voice-only continuation for a quick private follow-up.',
+    label: 'Audio Consult',
   },
   {
     id: 'chat',
-    label: 'Chat',
-    description: 'Live text follow-up inside the patient panel.',
+    label: 'Chat Consult',
+  },
+  {
+    id: 'message',
+    label: 'Message',
   },
 ];
 
@@ -29,12 +29,10 @@ const TIMING_OPTIONS = [
   {
     id: 'instant',
     label: 'Consult Now',
-    description: 'Start the follow-up right away from the dashboard.',
   },
   {
     id: 'scheduled',
     label: 'Schedule for Later',
-    description: 'Book a preferred date and time without leaving the dashboard.',
   },
 ];
 
@@ -46,24 +44,15 @@ export default function ContinueConsultationPanel({
   selectedDate,
   selectedTime,
   accessStatus,
-  preparedPayload,
   canContinue,
-  consultationActive,
-  activeAction,
-  chatMessages,
-  messageEntries,
-  isDoctorTyping,
+  paymentError,
+  isPaymentProcessing,
   onClose,
   onModeChange,
   onTypeChange,
   onDateChange,
   onTimeChange,
   onUnlockConsultation,
-  onActionChange,
-  onStartAction,
-  onEndAction,
-  onSendChatMessage,
-  onSendDoctorMessage,
 }) {
   if (!doctor) return null;
 
@@ -71,178 +60,150 @@ export default function ContinueConsultationPanel({
 
   return (
     <div
-      className={`grid transition-all duration-300 ease-out ${
-        isOpen ? 'mt-5 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'
+      className={`transition-all duration-300 ease-out ${
+        isOpen ? 'mt-5 opacity-100' : 'mt-0 opacity-0 hidden'
       }`}
       aria-hidden={!isOpen}
     >
-      <div className="overflow-hidden">
-        <div className="rounded-[32px] border border-slate-200 bg-slate-50 p-3 shadow-inner">
-          <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 md:flex-row md:items-start md:justify-between">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-teal-700">Continue with Your Doctor</p>
-                <h3 className="mt-2 text-xl sm:text-2xl font-bold text-slate-900">{doctor.name}</h3>
-                <p className="mt-2 text-sm sm:text-base text-slate-600">
-                  {doctor.specialty} | Last consultation on {doctor.lastConsultationDate}
-                </p>
-              </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        {/* Doctor Header */}
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-700">Same Doctor</p>
+            <h3 className="mt-1 text-xl font-bold text-slate-900">{doctor.name}</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {doctor.specialty} | Last visit: {doctor.lastConsultationDate}
+            </p>
+          </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
-                  {doctor.lastConsultationMode}
-                </span>
-                <span className={`rounded-full border px-4 py-2 text-sm font-semibold ${
-                  doctor.available ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'
-                }`}>
-                  {doctor.available ? doctor.availabilityLabel : doctor.nextAvailable}
-                </span>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-base font-semibold text-slate-700 transition-colors hover:border-teal-200"
-                >
-                  Collapse
-                </button>
-              </div>
-            </div>
+          <div>
+            <span className={`rounded-lg border px-3 py-2 text-sm font-semibold ${
+              doctor.available ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'
+            }`}>
+              {doctor.available ? 'Available' : 'Not Available'}
+            </span>
+          </div>
+        </div>
 
-            {!doctor.available && (
-              <div className="mt-6 rounded-[24px] border border-amber-200 bg-amber-50 p-5">
-                <p className="text-base sm:text-lg font-semibold text-slate-900">Doctor not available right now</p>
-                <p className="mt-2 text-sm sm:text-base text-slate-600">
-                  You can still schedule the follow-up with the same doctor for {doctor.nextAvailable}.
-                </p>
-              </div>
-            )}
+        {/* Doctor Not Available Notice */}
+        {!doctor.available && (
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            Doctor is not available right now. Please schedule for {doctor.nextAvailable}.
+          </div>
+        )}
 
-            <div className="mt-6 space-y-6">
-              <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">Step 1</p>
-                <h4 className="mt-2 text-xl sm:text-2xl font-bold text-slate-900">Choose consultation mode</h4>
-                <div className="mt-5 grid gap-3 sm:gap-4 lg:grid-cols-3">
-                  {MODE_OPTIONS.map((option) => {
-                    const isSelected = consultationMode === option.id;
-
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => onModeChange?.(option.id)}
-                        className={`rounded-[24px] border p-5 text-left transition-all ${
-                          isSelected
-                            ? 'border-teal-300 bg-teal-50 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-teal-200'
-                        }`}
-                      >
-                        <p className="text-xl font-bold text-slate-900">{option.label}</p>
-                        <p className="mt-3 text-base text-slate-600">{option.description}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">Step 2</p>
-                <h4 className="mt-2 text-xl sm:text-2xl font-bold text-slate-900">Choose timing</h4>
-                <div className="mt-5 grid gap-3 sm:gap-4 lg:grid-cols-2">
-                  {TIMING_OPTIONS.map((option) => {
-                    const disabled = option.id === 'instant' && !doctor.available;
-                    const isSelected = consultationType === option.id;
-
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => !disabled && onTypeChange?.(option.id)}
-                        className={`rounded-[24px] border p-5 text-left transition-all ${
-                          disabled
-                            ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
-                            : isSelected
-                              ? 'border-teal-300 bg-teal-50 shadow-sm'
-                              : 'border-slate-200 bg-white hover:border-teal-200'
-                        }`}
-                      >
-                        <p className="text-lg sm:text-xl font-bold text-slate-900">{option.label}</p>
-                        <p className="mt-2 sm:mt-3 text-sm sm:text-base text-slate-600">{option.description}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className={`grid overflow-hidden transition-all duration-300 ${
-                    isScheduled ? 'mt-5 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <div className="grid gap-3 sm:gap-4 rounded-[24px] border border-slate-200 bg-slate-50 p-4 sm:p-5 md:grid-cols-2">
-                      <label className="space-y-1.5 sm:space-y-2">
-                        <span className="text-sm sm:text-base font-semibold text-slate-700">Select date</span>
-                        <input
-                          type="date"
-                          value={selectedDate}
-                          min={getConsultationMinDate()}
-                          max={getConsultationMaxDate()}
-                          onChange={(event) => onDateChange?.(event.target.value)}
-                          className="w-full rounded-2xl border border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base outline-none focus:border-teal-500"
-                        />
-                      </label>
-                      <label className="space-y-1.5 sm:space-y-2">
-                        <span className="text-sm sm:text-base font-semibold text-slate-700">Select time slot</span>
-                        <select
-                          value={selectedTime}
-                          onChange={(event) => onTimeChange?.(event.target.value)}
-                          className="w-full rounded-2xl border border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base outline-none focus:border-teal-500"
-                        >
-                          <option value="">Choose a time slot</option>
-                          {CONSULTATION_TIME_SLOTS.map((slot) => (
-                            <option key={slot} value={slot}>{slot}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <PaymentSection
-                doctor={doctor}
-                consultationMode={consultationMode}
-                consultationType={consultationType}
-                selectedDate={selectedDate}
-                selectedTime={selectedTime}
-                accessStatus={accessStatus}
-                preparedPayload={preparedPayload}
-                canContinue={canContinue}
-                onUnlockConsultation={onUnlockConsultation}
-              />
-
-              {accessStatus === 'ready' && (
-                <ConsultationActions
-                  key={`${doctor.id}-${activeAction}-${consultationMode}-${accessStatus}`}
-                  doctor={doctor}
-                  selectedMode={consultationMode}
-                  consultationType={consultationType}
-                  selectedDate={selectedDate}
-                  selectedTime={selectedTime}
-                  accessStatus={accessStatus}
-                  activeAction={activeAction}
-                  consultationActive={consultationActive}
-                  chatMessages={chatMessages}
-                  messageEntries={messageEntries}
-                  isDoctorTyping={isDoctorTyping}
-                  onActionChange={onActionChange}
-                  onStartAction={onStartAction}
-                  onEndAction={onEndAction}
-                  onSendChatMessage={onSendChatMessage}
-                  onSendDoctorMessage={onSendDoctorMessage}
-                />
-              )}
+        {/* Simple Form Layout */}
+        <div className="mt-5 space-y-5">
+          {/* Mode Selection */}
+          <div>
+            <h4 className="mb-2 text-sm font-bold text-slate-900">Consultation mode</h4>
+            <div className="grid gap-2 sm:grid-cols-4">
+              {MODE_OPTIONS.map((option) => {
+                const isSelected = consultationMode === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => onModeChange?.(option.id)}
+                    className={`rounded-lg border px-3 py-2.5 text-center text-sm font-semibold transition-all ${
+                      isSelected
+                        ? 'border-teal-500 bg-teal-50 text-teal-800'
+                        : 'border-slate-200 bg-white hover:border-teal-300'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          {/* Timing Selection */}
+          <div>
+            <h4 className="mb-2 text-sm font-bold text-slate-900">Timing</h4>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {TIMING_OPTIONS.map((option) => {
+                const disabled = option.id === 'instant' && !doctor.available;
+                const isSelected = consultationType === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => !disabled && onTypeChange?.(option.id)}
+                    className={`rounded-lg border px-3 py-2.5 text-center text-sm font-semibold transition-all ${
+                      disabled
+                        ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
+                        : isSelected
+                          ? 'border-teal-500 bg-teal-50 text-teal-800'
+                          : 'border-slate-200 bg-white hover:border-teal-300'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Date & Time Selection */}
+            {isScheduled && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="text-sm font-semibold text-slate-700">Select date</span>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    min={getConsultationMinDate()}
+                    max={getConsultationMaxDate()}
+                    onChange={(event) => onDateChange?.(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-500"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-sm font-semibold text-slate-700">Select time slot</span>
+                  <select
+                    value={selectedTime}
+                    onChange={(event) => onTimeChange?.(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-500"
+                  >
+                    <option value="">Choose a time slot</option>
+                    {CONSULTATION_TIME_SLOTS.map((slot) => (
+                      <option key={slot} value={slot}>{slot}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+          </div>
+
+          {/* Payment & Confirmation */}
+          <PaymentSection
+            doctor={doctor}
+            consultationMode={consultationMode}
+            consultationType={consultationType}
+            selectedDate={selectedDate}
+            selectedTime={selectedTime}
+            accessStatus={accessStatus}
+            canContinue={canContinue}
+            paymentError={paymentError}
+            isPaymentProcessing={isPaymentProcessing}
+            onUnlockConsultation={onUnlockConsultation}
+          />
+
+          {/* Consultation Actions */}
+          {accessStatus === 'ready' && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-emerald-700">
+                {consultationType === 'scheduled' ? 'Successfully Scheduled' : 'Payment Successful'}
+              </p>
+              <h3 className="mt-2 text-2xl font-bold text-slate-900">{doctor.name}</h3>
+              <p className="mt-2 text-base text-slate-700">
+                {consultationType === 'scheduled'
+                  ? `Your ${consultationMode} follow-up is booked for ${selectedDate} at ${selectedTime}. It has been added to Appointments.`
+                  : `Your ${consultationMode} follow-up is ready. You can see it in Appointments and click Join Now.`}
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

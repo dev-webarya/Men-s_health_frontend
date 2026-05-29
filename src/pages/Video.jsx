@@ -1,97 +1,92 @@
   import React, { useState, useEffect, useRef, useCallback } from 'react';
   import { useNavigate } from 'react-router-dom';
   import { Clock, MapPin, Star, Users, CheckCircle, Mic, MicOff, Video, VideoOff, Phone, MessageSquare, ChevronRight, Shield, FileText, Calendar, CreditCard, User, Lock, Eye, EyeOff, Upload, Globe, AlertCircle } from 'lucide-react';
-  import { openRazorpay } from '../utils/razorpay';
-  import { useAuth } from '../context/AuthContext';
   import BackButton from '../components/common/BackButton';
   import Footer from '../components/layout/Footer';
   import LoginModal from '../components/common/LoginModal';
+  import MensHealthIssuesSection from '../components/common/MensHealthIssuesSection';
   import ConsultationTimingSelector from '../components/common/ConsultationTimingSelector';
   import ConsultationRatingAction from '../components/common/ConsultationRatingAction';
+  import VideoConsultRoom from '../components/consultation/VideoConsultRoom';
   import { useConsultationRatings } from '../context/ConsultationRatingContext';
   import { buildLatestAppointmentData, saveLatestAppointment } from '../utils/latestAppointment';
   import { buildConsultationRequestPayload } from '../utils/consultationTiming';
+  import { createDoctorConsultationRequest, updateDoctorConsultationRequest, updateDoctorRequestPayment } from '../services/doctorConsultationStore';
+  import { useAuth } from '../context/AuthContext';
+  import { openRazorpay } from '../utils/razorpay';
+  import { isFirstConsultationOfferAvailable, markFirstConsultationBooked } from '../utils/firstConsultationOffer';
+  import { uploadApi, videoConsultationApi } from '../apis/backendEndpoints';
 
-  // ============================================================================
-  // MOCK DATA - Doctors
-  // ============================================================================
-  const DOCTORS = [
-    {
-      id: 1,
-      name: 'Dr. Arjun Sharma',
-      initials: 'AS',
-      specialty: "Men's Health & Urology",
-      experience: 14,
-      rating: 4.9,
-      reviews: 2341,
-      available: true,
-      waitTime: '< 5 min',
-      color: 'blue',
-      price: 799,
-      image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80',
-      tags: ['Erectile Dysfunction', 'Sexual Health']
-    },
-    {
-      id: 2,
-      name: 'Dr. Ravi Mehta',
-      initials: 'RM',
-      specialty: 'Andrology & Sexual Medicine',
-      experience: 10,
-      rating: 4.8,
-      reviews: 1874,
-      available: true,
-      waitTime: '~10 min',
-      color: 'emerald',
-      price: 849,
-      image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
-      tags: ['Premature Ejaculation', 'Male Infertility']
-    },
-    {
-      id: 3,
-      name: 'Dr. Suresh Nair',
-      initials: 'SN',
-      specialty: 'Sexual Health & Psychiatry',
-      experience: 8,
-      rating: 4.7,
-      reviews: 1102,
-      available: false,
-      waitTime: 'Today 5:00 PM',
-      color: 'purple',
-      price: 899,
-      image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&q=80',
-      tags: ['Performance Anxiety', 'Stress']
-    },
-    {
-      id: 4,
-      name: 'Dr. Pradeep Gupta',
-      initials: 'PG',
-      specialty: "Urology & Men's Reconstructive Surgery",
-      experience: 18,
-      rating: 4.9,
-      reviews: 3210,
-      available: true,
-      waitTime: '< 5 min',
-      color: 'orange',
-      price: 999,
-      image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&q=80',
-      tags: ['Penile Disorders', 'Prostate']
-    },
-  ];
+  function normalizeDoctor(doctor) {
+    if (!doctor) return null;
+    return {
+      ...doctor,
+      id: String(doctor.id || doctor.user_id || ''),
+      name: doctor.name,
+      initials: doctor.initials,
+      specialty: doctor.specialty || doctor.specialization,
+      experience: doctor.experience || doctor.experience_years,
+      rating: doctor.rating,
+      reviews: doctor.reviews,
+      price: doctor.price ? Number(doctor.price) : doctor.video_fee ? Number(doctor.video_fee) : undefined,
+      waitTime: doctor.waitTime || doctor.wait_time,
+      available: doctor.available,
+      color: doctor.color,
+      image: doctor.image,
+      tags: doctor.tags,
+    };
+  }
 
-  // ============================================================================
-  // MOCK API - Auto Assign Doctor
-  // ============================================================================
-  const autoAssignDoctor = async (intakeData) => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Return a random available doctor
-    const availableDoctors = DOCTORS.filter(d => d.available);
-    const doctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
-    
-    console.log('Assigned doctor:', doctor);
-    return doctor;
-  };
+  async function uploadIntakeFiles(files = [], consultationId = 'video-draft') {
+    const uploads = [];
+    for (const file of Array.from(files || [])) {
+      if (file?.url || file?.file_url) {
+        uploads.push(file);
+        continue;
+      }
+      if (typeof File !== 'undefined' && file instanceof File) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', `mens-health/appointments/${consultationId}`);
+        formData.append('doc_type', 'appointment_document');
+        const uploaded = await uploadApi.uploadSingleFile(formData);
+        uploads.push({
+          name: uploaded.filename || file.name,
+          file_name: uploaded.filename || file.name,
+          url: uploaded.url,
+          file_url: uploaded.url,
+          download_url: uploaded.download_url || uploaded.url,
+          type: file.type || uploaded.format,
+          file_type: file.type || uploaded.format,
+          size: uploaded.size || file.size,
+          file_size: uploaded.size || file.size,
+        });
+        continue;
+      }
+      uploads.push(file);
+    }
+    return uploads;
+  }
+
+  async function fetchAutoAssignedDoctor({ recommendedDoctor, concernCategory, language, city, instantEnabled }) {
+    const recommended = normalizeDoctor(recommendedDoctor);
+    if (recommended) return recommended;
+
+    try {
+      const response = await videoConsultationApi.getAvailableDoctors({
+        concern_category_id: concernCategory,
+        preferred_language: language,
+        city,
+        instant_enabled: instantEnabled,
+      });
+      const doctor = normalizeDoctor(response?.doctors?.[0]);
+      if (doctor) return doctor;
+    } catch (error) {
+      console.error('Video doctor lookup failed:', error);
+    }
+
+    return null;
+  }
 
   // ============================================================================
   // PROGRESS INDICATOR
@@ -104,7 +99,7 @@
     ];
 
     return (
-      <div className="bg-white border-b border-gray-200 z-40 shadow-sm">
+      <div className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex items-center justify-between">
             {steps.map((step, idx) => (
@@ -149,7 +144,6 @@
   // ============================================================================
   function ConsultationLandingPage({ onStartConsultation }) {
     const [activeFAQ, setActiveFAQ] = useState(null);
-    const { isAuthenticated } = useAuth();
 
     const faqs = [
       {
@@ -278,6 +272,8 @@
           </div>
         </div>
 
+        <MensHealthIssuesSection className="bg-white" />
+
         {/* Stats Section */}
         <div className="py-12 sm:py-16 px-4 sm:px-6 bg-linear-to-r from-slate-900 to-slate-800 text-white">
           <div className="max-w-6xl mx-auto">
@@ -310,9 +306,7 @@
   // ============================================================================
   // STEP 1: AUTH + INTAKE FORM
   // ============================================================================
-  function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
-    const { isAuthenticated, user } = useAuth();
-
+  function Step1_IntakeAuth({ onComplete, initialData }) {
     // Consultation mode: 'instant' or 'scheduled'
     const [consultationMode, setConsultationMode] = useState(initialData?.consultationType || 'instant');
     const [selectedDate, setSelectedDate] = useState(initialData?.scheduleDate || '');
@@ -320,9 +314,9 @@
 
     // Intake form state
     const [intakeData, setIntakeData] = useState({
-      phoneNumber: initialData?.phoneNumber || user?.phone || '',
-      fullName: initialData?.fullName || user?.name || '',
-      email: initialData?.email || user?.email || '',
+      phoneNumber: initialData?.phoneNumber || '',
+      fullName: initialData?.fullName || '',
+      email: initialData?.email || '',
       age: initialData?.age || '',
       dob: initialData?.dob || '',
       gender: initialData?.gender || 'Male',
@@ -381,41 +375,8 @@
       }));
     };
 
-    // Auth handlers
-    const handleAuth = async (e) => {
-      e.preventDefault();
-      setAuthError('');
-      setIsAuthLoading(true);
-
-      try {
-        if (authMode === 'login') {
-          await login(authForm.email, authForm.password);
-        } else {
-          await register(authForm.email, authForm.password, authForm.name, authForm.phone);
-        }
-        setShowAuth(false);
-        // Pre-fill user data
-        setIntakeData(prev => ({
-          ...prev,
-          email: user?.email || authForm.email,
-          fullName: user?.name || authForm.name,
-          phoneNumber: user?.phone || authForm.phone
-        }));
-      } catch (err) {
-        setAuthError(err.message || 'Authentication failed');
-      } finally {
-        setIsAuthLoading(false);
-      }
-    };
-
     // Validate and submit
     const handleSubmit = async () => {
-      // Check authentication first
-      if (!isAuthenticated) {
-        onRequireAuth?.();
-        return;
-      }
-
       const newErrors = {};
       if (!intakeData.phoneNumber || intakeData.phoneNumber.length !== 10) newErrors.phoneNumber = 'Valid 10-digit phone required';
       if (!intakeData.concernCategory) newErrors.concernCategory = 'Please select a concern category';
@@ -441,20 +402,56 @@
           date: selectedDate,
           time: selectedTime,
         });
+        const consultationId = `video-${Date.now()}`;
+        const uploadedFiles = await uploadIntakeFiles(intakeData.files, consultationId);
         const submissionIntakeData = {
           ...intakeData,
+          files: uploadedFiles,
+          uploadedReports: uploadedFiles,
           consultationType: requestPayload.type,
           scheduleDate: requestPayload.date || '',
           scheduleTime: requestPayload.time || '',
         };
 
-        // Call auto_assign_doctor API
-        const doctor = await autoAssignDoctor(submissionIntakeData);
+        let intakeResponse = null;
+        try {
+          intakeResponse = await videoConsultationApi.submitIntake({
+            ...submissionIntakeData,
+            consultation_id: consultationId,
+          });
+        } catch (error) {
+          console.error('Video intake API failed, using local fallback flow:', error);
+        }
+        const doctor = await fetchAutoAssignedDoctor({
+          recommendedDoctor: intakeResponse?.recommended_doctor,
+          concernCategory: submissionIntakeData.concernCategory,
+          language: submissionIntakeData.language,
+          city: submissionIntakeData.city,
+          instantEnabled: requestPayload.type !== 'scheduled',
+        });
 
         if (doctor) {
+          const isBackendConsultation = Boolean(intakeResponse?.consultation_id);
+          const nextConsultationId = intakeResponse?.consultation_id || consultationId;
+          const doctorRequest = createDoctorConsultationRequest({
+            id: nextConsultationId,
+            consultationId: nextConsultationId,
+            type: 'Video',
+            doctor,
+            intakeData: submissionIntakeData,
+            schedule: requestPayload.type === 'scheduled'
+              ? { date: requestPayload.date, time: requestPayload.time }
+              : null,
+            status: requestPayload.type === 'scheduled' ? 'scheduled' : 'awaiting_payment',
+            paymentStatus: 'pending',
+          });
           const appointmentData = await buildLatestAppointmentData(submissionIntakeData, 'Video');
           saveLatestAppointment(appointmentData);
           onComplete({
+            consultationId: nextConsultationId,
+            isBackendConsultation,
+            backendIntake: intakeResponse,
+            doctorRequestId: doctorRequest.id,
             type: requestPayload.type,
             intakeData: submissionIntakeData,
             requestPayload,
@@ -464,7 +461,9 @@
               : null,
           });
         } else {
-          setErrors({ submit: 'Unable to assign a doctor. Please try again.' });
+          setErrors({
+            submit: 'No approved video doctor is available in database right now. Please add/approve a real doctor and try again.',
+          });
         }
       } catch (error) {
         console.error('Error assigning doctor:', error);
@@ -839,32 +838,59 @@
   // ============================================================================
   // STEP 2: DOCTOR PREVIEW + PAYMENT
   // ============================================================================
-  function Step2_DoctorPayment({ doctor, intakeData, onComplete, onBack }) {
-    const [paymentMethod, setPaymentMethod] = useState('free');
+  function Step2_DoctorPayment({ consultationId, doctor, intakeData, onComplete, onBack }) {
+    const [isFreeOfferAvailable, setIsFreeOfferAvailable] = useState(() => isFirstConsultationOfferAvailable());
+    const [paymentMethod, setPaymentMethod] = useState('now');
     const [isProcessing, setIsProcessing] = useState(false);
-    const [showConfirm, setShowConfirm] = useState(false);
 
-    const handlePayment = () => {
-      if (paymentMethod === 'free') {
-        setShowConfirm(true);
-        setTimeout(() => {
-          onComplete({ paymentId: 'free-consultation', status: 'success' });
-        }, 2000);
+    const handlePayment = (selectedMethod = paymentMethod) => {
+      if (isProcessing) return;
+      setIsProcessing(true);
+
+      if (selectedMethod === 'free') {
+        if (!isFreeOfferAvailable) {
+          setPaymentMethod('now');
+          setIsProcessing(false);
+          return;
+        }
+
+        markFirstConsultationBooked('video-free');
+        setIsFreeOfferAvailable(false);
+        setIsProcessing(false);
+        onComplete({ paymentId: 'free-consultation', status: 'success', amount: 0, payment_method: 'free' });
         return;
       }
 
-      setIsProcessing(true);
       openRazorpay({
         amount: doctor.price,
         doctorName: doctor.name,
         consultType: 'Video',
-        onSuccess: (paymentId) => {
+        consultationId,
+        doctorId: doctor.id,
+        customerName: intakeData?.fullName || intakeData?.aliasName || 'Patient',
+        customerEmail: intakeData?.email || 'patient@demo.com',
+        customerPhone: intakeData?.phoneNumber || '8382998889',
+        onSuccess: ({ paymentId, orderId, signature }) => {
+          markFirstConsultationBooked('video-paid');
+          setIsFreeOfferAvailable(false);
           setIsProcessing(false);
-          onComplete({ paymentId, status: 'success' });
+          onComplete({
+            paymentId,
+            orderId,
+            signature,
+            status: 'success',
+            amount: doctor.price,
+            payment_method: 'razorpay',
+          });
         },
         onDismiss: () => {
           setIsProcessing(false);
-        }
+        },
+        onError: (error) => {
+          console.error('Razorpay error:', error);
+          alert(error?.message || 'Payment failed. Please try again.');
+          setIsProcessing(false);
+        },
       });
     };
 
@@ -929,11 +955,14 @@
             <div className="space-y-2">
               {/* Free */}
               <button
-                onClick={() => setPaymentMethod('free')}
+                onClick={() => isFreeOfferAvailable && setPaymentMethod('free')}
+                disabled={!isFreeOfferAvailable || isProcessing}
                 className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all ${
                   paymentMethod === 'free'
                     ? 'border-[#00b8a7] bg-[#00b8a7]/5'
-                    : 'border-gray-200 hover:border-gray-300'
+                    : isFreeOfferAvailable
+                      ? 'border-gray-200 hover:border-gray-300'
+                      : 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -944,7 +973,7 @@
                   </div>
                   <div>
                     <p className="font-medium text-gray-900">🎉 First Consultation FREE</p>
-                    <p className="text-xs text-gray-500">Start at no cost</p>
+                    <p className="text-xs text-gray-500">{isFreeOfferAvailable ? 'Start at no cost' : 'Available only on first booking'}</p>
                   </div>
                 </div>
                 <span className="font-bold text-green-600">₹0</span>
@@ -967,7 +996,7 @@
                   </div>
                   <div>
                     <p className="font-medium text-gray-900">💳 Pay Now</p>
-                    <p className="text-xs text-gray-500">Priority support</p>
+                    <p className="text-xs text-gray-500">Demo payment only</p>
                   </div>
                 </div>
                 <span className="font-bold text-gray-900">₹{doctor.price}</span>
@@ -984,7 +1013,7 @@
               Back
             </button>
             <button
-              onClick={handlePayment}
+              onClick={() => handlePayment()}
               disabled={isProcessing}
               className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50"
             >
@@ -993,7 +1022,7 @@
           </div>
 
           <p className="text-center text-xs text-gray-400 mt-4">
-            Secure payment powered by Razorpay
+            Demo payment only. Razorpay opens in test mode.
           </p>
         </div>
       </div>
@@ -1004,30 +1033,60 @@
   // SCHEDULED PAYMENT COMPONENT (Step 2 for scheduled flow)
   // ============================================================================
   function ScheduledPayment({ data, onComplete, onBack }) {
-    const [paymentMethod, setPaymentMethod] = useState('free');
+    const [isFreeOfferAvailable, setIsFreeOfferAvailable] = useState(() => isFirstConsultationOfferAvailable());
+    const [paymentMethod, setPaymentMethod] = useState('now');
     const [isProcessing, setIsProcessing] = useState(false);
+    const scheduledAmount = Number(data?.assignedDoctor?.price || 799);
 
-    const handlePayment = () => {
-      if (paymentMethod === 'free') {
-        setIsProcessing(true);
-        setTimeout(() => {
-          onComplete({ paymentId: 'free-consultation', status: 'success' });
-        }, 1000);
+    const handlePayment = (selectedMethod = paymentMethod) => {
+      if (isProcessing) return;
+      setIsProcessing(true);
+
+      if (selectedMethod === 'free') {
+        if (!isFreeOfferAvailable) {
+          setPaymentMethod('now');
+          setIsProcessing(false);
+          return;
+        }
+
+        markFirstConsultationBooked('video-scheduled-free');
+        setIsFreeOfferAvailable(false);
+        setIsProcessing(false);
+        onComplete({ paymentId: 'free-consultation', status: 'success', amount: 0, payment_method: 'free' });
         return;
       }
 
-      setIsProcessing(true);
+      const amount = scheduledAmount;
       openRazorpay({
-        amount: 799,
-        doctorName: 'Scheduled Consultation',
+        amount,
+        doctorName: data?.assignedDoctor?.name || 'Assigned Doctor',
         consultType: 'Video',
-        onSuccess: (paymentId) => {
+        consultationId: data?.consultationId || `video-${Date.now()}`,
+        doctorId: data?.assignedDoctor?.id,
+        customerName: data?.intakeData?.fullName || data?.intakeData?.aliasName || 'Patient',
+        customerEmail: data?.intakeData?.email || 'patient@demo.com',
+        customerPhone: data?.intakeData?.phoneNumber || '8382998889',
+        onSuccess: ({ paymentId, orderId, signature }) => {
+          markFirstConsultationBooked('video-scheduled-paid');
+          setIsFreeOfferAvailable(false);
           setIsProcessing(false);
-          onComplete({ paymentId, status: 'success' });
+          onComplete({
+            paymentId,
+            orderId,
+            signature,
+            status: 'success',
+            amount,
+            payment_method: 'razorpay',
+          });
         },
         onDismiss: () => {
           setIsProcessing(false);
-        }
+        },
+        onError: (error) => {
+          console.error('Razorpay error:', error);
+          alert(error?.message || 'Payment failed. Please try again.');
+          setIsProcessing(false);
+        },
       });
     };
 
@@ -1071,11 +1130,14 @@
             <div className="space-y-2">
               {/* Free */}
               <button
-                onClick={() => setPaymentMethod('free')}
+                onClick={() => isFreeOfferAvailable && setPaymentMethod('free')}
+                disabled={!isFreeOfferAvailable || isProcessing}
                 className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all ${
                   paymentMethod === 'free'
                     ? 'border-[#00b8a7] bg-[#00b8a7]/5'
-                    : 'border-gray-200 hover:border-gray-300'
+                    : isFreeOfferAvailable
+                      ? 'border-gray-200 hover:border-gray-300'
+                      : 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -1086,7 +1148,7 @@
                   </div>
                   <div>
                     <p className="font-medium text-gray-900">🎉 First Consultation FREE</p>
-                    <p className="text-xs text-gray-500">Start at no cost</p>
+                    <p className="text-xs text-gray-500">{isFreeOfferAvailable ? 'Start at no cost' : 'Available only on first booking'}</p>
                   </div>
                 </div>
                 <span className="font-bold text-green-600">₹0</span>
@@ -1109,10 +1171,10 @@
                   </div>
                   <div>
                     <p className="font-medium text-gray-900">💳 Pay Now</p>
-                    <p className="text-xs text-gray-500">Priority support</p>
+                    <p className="text-xs text-gray-500">Demo payment only</p>
                   </div>
                 </div>
-                <span className="font-bold text-gray-900">₹799</span>
+                <span className="font-bold text-gray-900">₹{scheduledAmount}</span>
               </button>
             </div>
           </div>
@@ -1126,16 +1188,16 @@
               Back
             </button>
             <button
-              onClick={handlePayment}
+              onClick={() => handlePayment()}
               disabled={isProcessing}
               className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50"
             >
-              {isProcessing ? 'Processing...' : paymentMethod === 'free' ? 'Confirm Free Booking' : 'Pay ₹799'}
+              {isProcessing ? 'Processing...' : paymentMethod === 'free' ? 'Confirm Free Booking' : `Pay ₹${scheduledAmount}`}
             </button>
           </div>
 
           <p className="text-center text-xs text-gray-400 mt-4">
-            Secure payment powered by Razorpay
+            Demo payment only. Razorpay opens in test mode.
           </p>
         </div>
       </div>
@@ -1371,7 +1433,7 @@
         }
         setIsVideoOn(true);
         setShowFaceConsentModal(false);
-        // Log consent (in real app, send to backend)
+        // Demo-only consent log for this local flow.
         console.log('Face reveal consent logged at:', new Date().toISOString());
       } catch (err) {
         console.error('Error accessing camera:', err);
@@ -1544,63 +1606,61 @@
   // ============================================================================
   // MAIN VIDEO PAGE - 3 Step Flow
   // ============================================================================
+  const VIDEO_FLOW_STORAGE_KEY = 'consultation_flow';
+
   export default function VideoPage() {
     const navigate = useNavigate();
     const { isAuthenticated } = useAuth();
     const { syncConsultation } = useConsultationRatings();
 
+    const [persistedFlow] = useState(() => {
+      try {
+        const saved = localStorage.getItem(VIDEO_FLOW_STORAGE_KEY);
+        return saved ? JSON.parse(saved) : null;
+      } catch (error) {
+        console.error('Error loading saved consultation:', error);
+        return null;
+      }
+    });
+
     // Unified state for 3-step flow - start from landing page (0)
-    const [currentStep, setCurrentStep] = useState(0);
-    const [flowType, setFlowType] = useState(null); // 'instant' or 'scheduled'
-    const [flowData, setFlowData] = useState({
+    const [currentStep, setCurrentStep] = useState(() => persistedFlow?.currentStep === 'waiting' ? 3 : persistedFlow?.currentStep ?? 0);
+    const [flowType, setFlowType] = useState(() => {
+      if (persistedFlow?.currentStep === 'waiting' || persistedFlow?.currentStep === 3) return persistedFlow?.flowType || 'instant';
+      return persistedFlow?.flowType || null;
+    }); // 'instant' or 'scheduled'
+    const [flowData, setFlowData] = useState(() => persistedFlow?.flowData || {
       consultationId: null,
+      doctorRequestId: null,
       intakeData: null,
       assignedDoctor: null,
       paymentStatus: null,
       consultationStatus: 'pending', // pending, active, completed
     });
-
-    // Login modal state - only shown when Start Consultation clicked without auth
     const [showLoginModal, setShowLoginModal] = useState(false);
-    const [pendingAction, setPendingAction] = useState(null); // Store action to resume after login
-
-    // Load from localStorage on mount - always start from landing page (step 0)
-    useEffect(() => {
-      const saved = localStorage.getItem('consultation_flow');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          setFlowData(parsed.flowData || flowData);
-          // Always start from landing page (step 0), not saved step
-          setCurrentStep(0);
-        } catch (e) {
-          console.error('Error loading saved consultation:', e);
-        }
-      }
-    }, []);
+    const [pendingAction, setPendingAction] = useState(null);
 
     // Save to localStorage whenever state changes
     useEffect(() => {
-      localStorage.setItem('consultation_flow', JSON.stringify({ currentStep, flowData }));
-    }, [currentStep, flowData]);
+      if (currentStep === 0) {
+        localStorage.removeItem(VIDEO_FLOW_STORAGE_KEY);
+        return;
+      }
+
+      localStorage.setItem(VIDEO_FLOW_STORAGE_KEY, JSON.stringify({ currentStep, flowType, flowData }));
+    }, [currentStep, flowType, flowData]);
 
     // Scroll to top on step change
     useEffect(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [currentStep]);
 
-    // Handle start consultation - check auth first
-    const handleStartConsultation = () => {
-      if (!isAuthenticated) {
-        setPendingAction('startConsultation');
-        setShowLoginModal(true);
-        return;
-      }
-
-      // User is authenticated, proceed to step 1
+    const startVideoIntakeFlow = () => {
+      setFlowType(null);
       setCurrentStep(1);
       setFlowData({
         consultationId: null,
+        doctorRequestId: null,
         intakeData: null,
         assignedDoctor: null,
         paymentStatus: null,
@@ -1608,29 +1668,22 @@
       });
     };
 
-    // Handle auth required from intake form submission
-    const handleRequireAuth = () => {
-      setPendingAction('submitIntake');
-      setShowLoginModal(true);
+    // Handle start consultation
+    const handleStartConsultation = () => {
+      if (!isAuthenticated) {
+        setPendingAction('startConsultation');
+        setShowLoginModal(true);
+        return;
+      }
+
+      startVideoIntakeFlow();
     };
 
-    // Handle successful login - continue pending action
     const handleLoginSuccess = () => {
       setShowLoginModal(false);
-
       if (pendingAction === 'startConsultation') {
-        // Start the consultation flow
-        setCurrentStep(1);
-        setFlowData({
-          consultationId: null,
-          intakeData: null,
-          assignedDoctor: null,
-          paymentStatus: null,
-          consultationStatus: 'pending',
-        });
+        startVideoIntakeFlow();
       }
-      // If pendingAction is 'submitIntake', the form submission will retry automatically
-
       setPendingAction(null);
     };
 
@@ -1639,13 +1692,15 @@
       if (data.type === 'scheduled') {
         // Scheduled flow - go to payment first, then success
         setFlowType('scheduled');
-        setFlowData({ ...data, consultationId: null });
+        setFlowData({ ...data });
         setCurrentStep(2); // Go to payment step
       } else {
         // Instant flow - go to Step 2 (Doctor + Payment)
         setFlowType('instant');
         setFlowData(prev => ({
           ...prev,
+          consultationId: data.consultationId,
+          doctorRequestId: data.doctorRequestId,
           intakeData: data.intakeData,
           assignedDoctor: data.assignedDoctor
         }));
@@ -1656,22 +1711,93 @@
     };
 
     // Step 2 completion
-    const handleStep2Complete = (paymentData) => {
+    const handleStep2Complete = async (paymentData) => {
       const nextConsultationId = flowData.consultationId || `video-${Date.now()}`;
+      const nextDoctorRequestId = flowData.doctorRequestId || nextConsultationId;
+      let assignedDoctor = flowData.assignedDoctor;
+      let paymentResponse = null;
+      let assignmentResponse = null;
+      let sessionResponse = null;
+      let joinResponse = null;
+      let startResponse = null;
+      let isBackendSessionReady = false;
+      const preferredDoctorId = assignedDoctor?.id || assignedDoctor?.user_id || flowData.assignedDoctor?.id || '';
+      const paymentPayload = {
+        ...paymentData,
+        amount: paymentData.amount ?? flowData.assignedDoctor?.price ?? 799,
+        currency: 'INR',
+        preferred_doctor_id: preferredDoctorId,
+      };
+
+      try {
+        paymentResponse = await videoConsultationApi.savePayment(nextConsultationId, paymentPayload);
+        assignedDoctor = normalizeDoctor(paymentResponse?.assigned_doctor) || assignedDoctor;
+      } catch (error) {
+        console.error('Unable to save video payment, trying backend auto-assign fallback:', error);
+      }
+
+      if (!paymentResponse?.assigned_doctor && paymentPayload.status === 'success') {
+        try {
+          assignmentResponse = await videoConsultationApi.autoAssignDoctor(nextConsultationId, {
+            payment_status: 'success',
+            preferred_doctor_id: preferredDoctorId,
+            concern_category_id: flowData.intakeData?.concernCategory,
+            preferred_language: flowData.intakeData?.language,
+            city: flowData.intakeData?.city,
+            intake_data: flowData.intakeData || {},
+            payment_data: paymentPayload,
+          });
+          assignedDoctor = normalizeDoctor(assignmentResponse?.doctor) || assignedDoctor;
+        } catch (error) {
+          console.error('Unable to auto-assign video doctor, continuing with local video room:', error);
+        }
+      }
+
+      const hasBackendDoctor = Boolean(
+        assignedDoctor ||
+        paymentResponse?.assigned_doctor ||
+        assignmentResponse?.assigned ||
+        assignmentResponse?.doctor
+      );
+      if (hasBackendDoctor) {
+        try {
+          sessionResponse = await videoConsultationApi.createSession(nextConsultationId, {});
+          isBackendSessionReady = true;
+        } catch (error) {
+          console.error('Unable to open backend video session, using local video room:', error);
+        }
+      }
+
+      const nextPaymentStatus = {
+        ...paymentData,
+        backendPayment: paymentResponse,
+        backendAssignment: assignmentResponse,
+        backendSession: sessionResponse,
+        backendJoin: joinResponse,
+        backendStart: startResponse,
+        isBackendSessionReady,
+      };
+
+      updateDoctorRequestPayment(
+        nextDoctorRequestId,
+        nextPaymentStatus,
+        flowType === 'scheduled' ? 'scheduled' : 'in_waiting_room'
+      );
 
       setFlowData(prev => ({
         ...prev,
         consultationId: nextConsultationId,
-        paymentStatus: paymentData,
+        assignedDoctor,
+        paymentStatus: nextPaymentStatus,
         consultationStatus: 'active',
       }));
 
       syncConsultation({
         id: nextConsultationId,
         type: 'video',
-        doctorId: flowData.assignedDoctor?.id,
-        doctorName: flowData.assignedDoctor?.name,
-        specialty: flowData.assignedDoctor?.specialty,
+        doctorId: assignedDoctor?.id,
+        doctorName: assignedDoctor?.name,
+        specialty: assignedDoctor?.specialty,
         title: flowData.intakeData?.concernCategory || 'Video consultation',
         status: 'active',
         createdAt: new Date().toISOString(),
@@ -1687,8 +1813,18 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    const handleConsultationFinished = () => {
+    const handleConsultationFinished = (finalDuration) => {
+      setFlowData(prev => ({
+        ...prev,
+        callDuration: finalDuration,
+        consultationStatus: 'completed',
+      }));
+
       if (!flowData.consultationId) return;
+      updateDoctorConsultationRequest(flowData.doctorRequestId || flowData.consultationId, {
+        status: 'completed',
+        notificationRead: true,
+      });
 
       syncConsultation({
         id: flowData.consultationId,
@@ -1710,7 +1846,7 @@
         navigate('/patient');
       }
       // Clear flow data
-      localStorage.removeItem('consultation_flow');
+      localStorage.removeItem(VIDEO_FLOW_STORAGE_KEY);
     };
 
     // Go back from step 2 to step 1
@@ -1718,17 +1854,66 @@
       setCurrentStep(1);
     };
 
+    const handleBackOneStep = () => {
+      if (currentStep === 1) {
+        setFlowType(null);
+        setCurrentStep(0);
+        setFlowData({
+          consultationId: null,
+          doctorRequestId: null,
+          intakeData: null,
+          assignedDoctor: null,
+          paymentStatus: null,
+          consultationStatus: 'pending',
+        });
+        localStorage.removeItem(VIDEO_FLOW_STORAGE_KEY);
+        return;
+      }
+
+      if (currentStep === 2) {
+        setCurrentStep(1);
+        return;
+      }
+
+      if (currentStep === 3) {
+        if (flowData.consultationStatus === 'completed') {
+          setFlowType(null);
+          setCurrentStep(0);
+          setFlowData({
+            consultationId: null,
+            doctorRequestId: null,
+            intakeData: null,
+            assignedDoctor: null,
+            paymentStatus: null,
+            consultationStatus: 'pending',
+          });
+          localStorage.removeItem(VIDEO_FLOW_STORAGE_KEY);
+          navigate('/video', { replace: true });
+          return;
+        }
+
+        setCurrentStep(2);
+        return;
+      }
+
+      if (currentStep === 'success') {
+        setCurrentStep(flowType === 'scheduled' ? 2 : 3);
+      }
+    };
+
     // Reset flow (for testing or new consultation)
     const handleReset = () => {
+      setFlowType(null);
       setCurrentStep(0); // 0 = landing page
       setFlowData({
         consultationId: null,
+        doctorRequestId: null,
         intakeData: null,
         assignedDoctor: null,
         paymentStatus: null,
         consultationStatus: 'pending',
       });
-      localStorage.removeItem('consultation_flow');
+      localStorage.removeItem(VIDEO_FLOW_STORAGE_KEY);
     };
 
     // Landing page view
@@ -1736,10 +1921,12 @@
       return (
         <>
           <ConsultationLandingPage onStartConsultation={handleStartConsultation} />
-          {/* Login Modal - shown when auth required from landing page */}
           <LoginModal
             isOpen={showLoginModal}
-            onClose={() => setShowLoginModal(false)}
+            onClose={() => {
+              setShowLoginModal(false);
+              setPendingAction(null);
+            }}
             onSuccess={handleLoginSuccess}
           />
         </>
@@ -1748,19 +1935,12 @@
 
     return (
       <div className="min-h-screen bg-gray-50">
-        {/* Login Modal - Only shown when auth is required */}
-        <LoginModal
-          isOpen={showLoginModal}
-          onClose={() => setShowLoginModal(false)}
-          onSuccess={handleLoginSuccess}
-        />
-
         {/* Header with Back Button */}
-        <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div className="bg-white border-b border-gray-200">
           <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 sm:gap-4">
               <button
-                onClick={handleReset}
+                onClick={handleBackOneStep}
                 className="text-gray-600 hover:text-gray-900 flex items-center gap-1 text-sm font-medium"
               >
                 ← <span className="hidden sm:inline">Back</span>
@@ -1786,12 +1966,12 @@
             <Step1_IntakeAuth
               onComplete={handleStep1Complete}
               initialData={flowData.intakeData}
-              onRequireAuth={handleRequireAuth}
             />
           )}
 
           {currentStep === 2 && flowType === 'instant' && (
             <Step2_DoctorPayment
+              consultationId={flowData.consultationId}
               doctor={flowData.assignedDoctor}
               intakeData={flowData.intakeData}
               onComplete={handleStep2Complete}
@@ -1807,13 +1987,13 @@
             />
           )}
 
-          {currentStep === 3 && flowType === 'instant' && flowData.assignedDoctor && (
-            <Step3_WaitingVideoSummary
+          {currentStep === 3 && (flowType === 'instant' || !flowType) && (
+            <VideoConsultRoom
               consultationId={flowData.consultationId}
               doctor={flowData.assignedDoctor}
               intakeData={flowData.intakeData}
               paymentStatus={flowData.paymentStatus}
-              onComplete={handleStep3Complete}
+              apiEnabled={Boolean(flowData.paymentStatus?.isBackendSessionReady)}
               onBack={() => setCurrentStep(2)}
               onConsultationComplete={handleConsultationFinished}
             />

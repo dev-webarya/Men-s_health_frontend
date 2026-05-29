@@ -1,12 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock3, MessageSquareText, ShieldCheck, Stethoscope } from 'lucide-react';
 import MessageCompose from './MessageCompose';
 import MessageThread from './MessageThread';
-import {
-  appendThreadMessage,
-  getStoredThreads,
-} from './patientPanelData';
+import { patientApi, uploadApi } from '../../apis/backendEndpoints';
 import { useConsultationRatings } from '../../context/ConsultationRatingContext';
 import { buildMessageConsultation } from '../../utils/consultationRatings';
 
@@ -15,11 +12,60 @@ const STATUS_STYLES = {
   Replied: 'bg-emerald-100 text-emerald-700',
 };
 
-const CONVERT_PATHS = {
-  Video: '/video',
-  Audio: '/audio',
-  Chat: '/chat',
-};
+function normalizeThread(thread) {
+  const status = String(thread.status || '').toLowerCase() === 'replied' ? 'Replied' : 'Awaiting Reply';
+  const messages = Array.isArray(thread.messages) ? thread.messages : [];
+  const messageAttachments = messages.flatMap((message) => message.files || message.attachments || []);
+  const attachments = [...(thread.attachments || []), ...messageAttachments]
+    .map((item) => (typeof item === 'string' ? item : item?.name || item?.filename || item?.url || item?.file_url))
+    .filter(Boolean);
+
+  return {
+    id: thread.id || thread._id,
+    doctorId: thread.doctor_id || thread.doctorId,
+    doctor: thread.doctor_name || thread.doctor || thread.doctorName || 'Assigned Doctor',
+    specialty: thread.specialty || 'Verified specialist',
+    concernCategory: thread.concern_category || thread.concernCategory || thread.concern_category_id || '',
+    subject: thread.subject || 'Secure message',
+    status,
+    statusTone: STATUS_STYLES[status] || 'bg-slate-100 text-slate-600',
+    notificationLabel: thread.notificationLabel || 'Secure message thread',
+    responseWindow: thread.responseWindow || (status === 'Replied' ? 'Doctor replied' : 'Awaiting doctor reply'),
+    attachments,
+    messages: messages.map((message) => ({
+      id: message.id || message._id || `${thread.id || thread._id}-${message.created_at || Date.now()}`,
+      sender: String(message.sender || '').toLowerCase() === 'doctor' ? 'Doctor' : 'Patient',
+      timestamp: message.created_at || message.timestamp || new Date().toISOString(),
+      content: message.message || message.content || '',
+      status: message.status || status,
+    })),
+  };
+}
+
+async function uploadMessageFiles(files = [], threadId = 'message-thread') {
+  const uploads = [];
+  for (const file of files || []) {
+    if (file?.url || file?.file_url) {
+      uploads.push(file);
+      continue;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', `mens-health/messages/${threadId}`);
+    formData.append('doc_type', 'message_attachment');
+    const uploaded = await uploadApi.uploadSingleFile(formData);
+    uploads.push({
+      name: uploaded.filename || file.name,
+      size: uploaded.size || file.size || 0,
+      type: file.type || uploaded.format || '',
+      url: uploaded.url,
+      file_url: uploaded.url,
+      download_url: uploaded.download_url || uploaded.url,
+      public_id: uploaded.public_id,
+    });
+  }
+  return uploads;
+}
 
 function InitialAvatar({ name }) {
   const initials = name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
@@ -45,8 +91,10 @@ function StatTile({ icon, label, value, tone }) {
 export default function PatientMessages() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [threads, setThreads] = useState(() => getStoredThreads());
+  const [threads, setThreads] = useState([]);
   const [isComposing, setIsComposing] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
   const { syncConsultations } = useConsultationRatings();
 
   const selectedThreadId = searchParams.get('thread') || threads[0]?.id || null;
@@ -71,33 +119,49 @@ export default function PatientMessages() {
     syncConsultations(threads.map((thread) => buildMessageConsultation(thread)).filter(Boolean));
   }, [syncConsultations, threads]);
 
+  const loadMessageThreads = useCallback(async () => {
+    setLoading(true);
+    setNotice('');
+    try {
+      const items = await patientApi.getMessageThreads();
+      const nextThreads = Array.isArray(items) ? items.map(normalizeThread).filter((thread) => thread.id) : [];
+      setThreads(nextThreads);
+    } catch (err) {
+      setNotice(err.message || 'Unable to load message threads.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMessageThreads();
+  }, [loadMessageThreads]);
+
+  useEffect(() => {
+    if (loading || threads.length === 0) return;
+    if (!selectedThreadId || threads.some((thread) => thread.id === selectedThreadId)) return;
+    setSearchParams({ thread: threads[0].id }, { replace: true });
+  }, [loading, selectedThreadId, setSearchParams, threads]);
+
   const handleSelectThread = (threadId) => {
     setSearchParams({ thread: threadId });
     setIsComposing(false);
   };
 
-  const handleContinueConversation = ({ message, files = [] }) => {
+  const handleContinueConversation = async ({ message, files = [] }) => {
     if (!selectedThread) return;
-    const updated = appendThreadMessage(selectedThread.id, message, files);
-    const nextThreads = getStoredThreads();
-    setThreads(nextThreads);
-    syncConsultations(nextThreads.map((thread) => buildMessageConsultation(thread)).filter(Boolean));
-    setIsComposing(false);
-    if (updated) {
-      setSearchParams({ thread: updated.id });
+    try {
+      const uploadedFiles = await uploadMessageFiles(files, selectedThread.id);
+      await patientApi.addMessageToThread(selectedThread.id, {
+        message,
+        files: uploadedFiles,
+      });
+      await loadMessageThreads();
+      setIsComposing(false);
+      setSearchParams({ thread: selectedThread.id });
+    } catch (err) {
+      setNotice(err.message || 'Unable to send message.');
     }
-  };
-
-  const handleConvert = (mode) => {
-    const path = CONVERT_PATHS[mode];
-    if (!path || !selectedThread) return;
-    navigate(path, {
-      state: {
-        fromMessageThread: true,
-        concernCategory: selectedThread.concernCategory,
-        doctorName: selectedThread.doctor,
-      },
-    });
   };
 
   return (
@@ -132,6 +196,14 @@ export default function PatientMessages() {
         ))}
       </div>
 
+      {(loading || notice) && (
+        <div className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
+          notice ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500'
+        }`}>
+          {notice || 'Loading message threads...'}
+        </div>
+      )}
+
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-5 min-h-[500px] sm:min-h-[700px]">
         <div className="lg:col-span-2 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 p-5">
@@ -142,6 +214,12 @@ export default function PatientMessages() {
           </div>
 
           <div className="divide-y divide-slate-100">
+            {!loading && threads.length === 0 && (
+              <div className="p-5 text-sm text-slate-500">
+                No secure message threads found.
+              </div>
+            )}
+
             {threads.map((thread) => (
               <button
                 key={thread.id}
@@ -182,7 +260,6 @@ export default function PatientMessages() {
             <MessageThread
               thread={selectedThread}
               onContinueConversation={() => setIsComposing(true)}
-              onConvert={handleConvert}
             />
           )}
         </div>

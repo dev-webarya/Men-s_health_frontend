@@ -72,9 +72,13 @@ export function PanelLayout({ children, navItems, role = 'patient' }) {
               {roleLabels[role]}
             </span>
           )}
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-100">
-            <span className="text-xs font-bold text-teal-700">{getUserInitials()}</span>
-          </div>
+          {user?.image || user?.photoUrl ? (
+            <img src={user.image || user.photoUrl} alt={user?.name || 'User'} className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+          ) : (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-100">
+              <span className="text-xs font-bold text-teal-700">{getUserInitials()}</span>
+            </div>
+          )}
           <span className="hidden text-sm font-semibold text-slate-800 sm:block">{user?.name || 'User'}</span>
         </div>
       </header>

@@ -90,18 +90,31 @@ const DOCTORS = [
 ];
 
 const SPECIALTIES = [
+  { name: "Erectile Dysfunction", icon: "🍆" },
+  { name: "Premature Ejaculation", icon: "⏱️" },
+  { name: "Delayed Ejaculation", icon: "�" },
+  { name: "Low Libido", icon: "💔" },
+  { name: "Performance Anxiety", icon: "😰" },
+  { name: "Male Infertility", icon: "�" },
+  { name: "Low Sperm Count", icon: "🔬" },
+  { name: "Poor Sperm Motility", icon: "🦠" },
+  { name: "Testicular Pain", icon: "⚡" },
+  { name: "Varicocele", icon: "🩺" },
+  { name: "Sexually Transmitted Infections", icon: "🛡️" },
+  { name: "Gonorrhea", icon: "🔴" },
+  { name: "Chlamydia", icon: "🟡" },
+  { name: "Syphilis", icon: "🦠" },
+  { name: "Genital Herpes", icon: "⚠️" },
+  { name: "Urinary Tract Infection (UTI)", icon: "🚽" },
+  { name: "Prostatitis", icon: "�" },
+  { name: "Benign Prostatic Hyperplasia", icon: "⚪" },
+  { name: "Low Testosterone", icon: "📉" },
+  { name: "Peyronie's Disease", icon: "📐" },
   { name: "Sexual Health", icon: "❤️" },
   { name: "Urology", icon: "🔬" },
   { name: "Andrology", icon: "🧬" },
-  { name: "Mental Health", icon: "🧠" },
-  { name: "Dermatology", icon: "✨" },
-  { name: "Hair & Scalp", icon: "💆" },
-  { name: "Nutrition", icon: "🥗" },
-  { name: "Fitness & Hormones", icon: "💪" },
-  { name: "Cardiology", icon: "❤️‍🩺" },
-  { name: "Diabetes", icon: "🩸" },
-  { name: "Sleep Disorders", icon: "😴" },
-  { name: "General Medicine", icon: "🏥" },
+  { name: "General Physician", icon: "🏥" },
+  
 ];
 
 const TESTIMONIALS = [
@@ -265,9 +278,9 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <p className="text-[#00b8a7] text-base font-bold uppercase tracking-widest mb-3">What We Treat</p>
-            <h2 className="text-3xl font-extrabold text-slate-800 mb-3">12 Specialties, One Platform</h2>
+            <h2 className="text-3xl font-extrabold text-slate-800 mb-3">25+ Specialties, One Platform</h2>
             <p className="text-slate-500 text-base max-w-lg mx-auto">
-              From sexual health and urology to mental wellness — all under one confidential roof.
+              From erectile dysfunction to STIs, hormonal issues to fertility — all men's health concerns under one confidential roof.
             </p>
           </div>
 
@@ -306,83 +319,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ FEATURED DOCTORS ══════════════════════════════════════════ */}
-      <section className="py-12 bg-slate-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
-            <div>
-              <p className="text-[#00b8a7] text-base font-bold uppercase tracking-widest mb-2">Top Rated</p>
-              <h2 className="text-3xl font-extrabold text-slate-800">Meet Our Specialists</h2>
-              <p className="text-slate-500 text-base mt-2">186 verified doctors across 12 specialties — all MCI registered.</p>
-            </div>
-            <button
-              onClick={() => navigate("/message")}
-              className="text-base text-[#00b8a7] font-semibold hover:underline whitespace-nowrap"
-            >
-              View All 186 Doctors &rarr;
-            </button>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {DOCTORS.map((d) => (
-              <div
-                key={d.name}
-                onClick={() => navigate("/message")}
-                className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer group"
-              >
-                <div className="relative aspect-[4/3] overflow-hidden">
-                  <img
-                    src={d.photo}
-                    alt={d.name}
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                  {d.avail && (
-                    <span className="absolute top-3 right-3 bg-green-400 text-white text-xs md:text-base font-bold px-2 py-1 md:px-2.5 md:py-1.5 rounded-full flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 md:w-2 md:h-2 bg-white rounded-full animate-pulse" />
-                      Online
-                    </span>
-                  )}
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <p className="text-white font-bold text-sm md:text-base leading-tight">{d.name}</p>
-                    <p className="text-white/75 text-xs md:text-base mt-0.5">{d.spec}</p>
-                  </div>
-                </div>
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-3">
-                    <StarRow />
-                    <span className="text-slate-700 text-base font-bold">{d.rating}</span>
-                    <span className="text-slate-400 text-base">({d.reviews.toLocaleString()})</span>
-                    <span className="ml-auto text-slate-400 text-base">{d.exp}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {d.tags.map((t) => (
-                      <span key={t} className="text-base bg-[#f0fdfa] text-[#00897b] px-3 py-0.5 rounded-full font-medium border border-[#99f6e4]">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Doctors stats bar */}
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-5">
-            {[
-              ["186", "Verified Doctors"],
-              ["12", "Specialties Covered"],
-              ["8.2 yrs", "Average Experience"],
-              ["98%", "Satisfaction Rate"],
-            ].map(([v, l]) => (
-              <div key={l} className="bg-white border border-slate-100 rounded-2xl p-6 text-center shadow-sm hover:shadow-md transition-all">
-                <p className="text-2xl font-extrabold text-[#00b8a7]">{v}</p>
-                <p className="text-slate-500 text-base font-medium mt-1.5">{l}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+    
       {/* ═══ PRIVACY SECTION ═══════════════════════════════════════════ */}
       <section className="py-12 bg-slate-900 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -468,7 +405,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* ═══ TESTIMONIALS ══════════════════════════════════════════════ */}
       <section className="py-12 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -499,7 +435,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* ═══ HOW IT WORKS ══════════════════════════════════════════════ */}
       <section className="py-12 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -538,7 +473,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* ═══ WHY CHOOSE US ═════════════════════════════════════════════ */}
       <section className="py-12 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -547,7 +481,6 @@ export default function Home() {
             <h2 className="text-3xl font-extrabold text-slate-800 mb-3">Why Choose Us</h2>
             <p className="text-slate-500 text-base max-w-lg mx-auto">A platform built around what men actually need — privacy, trust, and access to real care.</p>
           </div>
-
           {/* Visual banner */}
           <div className="grid md:grid-cols-2 gap-8 mb-10 items-center">
             <div className="rounded-2xl overflow-hidden shadow-lg aspect-video relative">
@@ -574,7 +507,6 @@ export default function Home() {
               </div>
             </div>
           </div>
-
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
               { icon: "🎯", title: "Designed for Men's Health", desc: "Specialised in men's sexual health, urology, andrology, mental wellness, and related concerns." },
@@ -593,7 +525,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* ═══ FAQ PREVIEW ═══════════════════════════════════════════════ */}
       <section className="py-12 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -624,7 +555,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* ═══ JOIN AS DOCTOR ════════════════════════════════════════════ */}
       <section className="relative py-12 bg-[#004d47] overflow-hidden">
         {/* BG image */}
@@ -638,7 +568,7 @@ export default function Home() {
             <div>
               <p className="text-[#5eead4] text-base font-bold uppercase tracking-widest mb-4">For Doctors</p>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-5 leading-tight">
-                Join a Network of<br />186 Verified Specialists
+                Join a Network of<br /> Verified Specialists
               </h2>
               <p className="text-white/70 text-base leading-relaxed mb-8">
                 Set your own hours, earn per consultation, and help men access care they have
@@ -665,7 +595,6 @@ export default function Home() {
                 Apply as a Doctor
               </button>
             </div>
-
             {/* Right image */}
             <div className="relative hidden lg:block">
               <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[4/3]">
@@ -678,12 +607,10 @@ export default function Home() {
               </div>
               {/* Floating stats */}
               <div className="absolute -bottom-5 -left-5 bg-white rounded-2xl shadow-2xl p-5">
-                <p className="text-2xl font-extrabold text-[#00b8a7]">186</p>
                 <p className="text-slate-700 text-base font-bold">Verified Doctors</p>
                 <p className="text-slate-400 text-base">across 12 specialties</p>
               </div>
               <div className="absolute -top-5 -right-5 bg-white rounded-2xl shadow-2xl p-5">
-                <p className="text-2xl font-extrabold text-[#00b8a7]">4,200+</p>
                 <p className="text-slate-700 text-base font-bold">Monthly Consultations</p>
                 <p className="text-slate-400 text-base">and growing fast</p>
               </div>
@@ -691,10 +618,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
     </div>
   );
 }
-
-
-

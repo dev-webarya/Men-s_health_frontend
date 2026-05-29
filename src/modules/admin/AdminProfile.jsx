@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAdminProfile } from '../../hooks/useVerification';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * Admin Profile Page - Simplified
@@ -7,6 +8,7 @@ import { useAdminProfile } from '../../hooks/useVerification';
  */
 export default function AdminProfile() {
   const { profile, loading, error, success, updateProfile, changePassword, clearMessages } = useAdminProfile();
+  const { updateUser } = useAuth();
   const [editing, setEditing] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [form, setForm] = useState({
@@ -18,6 +20,16 @@ export default function AdminProfile() {
   const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false });
   const [pwError, setPwError] = useState('');
   const [profileImage, setProfileImage] = useState(profile?.image || null);
+
+  useEffect(() => {
+    if (!profile) return;
+    setForm({
+      name: profile.name || 'Admin User',
+      email: profile.email || 'admin@example.com',
+      phone: profile.phone || '+91-',
+    });
+    setProfileImage(profile.image || null);
+  }, [profile]);
 
   const handleChange = (field) => (e) => setForm(p => ({ ...p, [field]: e.target.value }));
   const handlePwChange = (field) => (e) => setPwForm(p => ({ ...p, [field]: e.target.value }));
@@ -33,8 +45,10 @@ export default function AdminProfile() {
   };
 
   const handleSaveProfile = async () => {
-    const result = await updateProfile(form);
+    const payload = { ...form, image: profileImage };
+    const result = await updateProfile(payload);
     if (result.success) {
+      updateUser?.(result.data || payload);
       setEditing(false);
       setTimeout(clearMessages, 2000);
     }

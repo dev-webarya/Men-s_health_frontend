@@ -1,95 +1,125 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Clock, MapPin, Star, Users, CheckCircle, Mic, MicOff, Video, VideoOff, Phone, Settings, MessageSquare, Send, ChevronRight, ChevronLeft, Upload, FileText } from 'lucide-react';
-import { colorMap } from '../utils/constants/mockDoctors';
-import { openRazorpay } from '../utils/razorpay';
-import { useConsultationStep } from '../components/layout/ConsultationLayout';
 import { useAuth } from '../context/AuthContext';
 import BackButton from '../components/common/BackButton';
 import Footer from '../components/layout/Footer';
+import LoginModal from '../components/common/LoginModal';
+import MensHealthIssuesSection from '../components/common/MensHealthIssuesSection';
 import ConsultationTimingSelector from '../components/common/ConsultationTimingSelector';
 import ConsultationRatingAction from '../components/common/ConsultationRatingAction';
+import ChatConsultRoom from '../components/consultation/ChatConsultRoom';
 import { useConsultationRatings } from '../context/ConsultationRatingContext';
 import { buildLatestAppointmentData, saveLatestAppointment } from '../utils/latestAppointment';
 import { buildConsultationRequestPayload } from '../utils/consultationTiming';
+import { createDoctorConsultationRequest, updateDoctorRequestPayment } from '../services/doctorConsultationStore';
+import { openRazorpay } from '../utils/razorpay';
+import { isFirstConsultationOfferAvailable, markFirstConsultationBooked } from '../utils/firstConsultationOffer';
+import { chatConsultationApi, patientApi, uploadApi } from '../apis/backendEndpoints';
 
-const DOCTORS = [
-  {
-    id: 1,
-    name: 'Dr. Arjun Sharma',
-    initials: 'AS',
-    specialty: "Men's Health & Urology",
-    experience: 14,
-    rating: 4.9,
-    reviews: 2341,
-    available: true,
-    waitTime: '< 5 min',
-    color: 'blue',
-    price: 799,
-    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80',
-    tags: ['Erectile Dysfunction', 'Sexual Health']
-  },
-  {
-    id: 2,
-    name: 'Dr. Ravi Mehta',
-    initials: 'RM',
-    specialty: 'Andrology & Sexual Medicine',
-    experience: 10,
-    rating: 4.8,
-    reviews: 1874,
-    available: true,
-    waitTime: '~10 min',
-    color: 'emerald',
-    price: 849,
-    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&q=80',
-    tags: ['Premature Ejaculation', 'Male Infertility']
-  },
-  {
-    id: 3,
-    name: 'Dr. Suresh Nair',
-    initials: 'SN',
-    specialty: 'Sexual Health & Psychiatry',
-    experience: 8,
-    rating: 4.7,
-    reviews: 1102,
-    available: false,
-    waitTime: 'Today 5:00 PM',
-    color: 'purple',
-    price: 899,
-    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&q=80',
-    tags: ['Performance Anxiety', 'Stress']
-  },
-  {
-    id: 4,
-    name: 'Dr. Pradeep Gupta',
-    initials: 'PG',
-    specialty: "Urology & Men's Reconstructive Surgery",
-    experience: 18,
-    rating: 4.9,
-    reviews: 3210,
-    available: true,
-    waitTime: '< 5 min',
-    color: 'orange',
-    price: 999,
-    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&q=80',
-    tags: ['Penile Disorders', 'Prostate']
-  },
-];
+function normalizeChatDoctor(doctor) {
+  if (!doctor) return null;
+  const imageUrl = doctor.image || doctor.photo_url || doctor.profile_image || doctor.photoUrl || '';
+  const isStockImage = /images\.unsplash\.com|placeholder|dummy|demo/i.test(String(imageUrl));
+  return {
+    ...doctor,
+    id: doctor.id || doctor.user_id,
+    name: doctor.name || 'Assigned Doctor',
+    initials: doctor.initials || String(doctor.name || 'AD').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
+    specialty: doctor.specialty || doctor.specialization || "Men's Health",
+    experience: doctor.experience || doctor.experience_years || 0,
+    rating: doctor.rating || 4.8,
+    reviews: doctor.reviews || 0,
+    available: doctor.available ?? true,
+    waitTime: doctor.waitTime || doctor.wait_time || '< 5 min',
+    color: doctor.color || 'teal',
+    price: doctor.price || doctor.chat_fee || 799,
+    image: isStockImage ? '' : imageUrl,
+    tags: doctor.tags || [],
+  };
+}
 
-// ============================================================================
-// MOCK API - Auto Assign Doctor
-// ============================================================================
-const autoAssignDoctor = async (intakeData) => {
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 1500));
-  
-  // Return a random available doctor
-  const availableDoctors = DOCTORS.filter(d => d.available);
-  const doctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
-  
-  console.log('Assigned doctor:', doctor);
-  return doctor;
-};
+function buildChatAppointmentPayload({
+  consultationId,
+  doctor,
+  intakeData,
+  consultationType,
+  scheduleDetails,
+  paymentData,
+}) {
+  const now = new Date();
+  const isScheduled = consultationType === 'scheduled';
+  const concern = intakeData?.concernCategory || intakeData?.issueTitle || 'Chat consultation';
+  const documents = intakeData?.uploadedReports || intakeData?.files || [];
+  const savedIntakeData = {
+    ...(intakeData || {}),
+    files: documents,
+    uploadedReports: documents,
+    uploadedFiles: documents,
+  };
+  return {
+    doctor_id: String(doctor?.id || doctor?.user_id || ''),
+    doctor_name: doctor?.name || 'Assigned Doctor',
+    concern,
+    appointment_type: 'chat',
+    date: isScheduled ? scheduleDetails?.date : now.toISOString().slice(0, 10),
+    time: isScheduled
+      ? scheduleDetails?.time
+      : now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    notes: intakeData?.description || concern,
+    summary: intakeData?.description || `${concern} chat consultation.`,
+    specialty: doctor?.specialty || doctor?.specialization || "Men's Health",
+    scheduleType: isScheduled ? 'Scheduled' : 'Instant',
+    paymentStatus: paymentData?.paymentMethod === 'free' || paymentData?.payment_method === 'free'
+      ? 'Free'
+      : `Paid ₹${paymentData?.amount || doctor?.price || 0}`,
+    messageThreadId: consultationId,
+    intakeData: savedIntakeData,
+    patientDetails: {
+      fullName: intakeData?.fullName || '',
+      phoneNumber: intakeData?.phoneNumber || '',
+      email: intakeData?.email || '',
+      age: intakeData?.age || '',
+      dob: intakeData?.dob || '',
+      gender: intakeData?.gender || '',
+      language: intakeData?.language || '',
+      useAlias: Boolean(intakeData?.useAlias),
+      aliasName: intakeData?.aliasName || '',
+    },
+    files: documents,
+    uploadedReports: documents,
+    attachments: documents,
+  };
+}
+
+async function uploadAppointmentDocuments(files = [], consultationId = 'chat') {
+  const uploads = [];
+  for (const file of files) {
+    if (file?.url || file?.file_url) {
+      uploads.push(file);
+      continue;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', `mens-health/appointments/${consultationId}`);
+    formData.append('doc_type', 'appointment_document');
+    try {
+      const uploaded = await uploadApi.uploadSingleFile(formData);
+      uploads.push({
+        name: uploaded.filename || file.name,
+        size: uploaded.size || file.size || 0,
+        type: file.type || uploaded.format || '',
+        url: uploaded.url,
+        file_url: uploaded.url,
+        download_url: uploaded.download_url || uploaded.url,
+        public_id: uploaded.public_id,
+      });
+    } catch (error) {
+      console.error('Unable to upload chat appointment document:', error);
+    }
+  }
+  return uploads;
+}
 
 // ============================================================================
 // PROGRESS INDICATOR (Copied from Video.jsx)
@@ -100,10 +130,9 @@ function ProgressIndicator({ currentStep }) {
     { num: 2, label: 'Payment' },
     { num: 3, label: 'Consult' }
   ];
-
   return (
     <div className="bg-white border-b border-gray-200 z-40 shadow-sm">
-      <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
         <div className="flex items-center justify-between">
           {steps.map((step, idx) => (
             <React.Fragment key={step.num}>
@@ -146,12 +175,302 @@ function ProgressIndicator({ currentStep }) {
   );
 }
 
+function createFrontendPaymentId(prefix = 'chat') {
+  return `rzp_demo_${prefix}_${Date.now()}`;
+}
+
+function LegacyFrontendRazorpayModal({ amount, doctorName, consultType = 'Chat', customerEmail, customerPhone, onSuccess, onDismiss }) {
+  const [method, setMethod] = useState('UPI');
+  const [status, setStatus] = useState('idle');
+
+  const methods = ['UPI', 'Card', 'Net Banking', 'Wallet'];
+
+  const handlePay = () => {
+    setStatus('processing');
+    setTimeout(() => {
+      setStatus('success');
+      setTimeout(() => {
+        onSuccess(createFrontendPaymentId(consultType.toLowerCase()));
+      }, 700);
+    }, 1000);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 px-4 py-6">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+        <div className="bg-gradient-to-br from-slate-900 to-teal-700 px-5 py-4 text-white">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-white/70">Demo payment</p>
+              <h3 className="mt-1 text-xl font-extrabold">Men&apos;s Health Platform</h3>
+            </div>
+            <button
+              type="button"
+              onClick={onDismiss}
+              disabled={status === 'processing'}
+              className="h-9 w-9 rounded-full bg-white/15 text-2xl leading-none text-white hover:bg-white/25 disabled:opacity-50"
+              aria-label="Close payment"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div className="p-5">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-bold text-slate-500">{consultType} Consultation</p>
+            <p className="mt-1 text-base font-extrabold text-slate-900">{doctorName || 'Assigned Doctor'}</p>
+            <div className="mt-4 flex items-end justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Amount payable</span>
+              <span className="text-3xl font-black text-slate-900">₹{amount}</span>
+            </div>
+          </div>
+
+          <p className="mt-5 mb-3 text-sm font-extrabold text-slate-800">Choose payment method</p>
+          <div className="grid gap-2">
+            {methods.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setMethod(item)}
+                disabled={status !== 'idle'}
+                className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-all disabled:cursor-not-allowed ${
+                  method === item
+                    ? 'border-[#00b8a7] bg-[#00b8a7]/10'
+                    : 'border-slate-200 bg-white hover:border-[#00b8a7]/50'
+                }`}
+              >
+                <span className="font-bold text-slate-900">{item}</span>
+                <span className={`h-4 w-4 rounded-full border-2 shadow-[inset_0_0_0_4px_white] ${
+                  method === item ? 'border-[#00b8a7] bg-[#00b8a7]' : 'border-slate-300 bg-white'
+                }`} />
+              </button>
+            ))}
+          </div>
+
+          {(customerEmail || customerPhone) && (
+            <div className="mt-4 text-xs leading-5 text-slate-500">
+              {customerEmail && <p>Email: {customerEmail}</p>}
+              {customerPhone && <p>Phone: {customerPhone}</p>}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handlePay}
+            disabled={status !== 'idle'}
+            className={`mt-5 flex w-full items-center justify-center rounded-xl px-5 py-3.5 text-base font-black text-white shadow-lg transition-all ${
+              status === 'success'
+                ? 'bg-green-600'
+                : 'bg-[#00b8a7] shadow-[#00b8a7]/25 hover:bg-[#00897b]'
+            } disabled:cursor-wait disabled:opacity-90`}
+          >
+            {status === 'processing' && (
+              <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            )}
+            {status === 'idle' && `Pay ₹${amount}`}
+            {status === 'processing' && `Processing ${method} payment...`}
+            {status === 'success' && 'Payment successful'}
+          </button>
+
+          <p className="mt-3 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
+            Frontend only demo payment.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FrontendRazorpayModal({ amount, doctorName, consultType = 'Chat', customerEmail, customerPhone, onSuccess, onDismiss }) {
+  const [method, setMethod] = useState('Cards');
+  const [status, setStatus] = useState('idle');
+
+  const methods = [
+    { label: 'Cards', icons: ['VISA', 'MC', 'RUP'] },
+    { label: 'UPI', icons: ['BHIM', 'GPay', 'Paytm'] },
+    { label: 'Netbanking', icons: ['SBI', 'HDFC', 'ICICI'] },
+    { label: 'Wallet', icons: ['Mob', 'Paytm', 'Mobi'] },
+    { label: 'Pay Later', icons: ['Simpl', 'Lazy', 'Post'] },
+  ];
+
+  const handlePay = () => {
+    setStatus('processing');
+    setTimeout(() => {
+      setStatus('success');
+      setTimeout(() => {
+        onSuccess(createFrontendPaymentId(consultType.toLowerCase()));
+      }, 700);
+    }, 1000);
+  };
+
+  const renderPaymentForm = () => {
+    if (method === 'Cards') {
+      return (
+        <>
+          <h4 className="mb-5 text-lg font-semibold text-slate-700">Add a new card</h4>
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <input className="h-14 w-full border-b border-slate-200 px-5 text-lg outline-none placeholder:text-slate-400" placeholder="Card Number" inputMode="numeric" disabled={status !== 'idle'} />
+            <div className="grid grid-cols-2">
+              <input className="h-14 border-r border-slate-200 px-5 text-lg outline-none placeholder:text-slate-400" placeholder="MM / YY" inputMode="numeric" disabled={status !== 'idle'} />
+              <input className="h-14 px-5 text-lg outline-none placeholder:text-slate-400" placeholder="CVV" inputMode="numeric" disabled={status !== 'idle'} />
+            </div>
+          </div>
+          <label className="mt-7 flex items-center gap-3 text-base text-slate-600">
+            <input type="checkbox" className="h-5 w-5 rounded border-slate-300" disabled={status !== 'idle'} />
+            Save this card as per RBI guidelines
+          </label>
+        </>
+      );
+    }
+
+    if (method === 'UPI') {
+      return (
+        <>
+          <h4 className="mb-5 text-lg font-semibold text-slate-700">Pay using UPI</h4>
+          <input className="h-14 w-full rounded-lg border border-slate-200 px-5 text-lg outline-none placeholder:text-slate-400" placeholder="Enter UPI ID" disabled={status !== 'idle'} />
+          <p className="mt-3 text-sm text-slate-500">Example: mobile@upi</p>
+        </>
+      );
+    }
+
+    if (method === 'Netbanking') {
+      return (
+        <>
+          <h4 className="mb-5 text-lg font-semibold text-slate-700">Select your bank</h4>
+          <div className="grid grid-cols-2 gap-3">
+            {['SBI', 'HDFC Bank', 'ICICI Bank', 'Axis Bank'].map((bank) => (
+              <button key={bank} type="button" disabled={status !== 'idle'} className="rounded-lg border border-slate-200 bg-white px-4 py-4 text-left font-semibold text-slate-700 hover:border-[#23418f] hover:bg-slate-50 disabled:opacity-70">
+                {bank}
+              </button>
+            ))}
+          </div>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <h4 className="mb-5 text-lg font-semibold text-slate-700">{method}</h4>
+        <div className="grid grid-cols-2 gap-3">
+          {['Paytm', 'PhonePe', 'Amazon Pay', 'Mobikwik'].map((wallet) => (
+            <button key={wallet} type="button" disabled={status !== 'idle'} className="rounded-lg border border-slate-200 bg-white px-4 py-4 text-left font-semibold text-slate-700 hover:border-[#23418f] hover:bg-slate-50 disabled:opacity-70">
+              {wallet}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 px-3 py-4">
+      <div className="flex h-[min(720px,94vh)] w-full max-w-[1250px] overflow-hidden rounded-xl bg-white shadow-2xl">
+        <aside className="relative hidden w-[380px] shrink-0 overflow-hidden bg-[#23418f] p-5 text-white md:block">
+          <div className="flex items-center gap-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl font-black text-[#23418f]">MH</div>
+            <h3 className="text-2xl font-extrabold">Men&apos;s Health</h3>
+          </div>
+
+          <div className="mt-5 rounded-lg bg-white/95 p-5 text-slate-900">
+            <p className="text-lg font-medium">Price Summary</p>
+            <p className="mt-5 text-3xl font-black">₹{amount}</p>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between rounded-lg bg-white/95 px-5 py-4 text-slate-900">
+            <div>
+              <p className="text-sm text-slate-500">Using as</p>
+              <p className="text-lg font-semibold">{customerPhone || '+91 83829 98889'}</p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-[#23418f]" />
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 h-56 bg-[#19347b]" style={{ clipPath: 'polygon(0 45%, 100% 0, 100% 100%, 0 100%)' }} />
+          <div className="absolute bottom-28 left-24 h-28 w-16 rounded-t-3xl bg-white shadow-lg">
+            <div className="mx-auto mt-5 h-16 w-3 rounded-full bg-[#00b8a7]" />
+          </div>
+          <div className="absolute bottom-5 left-5 text-sm font-semibold text-white/75">
+            Demo payment
+          </div>
+        </aside>
+
+        <main className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-5">
+            <div className="md:hidden">
+              <p className="text-sm font-semibold text-slate-500">Payable</p>
+              <p className="text-xl font-black text-slate-900">₹{amount}</p>
+            </div>
+            <h3 className="flex-1 text-center text-lg font-bold text-slate-700">Payment Options</h3>
+            <div className="flex items-center gap-4 text-slate-500">
+              <button type="button" className="text-2xl leading-none" aria-label="More options">...</button>
+              <button type="button" onClick={onDismiss} disabled={status === 'processing'} className="text-2xl leading-none hover:text-slate-900 disabled:opacity-50" aria-label="Close payment">x</button>
+            </div>
+          </header>
+
+          <div className="grid min-h-0 flex-1 md:grid-cols-[313px_1fr]">
+            <section className="border-r border-slate-100 bg-[#eef3fb]">
+              {methods.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => setMethod(item.label)}
+                  disabled={status !== 'idle'}
+                  className={`flex h-[88px] w-full items-center justify-between px-5 text-left transition-colors disabled:cursor-not-allowed ${method === item.label ? 'bg-white' : 'hover:bg-white/60'}`}
+                >
+                  <span className="text-lg font-semibold text-slate-900">{item.label}</span>
+                  <span className="flex items-center -space-x-1">
+                    {item.icons.map((icon) => (
+                      <span key={icon} className="flex h-7 min-w-7 items-center justify-center rounded-full border border-white bg-white px-1 text-[8px] font-black text-[#23418f] shadow-sm">
+                        {icon}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              ))}
+            </section>
+
+            <section className="overflow-y-auto bg-white p-7 md:p-8">
+              <div className="mb-7 rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 md:hidden">
+                <p className="text-sm font-bold text-slate-500">{consultType} Consultation</p>
+                <p className="mt-1 font-extrabold text-slate-900">{doctorName || 'Assigned Doctor'}</p>
+              </div>
+
+              {renderPaymentForm()}
+
+              <button
+                type="button"
+                onClick={handlePay}
+                disabled={status !== 'idle'}
+                className={`mt-10 flex h-14 w-full items-center justify-center rounded-lg text-lg font-black text-white transition-colors ${status === 'success' ? 'bg-green-600' : 'bg-[#050b18] hover:bg-[#111827]'} disabled:cursor-wait disabled:opacity-90`}
+              >
+                {status === 'processing' && <span className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+                {status === 'idle' && 'Continue'}
+                {status === 'processing' && 'Processing payment...'}
+                {status === 'success' && 'Payment successful'}
+              </button>
+
+              <div className="mt-8 text-sm text-slate-500">
+                <p className="font-semibold text-slate-700">{consultType} Consultation</p>
+                <p>{doctorName || 'Assigned Doctor'}</p>
+                {(customerEmail || customerPhone) && (
+                  <p className="mt-2">
+                    {customerEmail || 'patient@demo.com'}
+                    {customerPhone ? ` | ${customerPhone}` : ''}
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
 // ============================================================================
 // STEP 1: INTAKE FORM (Copied from Video.jsx)
 // ============================================================================
-function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
-  const { isAuthenticated, user } = useAuth();
-
+function Step1_IntakeAuth({ onComplete, initialData }) {
   // Consultation mode: 'instant' or 'scheduled'
   const [consultationMode, setConsultationMode] = useState(initialData?.consultationType || 'instant');
   const [selectedDate, setSelectedDate] = useState(initialData?.scheduleDate || '');
@@ -159,9 +478,9 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
 
   // Intake form state
   const [intakeData, setIntakeData] = useState({
-    phoneNumber: initialData?.phoneNumber || user?.phone || '',
-    fullName: initialData?.fullName || user?.name || '',
-    email: initialData?.email || user?.email || '',
+    phoneNumber: initialData?.phoneNumber || '',
+    fullName: initialData?.fullName || '',
+    email: initialData?.email || '',
     age: initialData?.age || '',
     dob: initialData?.dob || '',
     gender: initialData?.gender || 'Male',
@@ -222,12 +541,6 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
 
   // Validate and submit
   const handleSubmit = async () => {
-    // Check authentication first
-    if (!isAuthenticated) {
-      onRequireAuth?.();
-      return;
-    }
-
     const newErrors = {};
     if (!intakeData.phoneNumber || intakeData.phoneNumber.length !== 10) newErrors.phoneNumber = 'Valid 10-digit phone required';
     if (!intakeData.concernCategory) newErrors.concernCategory = 'Please select a concern category';
@@ -253,20 +566,69 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
         date: selectedDate,
         time: selectedTime,
       });
+      const consultationId = `chat-${Date.now()}`;
+      const uploadedDocuments = await uploadAppointmentDocuments(intakeData.files, consultationId);
+      const fallbackDocuments = intakeData.files.map((file, index) => ({
+        name: file?.name || `uploaded-file-${index + 1}`,
+        size: file?.size || 0,
+        type: file?.type || '',
+        lastModified: file?.lastModified || null,
+      }));
+      const documents = uploadedDocuments.length > 0 ? uploadedDocuments : fallbackDocuments;
       const submissionIntakeData = {
         ...intakeData,
+        consultation_id: consultationId,
+        files: documents,
+        uploadedReports: documents,
         consultationType: requestPayload.type,
         scheduleDate: requestPayload.date || '',
         scheduleTime: requestPayload.time || '',
       };
 
-      // Call auto_assign_doctor API
-      const doctor = await autoAssignDoctor(submissionIntakeData);
+      let intakeResponse = null;
+      try {
+        intakeResponse = await chatConsultationApi.submitIntake(submissionIntakeData);
+      } catch (error) {
+        console.error('Chat intake API failed, using local fallback flow:', error);
+      }
+      let doctor = normalizeChatDoctor(intakeResponse?.recommended_doctor);
+
+      if (!doctor) {
+        try {
+          const availableResponse = await chatConsultationApi.getAvailableDoctors({
+            concern_category_id: submissionIntakeData.concernCategory,
+            preferred_language: submissionIntakeData.language,
+            city: submissionIntakeData.city,
+            instant_enabled: requestPayload.type !== 'scheduled',
+          });
+          doctor = normalizeChatDoctor(availableResponse?.doctors?.[0]);
+        } catch (error) {
+          console.error('Chat doctor lookup failed:', error);
+        }
+      }
 
       if (doctor) {
+        const isBackendConsultation = Boolean(intakeResponse?.consultation_id);
+        const nextConsultationId = intakeResponse?.consultation_id || consultationId;
+        const doctorRequest = createDoctorConsultationRequest({
+          id: nextConsultationId,
+          consultationId: nextConsultationId,
+          type: 'Chat',
+          doctor,
+          intakeData: submissionIntakeData,
+          schedule: requestPayload.type === 'scheduled'
+            ? { date: requestPayload.date, time: requestPayload.time }
+            : null,
+          status: requestPayload.type === 'scheduled' ? 'scheduled' : 'awaiting_payment',
+          paymentStatus: 'pending',
+        });
         const appointmentData = await buildLatestAppointmentData(submissionIntakeData, 'Chat');
         saveLatestAppointment(appointmentData);
         onComplete({
+          consultationId: nextConsultationId,
+          isBackendConsultation,
+          backendIntake: intakeResponse,
+          doctorRequestId: doctorRequest.id,
           type: requestPayload.type,
           intakeData: submissionIntakeData,
           requestPayload,
@@ -276,11 +638,11 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
             : null,
         });
       } else {
-        setErrors({ submit: 'Unable to assign a doctor. Please try again.' });
+        setErrors({ submit: 'No chat doctor is available right now. Please try again later.' });
       }
     } catch (error) {
-      console.error('Error assigning doctor:', error);
-      setErrors({ submit: 'Something went wrong. Please try again.' });
+      console.error('Error submitting chat intake:', error);
+      setErrors({ submit: error.message || 'Something went wrong. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -605,6 +967,12 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
             )}
           </div>
 
+          {errors.submit && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              {errors.submit}
+            </div>
+          )}
+
           {/* Submit Button */}
           <button
             onClick={handleSubmit}
@@ -632,32 +1000,145 @@ function Step1_IntakeAuth({ onComplete, initialData, onRequireAuth }) {
 // ============================================================================
 // STEP 2: DOCTOR PREVIEW + PAYMENT (Copied from Video.jsx)
 // ============================================================================
-function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, onComplete, onBack }) {
-  const [paymentMethod, setPaymentMethod] = useState('free');
+function Step2_DoctorPayment({
+  consultationId,
+  doctor,
+  intakeData,
+  consultationType,
+  schedule,
+  isBackendConsultation = false,
+  onComplete,
+  onBack,
+}) {
+  const [isFreeOfferAvailable, setIsFreeOfferAvailable] = useState(() => isFirstConsultationOfferAvailable());
+  const [paymentMethod, setPaymentMethod] = useState(() => (isFirstConsultationOfferAvailable() ? 'free' : 'now'));
   const [isProcessing, setIsProcessing] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const [severity, setSeverity] = useState(intakeData?.severity || 'Medium');
 
-  const handlePayment = () => {
-    if (paymentMethod === 'free') {
-      setShowConfirm(true);
-      setTimeout(() => {
-        onComplete({ paymentId: 'free-consultation', status: 'success' });
-      }, 2000);
+  const completeBackendPayment = async (paymentResult) => {
+    let paymentResponse = null;
+    if (isBackendConsultation) {
+      try {
+        paymentResponse = await chatConsultationApi.savePayment(consultationId, {
+          ...paymentResult,
+          razorpay_payment_id: paymentResult.paymentId,
+          razorpay_order_id: paymentResult.orderId,
+          razorpay_signature: paymentResult.signature,
+          amount: paymentResult.amount,
+          severity,
+        });
+      } catch (error) {
+        console.error('Chat backend payment save failed, continuing with local payment result:', error);
+      }
+    }
+    const nextDoctor = normalizeChatDoctor(paymentResponse?.assigned_doctor) || doctor;
+    let sessionResponse = null;
+    const canCreateBackendSession = Boolean(
+      isBackendConsultation &&
+      paymentResponse?.payment_status === 'success' &&
+      paymentResponse?.assigned_doctor &&
+      consultationType !== 'scheduled'
+    );
+
+    if (canCreateBackendSession) {
+      try {
+        sessionResponse = await chatConsultationApi.createSession(consultationId);
+      } catch (error) {
+        console.error('Chat session create failed, continuing with local session:', error);
+      }
+    }
+
+    onComplete({
+      ...paymentResult,
+      backendPayment: paymentResponse || { payment_status: 'success', assigned_doctor: nextDoctor },
+      session: sessionResponse,
+      assignedDoctor: nextDoctor,
+      consultationId: paymentResponse?.consultation_id || consultationId,
+      isBackendConsultation: Boolean(paymentResponse?.consultation_id),
+      isBackendSessionReady: Boolean(sessionResponse?.room_id || sessionResponse?.chat_room_id || sessionResponse?.consultation_id),
+      severity,
+    });
+  };
+
+  const handlePayment = async (selectedMethod = paymentMethod) => {
+    if (isProcessing) return;
+    setPaymentError('');
+
+    if (selectedMethod === 'free') {
+      if (!isFreeOfferAvailable) {
+        setPaymentMethod('now');
+        return;
+      }
+
+      setIsProcessing(true);
+      try {
+        const paymentResult = {
+          paymentId: 'free-consultation',
+          status: 'success',
+          amount: 0,
+          paymentMethod: 'free',
+          payment_method: 'free',
+          severity,
+        };
+        await completeBackendPayment(paymentResult);
+        markFirstConsultationBooked('chat-free');
+        setIsFreeOfferAvailable(false);
+      } catch (error) {
+        console.error('Chat payment save failed:', error);
+        setPaymentError(error.message || 'Unable to save payment. Please try again.');
+      } finally {
+        setIsProcessing(false);
+      }
+      return;
+    }
+
+    const amount = Number(doctor?.price);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError('Doctor fee is not valid. Please go back and select the doctor again.');
       return;
     }
 
     setIsProcessing(true);
     openRazorpay({
-      amount: doctor.price,
+      amount,
       doctorName: doctor.name,
       consultType: 'Chat',
-      onSuccess: (paymentId) => {
-        setIsProcessing(false);
-        onComplete({ paymentId, status: 'success' });
+      consultationId,
+      doctorId: doctor.id,
+      customerName: intakeData?.fullName || intakeData?.aliasName || 'Patient',
+      customerEmail: intakeData?.email || 'patient@demo.com',
+      customerPhone: intakeData?.phoneNumber || '8382998889',
+      onSuccess: async ({ paymentId, orderId, signature }) => {
+        const paymentResult = {
+          paymentId,
+          orderId,
+          signature,
+          status: 'success',
+          amount,
+          paymentMethod: 'razorpay',
+          payment_method: 'razorpay',
+          severity,
+        };
+        try {
+          await completeBackendPayment(paymentResult);
+          markFirstConsultationBooked('chat-paid');
+          setIsFreeOfferAvailable(false);
+        } catch (error) {
+          console.error('Chat payment save failed:', error);
+          setPaymentError(error.message || 'Unable to verify payment. Please contact support.');
+        } finally {
+          setIsProcessing(false);
+        }
       },
       onDismiss: () => {
         setIsProcessing(false);
-      }
+      },
+      onError: (error) => {
+        console.error('Razorpay error:', error);
+        setPaymentError(error?.message || 'Payment failed. Please try again.');
+        setIsProcessing(false);
+      },
     });
   };
 
@@ -673,11 +1154,17 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
 
         {/* Doctor Info - Compact */}
         <div className="flex gap-4 mb-6 pb-6 border-b border-gray-100">
-          <img
-            src={doctor.image}
-            alt={doctor.name}
-            className="w-20 h-20 rounded-xl object-cover"
-          />
+          {doctor.image ? (
+            <img
+              src={doctor.image}
+              alt={doctor.name}
+              className="w-20 h-20 rounded-xl object-cover"
+            />
+          ) : (
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-xl font-bold text-teal-700">
+              {doctor.initials || 'DR'}
+            </div>
+          )}
           <div className="flex-1">
             <h3 className="text-lg font-bold text-gray-900">{doctor.name}</h3>
             <p className="text-gray-600 text-sm">{doctor.specialty}</p>
@@ -720,9 +1207,9 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
               {['Mild', 'Medium', 'High', 'Severe'].map((level) => (
                 <button
                   key={level}
-                  onClick={() => setIntakeData({ ...intakeData, severity: level })}
+                  onClick={() => setSeverity(level)}
                   className={`px-4 py-2 rounded-full border-2 text-sm font-medium transition-all ${
-                    intakeData.severity === level
+                    severity === level
                       ? 'border-[#00b8a7] bg-[#00b8a7] text-white'
                       : 'border-gray-200 hover:border-[#00b8a7]/50'
                   }`}
@@ -763,11 +1250,14 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
           <div className="space-y-2">
             {/* Free */}
             <button
-              onClick={() => setPaymentMethod('free')}
+              onClick={() => isFreeOfferAvailable && setPaymentMethod('free')}
+              disabled={!isFreeOfferAvailable || isProcessing}
               className={`w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all ${
                 paymentMethod === 'free'
                   ? 'border-[#00b8a7] bg-[#00b8a7]/5'
-                  : 'border-gray-200 hover:border-gray-300'
+                  : isFreeOfferAvailable
+                    ? 'border-gray-200 hover:border-gray-300'
+                    : 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -778,7 +1268,7 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">🎉 First Consultation FREE</p>
-                  <p className="text-xs text-gray-500">Start at no cost</p>
+                  <p className="text-xs text-gray-500">{isFreeOfferAvailable ? 'Start at no cost' : 'Available only on first booking'}</p>
                 </div>
               </div>
               <span className="font-bold text-green-600">₹0</span>
@@ -801,13 +1291,19 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">💳 Pay Now</p>
-                  <p className="text-xs text-gray-500">Priority support</p>
+                  <p className="text-xs text-gray-500">Demo payment only</p>
                 </div>
               </div>
               <span className="font-bold text-gray-900">₹{doctor.price}</span>
             </button>
           </div>
         </div>
+
+        {paymentError && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            {paymentError}
+          </div>
+        )}
 
         {/* Buttons */}
         <div className="flex gap-3">
@@ -818,16 +1314,16 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
             Back
           </button>
           <button
-            onClick={handlePayment}
+            onClick={() => handlePayment()}
             disabled={isProcessing}
-            className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50"
+            className="flex-1 bg-[#00b8a7] text-white py-2.5 rounded-lg font-bold hover:bg-[#00897b] disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {isProcessing ? 'Processing...' : paymentMethod === 'free' ? 'Start Free Consultation' : `Pay ₹${doctor.price}`}
           </button>
         </div>
 
-        <p className="text-center text-xs text-gray-400 mt-4">
-          Secure payment powered by Razorpay
+        <p className="text-center text-[10px] text-gray-400 mt-4 uppercase tracking-widest font-bold">
+          Demo payment only. Razorpay opens in test mode.
         </p>
       </div>
     </div>
@@ -838,41 +1334,6 @@ function Step2_DoctorPayment({ doctor, intakeData, consultationType, schedule, o
 // CONSULTATION LANDING PAGE
 // ============================================================================
 function ConsultationLandingPage({ onStartConsultation }) {
-  const [activeFAQ, setActiveFAQ] = useState(null);
-
-  const faqs = [
-    {
-      id: 1,
-      question: "How does the chat consultation work?",
-      answer: "Describe your health concern in the chat. An available specialist responds with medical advice, diagnosis, and treatment plan. You can continue chatting for follow-ups. All messages are encrypted and stored securely."
-    },
-    {
-      id: 2,
-      question: "How long do I wait for a response?",
-      answer: "Average response time is 1-2 hours. Our doctors check and respond to messages throughout the day. Urgent concerns may get faster responses. All responses include detailed diagnosis and treatment recommendations."
-    },
-    {
-      id: 3,
-      question: "How is my privacy protected?",
-      answer: "All consultations are encrypted end-to-end. Only verified specialists can access your health records. You remain anonymous throughout the process if you choose."
-    },
-    {
-      id: 4,
-      question: "Can I send photos or test reports through chat?",
-      answer: "Yes! You can attach photos, test reports, and medical documents directly in the chat. This helps doctors diagnose accurately. All files are encrypted and stored securely in your account."
-    },
-    {
-      id: 5,
-      question: "How do follow-up chats work?",
-      answer: "After your initial consultation, you can continue chatting with your doctor for follow-ups, doubts, or new concerns. All conversations are linked to your medical record for continuity of care."
-    },
-    {
-      id: 6,
-      question: "What payment methods are accepted?",
-      answer: "We accept all major credit/debit cards, UPI, net banking, and digital wallets. Payment is secure and encrypted."
-    }
-  ];
-
   const testimonials = [
     {
       name: "Amit Kumar",
@@ -898,7 +1359,7 @@ function ConsultationLandingPage({ onStartConsultation }) {
     <div className="min-h-screen bg-white">
       {/* Hero Section - Compact with Background Image */}
       <div className="relative text-white px-3 sm:px-6 overflow-hidden min-h-[200px] sm:min-h-[260px] md:min-h-[320px] flex items-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1758691462848-31a39258dbd8?q=80&w=1332&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div className="absolute inset-0 bg-linear-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-teal-600/75 via-teal-500/72 to-emerald-600/70"></div>
         <div className="absolute top-3 sm:top-4 left-3 sm:left-6 z-20">
           <BackButton show={true} className="bg-white/10 text-white hover:bg-white/20 text-xs sm:text-sm px-2 py-1 sm:px-3 sm:py-2" />
         </div>
@@ -929,7 +1390,6 @@ function ConsultationLandingPage({ onStartConsultation }) {
               <div key={idx} className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all border border-slate-200">
                 <img src={item.image} alt={item.title} className="w-full h-40 object-cover" />
                 <div className="p-5">
-                  <div className="text-3xl mb-2">{item.icon}</div>
                   <h3 className="font-bold text-slate-900 mb-2 text-xl">{item.title}</h3>
                   <p className="text-slate-700 text-base mb-2">{item.desc}</p>
                   <p className="text-teal-600 font-semibold text-sm">{item.subdesc}</p>
@@ -1022,8 +1482,10 @@ function ConsultationLandingPage({ onStartConsultation }) {
         </div>
       </div>
 
-      {/* Common Health Issues We Treat */}
-      <div className="py-12 px-6 bg-white">
+      <MensHealthIssuesSection className="bg-white" />
+
+      {/* Previous compact health issue cards hidden; shared full issue list is shown above. */}
+      <div className="hidden">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 text-center">Health Issues We Specialize In</h2>
           <p className="text-center text-slate-700 text-sm sm:text-base mb-8 sm:mb-12 max-w-3xl mx-auto font-medium px-2">Our specialists treat a wide range of men's health concerns with proven expertise and discreet service.</p>
@@ -1098,22 +1560,10 @@ function AssignDoctorPage({ onDoctorAssigned }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Simulate finding an available doctor from backend
-    const findAvailableDoctor = setTimeout(() => {
-      const availableDoctors = DOCTORS.filter(doc => doc.available);
-      
-      if (availableDoctors.length > 0) {
-        // Auto-assign a random available doctor
-        const randomDoctor = availableDoctors[Math.floor(Math.random() * availableDoctors.length)];
-        // Auto-proceed without showing doctor details
-        onDoctorAssigned(randomDoctor);
-      } else {
-        setError('No doctors available right now. Please try again later.');
-        setIsSearching(false);
-      }
-    }, 2000); // Simulate 2-second backend search
+    setError('No doctors available right now. Please try again later.');
+    setIsSearching(false);
 
-    return () => clearTimeout(findAvailableDoctor);
+    return undefined;
   }, [onDoctorAssigned]);
 
   return (
@@ -1298,25 +1748,17 @@ function ConsultationBookingPage({ doctor, onBack, onConfirm }) {
 // ============================================================================
 // PAYMENT PAGE
 // ============================================================================
-function PaymentPage({ doctor, mode, date, time, onBack, onPaymentSuccess }) {
+function PaymentPage({ doctor, onBack, onPaymentSuccess }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('free');
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handlePaymentNow = () => {
     setIsProcessing(true);
-    openRazorpay({
-      amount: doctor.price,
-      doctorName: doctor.name,
-      consultType: 'Chat',
-      onSuccess: (paymentId) => {
-        setIsProcessing(false);
-        onPaymentSuccess(paymentId);
-      },
-      onDismiss: () => {
-        setIsProcessing(false);
-      },
-    });
+    setTimeout(() => {
+      setIsProcessing(false);
+      onPaymentSuccess(createFrontendPaymentId('chat'));
+    }, 1200);
   };
 
   const handlePayLater = () => {
@@ -1900,7 +2342,7 @@ function OTPVerificationPage({ phoneNumber, onVerified, onBack }) {
 // ============================================================================
 // CHAT INTERFACE - WhatsApp Style Messages
 // ============================================================================
-const ChatInterface = ({ onEndCall, doctor, patientInfo }) => {
+const ChatInterface = ({ onEndCall, doctor }) => {
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -2168,28 +2610,87 @@ function ChatCompletionScreen({
 // ============================================================================
 // MAIN CHAT PAGE - Simplified with Video.jsx Steps
 // ============================================================================
+const CHAT_FLOW_STORAGE_KEY = 'chat_consultation_flow';
+
 export default function ChatPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { syncConsultation } = useConsultationRatings();
-  
+
+  const [persistedFlow] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CHAT_FLOW_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch (error) {
+      console.error('Error loading saved chat consultation:', error);
+      return null;
+    }
+  });
+
   // Simple step-based state: 'landing', 'intake', 'payment', 'chat'
-  const [step, setStep] = useState('landing');
-  const [assignedDoctor, setAssignedDoctor] = useState(null);
-  const [intakeData, setIntakeData] = useState(null);
-  const [paymentData, setPaymentData] = useState(null);
-  const [consultationType, setConsultationType] = useState('instant');
-  const [scheduleDetails, setScheduleDetails] = useState(null);
-  const [consultationId, setConsultationId] = useState(null);
+  const [step, setStep] = useState(() => persistedFlow?.step || 'landing');
+  const [assignedDoctor, setAssignedDoctor] = useState(() => persistedFlow?.assignedDoctor || null);
+  const [intakeData, setIntakeData] = useState(() => persistedFlow?.intakeData || null);
+  const [paymentData, setPaymentData] = useState(() => persistedFlow?.paymentData || null);
+  const [consultationType, setConsultationType] = useState(() => persistedFlow?.consultationType || 'instant');
+  const [scheduleDetails, setScheduleDetails] = useState(() => persistedFlow?.scheduleDetails || null);
+  const [consultationId, setConsultationId] = useState(() => persistedFlow?.consultationId || null);
+  const [isBackendConsultation, setIsBackendConsultation] = useState(() => Boolean(persistedFlow?.isBackendConsultation));
+  const [doctorRequestId, setDoctorRequestId] = useState(() => persistedFlow?.doctorRequestId || null);
+  const [consultationStatus, setConsultationStatus] = useState(() => persistedFlow?.consultationStatus || 'pending');
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  useEffect(() => {
+    if (step === 'landing') {
+      localStorage.removeItem(CHAT_FLOW_STORAGE_KEY);
+      return;
+    }
+
+    localStorage.setItem(CHAT_FLOW_STORAGE_KEY, JSON.stringify({
+      step,
+      assignedDoctor,
+      intakeData,
+      paymentData,
+      consultationType,
+      scheduleDetails,
+      consultationId,
+      isBackendConsultation,
+      doctorRequestId,
+      consultationStatus,
+    }));
+  }, [step, assignedDoctor, intakeData, paymentData, consultationType, scheduleDetails, consultationId, isBackendConsultation, doctorRequestId, consultationStatus]);
 
   // Handle "Consult Now" button click
   const handleStartConsultation = () => {
     if (!isAuthenticated) {
-      // User not authenticated - could show login modal here
-      alert('Please login to start consultation');
+      setPendingAction('startConsultation');
+      setShowLoginModal(true);
       return;
     }
+
+    startChatIntakeFlow();
+  };
+
+  const startChatIntakeFlow = () => {
+    setAssignedDoctor(null);
+    setIntakeData(null);
+    setPaymentData(null);
+    setConsultationType('instant');
+    setScheduleDetails(null);
+    setConsultationId(null);
+    setIsBackendConsultation(false);
+    setDoctorRequestId(null);
+    setConsultationStatus('pending');
     setStep('intake');
+  };
+
+  const handleLoginSuccess = () => {
+    setShowLoginModal(false);
+    if (pendingAction === 'startConsultation') {
+      startChatIntakeFlow();
+    }
+    setPendingAction(null);
   };
 
   // Handle Step 1 (Intake) completion
@@ -2199,24 +2700,63 @@ export default function ChatPage() {
     setAssignedDoctor(result.assignedDoctor);
     setConsultationType(result.type || 'instant');
     setScheduleDetails(result.schedule || null);
+    setConsultationId(result.consultationId || null);
+    setIsBackendConsultation(Boolean(result.isBackendConsultation));
+    setDoctorRequestId(result.doctorRequestId || null);
+    setConsultationStatus('awaiting_payment');
     setStep('payment');
   };
 
   // Handle Step 2 (Payment) completion
-  const handlePaymentComplete = (result) => {
+  const handlePaymentComplete = async (result) => {
     console.log('Payment completed:', result);
-    const nextConsultationId = consultationId || `chat-${Date.now()}`;
+    const nextConsultationId = result.consultationId || consultationId || `chat-${Date.now()}`;
+    const nextDoctorRequestId = doctorRequestId || nextConsultationId;
+    const nextDoctor = result.assignedDoctor || assignedDoctor;
+    updateDoctorRequestPayment(
+      nextDoctorRequestId,
+      result,
+      consultationType === 'scheduled' ? 'scheduled' : 'active'
+    );
 
-    setPaymentData(result);
+    setPaymentData({
+      ...result,
+      payment: {
+        payment_status: 'success',
+        assigned_doctor: nextDoctor,
+      },
+      session: result.session || (consultationType === 'scheduled' ? null : {
+        session_status: 'provider_assigned',
+      }),
+    });
+    setAssignedDoctor(nextDoctor);
     setConsultationId(nextConsultationId);
+    setIsBackendConsultation(Boolean(result.isBackendConsultation));
+    setConsultationStatus(consultationType === 'scheduled' ? 'scheduled' : 'provider_assigned');
+    try {
+      await patientApi.createAppointment(buildChatAppointmentPayload({
+        consultationId: nextConsultationId,
+        doctor: nextDoctor,
+        intakeData: intakeData?.uploadedReports?.length ? intakeData : {
+          ...(intakeData || {}),
+          files: intakeData?.files || [],
+          uploadedReports: intakeData?.uploadedReports || intakeData?.files || [],
+        },
+        consultationType,
+        scheduleDetails,
+        paymentData: result,
+      }));
+    } catch (error) {
+      console.error('Unable to add chat consultation to appointments:', error);
+    }
     syncConsultation({
       id: nextConsultationId,
       type: 'chat',
-      doctorId: assignedDoctor?.id,
-      doctorName: assignedDoctor?.name,
-      specialty: assignedDoctor?.specialty,
+      doctorId: nextDoctor?.id,
+      doctorName: nextDoctor?.name,
+      specialty: nextDoctor?.specialty,
       title: intakeData?.concernCategory || 'Chat consultation',
-      status: 'active',
+      status: consultationType === 'scheduled' ? 'scheduled' : 'active',
       createdAt: new Date().toISOString(),
     });
     setStep(consultationType === 'scheduled' ? 'completed' : 'chat');
@@ -2231,6 +2771,9 @@ export default function ChatPage() {
     setConsultationType('instant');
     setScheduleDetails(null);
     setConsultationId(null);
+    setIsBackendConsultation(false);
+    setDoctorRequestId(null);
+    setConsultationStatus('pending');
   };
 
   // Handle back from payment
@@ -2246,6 +2789,10 @@ export default function ChatPage() {
     setConsultationType('instant');
     setScheduleDetails(null);
     setConsultationId(null);
+    setIsBackendConsultation(false);
+    setDoctorRequestId(null);
+    setConsultationStatus('pending');
+    localStorage.removeItem(CHAT_FLOW_STORAGE_KEY);
   };
 
   // Handle end consultation
@@ -2264,6 +2811,24 @@ export default function ChatPage() {
     }
 
     setStep('completed');
+    setConsultationStatus('completed');
+  };
+
+  const handleChatRoomComplete = (finalDuration) => {
+    setConsultationStatus('completed');
+    if (consultationId) {
+      syncConsultation({
+        id: consultationId,
+        type: 'chat',
+        doctorId: assignedDoctor?.id,
+        doctorName: assignedDoctor?.name,
+        specialty: assignedDoctor?.specialty,
+        title: intakeData?.concernCategory || 'Chat consultation',
+        status: 'completed',
+        completedAt: new Date().toISOString(),
+        duration: finalDuration,
+      });
+    }
   };
 
   if (step === 'completed') {
@@ -2285,6 +2850,14 @@ export default function ChatPage() {
       {step === 'landing' && (
         <>
           <ConsultationLandingPage onStartConsultation={handleStartConsultation} />
+          <LoginModal
+            isOpen={showLoginModal}
+            onClose={() => {
+              setShowLoginModal(false);
+              setPendingAction(null);
+            }}
+            onSuccess={handleLoginSuccess}
+          />
           <Footer />
         </>
       )}
@@ -2293,7 +2866,7 @@ export default function ChatPage() {
       {step === 'intake' && (
         <div className="min-h-screen max-w-full mx-auto bg-gray-50">
           {/* Header with Step Indicator */}
-          <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
+          <div className="bg-white border-b border-gray-200">
             <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-4">
               <div className="flex max-w-full mx-auto items-center gap-4 mb-4">
                 <button
@@ -2315,7 +2888,6 @@ export default function ChatPage() {
             <Step1_IntakeAuth
               onComplete={handleIntakeComplete}
               initialData={intakeData}
-              onRequireAuth={() => alert('Please login to continue')}
             />
           </div>
         </div>
@@ -2325,7 +2897,7 @@ export default function ChatPage() {
       {step === 'payment' && assignedDoctor && intakeData && (
         <div className="min-h-screen bg-gray-50">
           {/* Header with Step Indicator */}
-          <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
+          <div className="bg-white border-b border-gray-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
               <div className="flex items-center gap-4 mb-4">
                 <button
@@ -2345,10 +2917,12 @@ export default function ChatPage() {
           {/* Step Content */}
           <div className="max-w-3xl mx-auto px-4 py-8">
             <Step2_DoctorPayment
+              consultationId={consultationId}
               doctor={assignedDoctor}
               intakeData={intakeData}
               consultationType={consultationType}
               schedule={scheduleDetails}
+              isBackendConsultation={isBackendConsultation}
               onComplete={handlePaymentComplete}
               onBack={handleBackFromPayment}
             />
@@ -2356,12 +2930,18 @@ export default function ChatPage() {
         </div>
       )}
 
-      {/* STEP 4: Chat Interface (existing Chat UI) */}
+      {/* STEP 3: Chat Consult Room */}
       {step === 'chat' && assignedDoctor && intakeData && (
-        <ChatInterface
+        <ChatConsultRoom
+          consultationId={consultationId}
           doctor={assignedDoctor}
-          patientInfo={intakeData}
-          onEndCall={handleEndConsultation}
+          intakeData={intakeData}
+          paymentData={paymentData}
+          initiallyCompleted={consultationStatus === 'completed'}
+          apiEnabled={Boolean(isBackendConsultation)}
+          onBack={() => setStep('payment')}
+          onBackHome={resetConsultation}
+          onConsultationComplete={handleChatRoomComplete}
         />
       )}
 
@@ -2389,7 +2969,6 @@ export default function ChatPage() {
                   <li>✓ Access your complete health records anytime</li>
                 </ul>
               </div>
-
               <div className="flex gap-3">
                 <button
                   onClick={handleEndConsultation}
@@ -2402,7 +2981,6 @@ export default function ChatPage() {
           </div>
         </div>
       )}
-      {step === 'landing' && <Footer />}
     </>
   );
 }

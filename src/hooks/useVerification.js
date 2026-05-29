@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
-import { authService, adminService } from '../services/api';
+import { useState, useCallback, useEffect } from 'react';
+import { authService } from '../services/api';
+import { adminApi } from '../apis/backendEndpoints';
 
 // ════════════════════════════════════════════════════════════════════════════
 // useVerification Hook
@@ -46,16 +47,16 @@ export function useAdminVerification() {
     setError(null);
     setSuccess(null);
 
-    const result = await adminService.verifyUser(userId, status, reason);
-
-    if (result.success) {
-      setSuccess(result.message);
-    } else {
-      setError(result.message);
+    try {
+      const data = await adminApi.updatePatientVerification(userId, { status, ...(reason ? { reason } : {}) });
+      setSuccess('Verification updated successfully');
+      setLoading(false);
+      return { success: true, data };
+    } catch (err) {
+      setError(err.message || 'Unable to update verification');
+      setLoading(false);
+      return { success: false, message: err.message || 'Unable to update verification' };
     }
-
-    setLoading(false);
-    return result;
   }, []);
 
   const clearMessages = useCallback(() => {
@@ -136,35 +137,69 @@ const MOCK_DOCTORS = [
 const MOCK_PATIENTS = [
   {
     id: 'pat_001',
+    alias: 'Patient-A1',
     name: 'Arjun Singh',
+    fullName: 'Arjun Singh',
     email: 'arjun.singh@gmail.com',
     phone: '+91-8765432100',
+    mobile: '+91-8765432100',
     city: 'Bangalore',
     dob: '1985-06-15',
     gender: 'male',
+    status: 'pending',
     medical_history: 'Diabetes Type 2, Hypertension',
     allergies: 'Penicillin, Sulfa drugs',
     language: 'English',
     anonymous_mode: false,
-    documents: ['Aadhar Card', 'Medical Records', 'Prescription'],
+    documents: [{ label: 'ID Proof', name: 'aadhar_arjun.pdf', url: '' }],
+    healthInfo: {
+      drinks: false,
+      smokes: false,
+      hasDisease: true,
+      diseaseDetail: 'Diabetes Type 2, Hypertension',
+      takesMedicine: true,
+      medicineDetail: 'Regular medication',
+    },
+    consent: {
+      agreeTerms: true,
+      agreeNotEmergency: true,
+    },
     created_at: '2026-04-12T09:20:00Z',
+    registrationDate: '2026-04-12T09:20:00Z',
     verification_status: 'pending',
     avatar: '👨'
   },
   {
     id: 'pat_002',
+    alias: 'Patient-B2',
     name: 'Sneha Patel',
+    fullName: 'Sneha Patel',
     email: 'sneha.patel@gmail.com',
     phone: '+91-8765432101',
+    mobile: '+91-8765432101',
     city: 'Pune',
     dob: '1990-03-22',
     gender: 'female',
+    status: 'pending',
     medical_history: 'Asthma, Migraine',
     allergies: 'Aspirin',
     language: 'Marathi',
     anonymous_mode: true,
-    documents: ['Aadhar Card', 'Health Insurance'],
+    documents: [{ label: 'ID Proof', name: 'aadhar_sneha.pdf', url: '' }],
+    healthInfo: {
+      drinks: false,
+      smokes: false,
+      hasDisease: true,
+      diseaseDetail: 'Asthma, Migraine',
+      takesMedicine: false,
+      medicineDetail: '',
+    },
+    consent: {
+      agreeTerms: true,
+      agreeNotEmergency: true,
+    },
     created_at: '2026-04-16T11:45:00Z',
+    registrationDate: '2026-04-16T11:45:00Z',
     verification_status: 'pending',
     avatar: '👩'
   },
@@ -202,24 +237,15 @@ export function useAdminUsers(userType = 'patients') {
     setError(null);
 
     try {
-      const status = filter === 'all' ? null : filter;
-      const result = userType === 'doctors'
-        ? await adminService.getDoctors(status)
-        : await adminService.getPatients(status);
-
-      if (result.success) {
-        setUsers(result.data);
-      } else {
-        // Use mock data as fallback
-        const mockData = userType === 'doctors' ? MOCK_DOCTORS : MOCK_PATIENTS;
-        setUsers(mockData);
-        setError(null);
-      }
+      const status = filter === 'all' || !filter ? 'all' : filter;
+      const params = { status_filter: status };
+      const data = userType === 'doctors'
+        ? await adminApi.getDoctorVerifications(params)
+        : await adminApi.getPatientVerifications(params);
+      setUsers(data.users || []);
     } catch (err) {
-      // Use mock data on error
-      const mockData = userType === 'doctors' ? MOCK_DOCTORS : MOCK_PATIENTS;
-      setUsers(mockData);
-      setError(null);
+      setUsers([]);
+      setError(err.message || 'Unable to load verification users');
     }
 
     setLoading(false);
@@ -231,23 +257,24 @@ export function useAdminUsers(userType = 'patients') {
   }, [fetchUsers]);
 
   const handleVerifyUser = useCallback(async (userId, status, reason = null) => {
-    const result = await adminService.verifyUser(userId, status, reason);
+    const payload = { status, ...(reason ? { reason } : {}) };
+    const data = userType === 'doctors'
+      ? await adminApi.updateDoctorVerification(userId, payload)
+      : await adminApi.updatePatientVerification(userId, payload);
 
-    if (result.success) {
-      // Update local state
-      setUsers(users.map(user =>
-        user.id === userId
-          ? {
-            ...user,
-            is_verified: status === 'approved',
-            verification_status: status,
-          }
-          : user
-      ));
+    setUsers(prevUsers => prevUsers.map(user =>
+      user.id === userId
+        ? { ...user, ...data, is_verified: status === 'approved', verification_status: status, status }
+        : user
+    ));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('admin-verification-updated', {
+        detail: { userType, userId, status },
+      }));
     }
 
-    return result;
-  }, [users]);
+    return { success: true, data };
+  }, [userType]);
 
   // Refresh on mount
   const refresh = useCallback(() => {
@@ -287,12 +314,11 @@ export function useDashboardStats() {
     setLoading(true);
     setError(null);
 
-    const result = await adminService.getDashboardStats();
-
-    if (result.success) {
-      setStats(result.data);
-    } else {
-      setError(result.message);
+    try {
+      const data = await adminApi.getDashboardStats();
+      setStats(data);
+    } catch (err) {
+      setError(err.message || 'Unable to load dashboard stats');
     }
 
     setLoading(false);
@@ -316,22 +342,47 @@ export function useAdminProfile() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
 
+  useEffect(() => {
+    let mounted = true;
+    const fetchProfile = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await adminApi.getProfile();
+        if (!mounted) return;
+        setProfile(data);
+        localStorage.setItem('user', JSON.stringify(data));
+      } catch (err) {
+        if (!mounted) return;
+        setError(err.message || 'Unable to load admin profile');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchProfile();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const updateProfile = useCallback(async (data) => {
     setLoading(true);
     setError(null);
     setSuccess(null);
 
-    const result = await adminService.updateAdminProfile(data);
-
-    if (result.success) {
-      setProfile(prev => ({ ...prev, ...data }));
-      setSuccess(result.message);
-    } else {
-      setError(result.message);
+    try {
+      const updatedProfile = await adminApi.updateProfile(data);
+      setProfile(updatedProfile);
+      localStorage.setItem('user', JSON.stringify(updatedProfile));
+      setSuccess('Profile updated successfully');
+      setLoading(false);
+      return { success: true, data: updatedProfile, message: 'Profile updated successfully' };
+    } catch (err) {
+      const message = err.message || 'Unable to update profile';
+      setError(message);
+      setLoading(false);
+      return { success: false, message };
     }
-
-    setLoading(false);
-    return result;
   }, []);
 
   const changePassword = useCallback(async (oldPassword, newPassword) => {
@@ -339,16 +390,21 @@ export function useAdminProfile() {
     setError(null);
     setSuccess(null);
 
-    const result = await adminService.changePassword(oldPassword, newPassword);
-
-    if (result.success) {
-      setSuccess(result.message);
-    } else {
-      setError(result.message);
+    try {
+      const result = await adminApi.changePassword({
+        currentPassword: oldPassword,
+        newPassword,
+        confirmPassword: newPassword,
+      });
+      setSuccess(result?.message || 'Password changed successfully');
+      setLoading(false);
+      return { success: true, ...(result || {}), message: result?.message || 'Password changed successfully' };
+    } catch (err) {
+      const message = err.message || 'Unable to change password';
+      setError(message);
+      setLoading(false);
+      return { success: false, message };
     }
-
-    setLoading(false);
-    return result;
   }, []);
 
   const clearMessages = useCallback(() => {

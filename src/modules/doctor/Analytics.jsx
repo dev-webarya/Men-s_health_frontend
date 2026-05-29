@@ -3,42 +3,30 @@ import { TrendingUp, BarChart3, Calendar } from 'lucide-react';
 
 const ANALYTICS_DATA = {
   thisMonth: {
-    consultations: 24,
-    earnings: 12890,
-    avgRating: 4.8,
-    patients: 18,
+    consultations: 0,
+    earnings: 0,
+    avgRating: 0,
+    patients: 0,
   },
   lastMonth: {
-    consultations: 19,
-    earnings: 9450,
-    avgRating: 4.7,
-    patients: 14,
+    consultations: 0,
+    earnings: 0,
+    avgRating: 0,
+    patients: 0,
   },
 };
 
-const CONSULTATION_STATS = [
-  { type: 'Video', count: 12, percentage: 50, color: 'bg-blue-500' },
-  { type: 'Audio', count: 8, percentage: 33, color: 'bg-emerald-500' },
-  { type: 'Chat', count: 4, percentage: 17, color: 'bg-purple-500' },
-];
+const CONSULTATION_STATS = [];
 
-const HOURLY_TRAFFIC = [
-  { hour: '09 AM', consultations: 2, earnings: 1398 },
-  { hour: '10 AM', consultations: 3, earnings: 1897 },
-  { hour: '11 AM', consultations: 2, earnings: 1198 },
-  { hour: '02 PM', consultations: 4, earnings: 2396 },
-  { hour: '03 PM', consultations: 3, earnings: 1497 },
-  { hour: '04 PM', consultations: 5, earnings: 2995 },
-  { hour: '05 PM', consultations: 5, earnings: 2995 },
-];
+const HOURLY_TRAFFIC = [];
 
 export default function DoctorAnalytics() {
   const [period, setPeriod] = useState('month');
   const data = ANALYTICS_DATA.thisMonth;
   const prevData = ANALYTICS_DATA.lastMonth;
   const growth = {
-    consultations: ((data.consultations - prevData.consultations) / prevData.consultations * 100).toFixed(0),
-    earnings: ((data.earnings - prevData.earnings) / prevData.earnings * 100).toFixed(0),
+    consultations: prevData.consultations ? ((data.consultations - prevData.consultations) / prevData.consultations * 100).toFixed(0) : 0,
+    earnings: prevData.earnings ? ((data.earnings - prevData.earnings) / prevData.earnings * 100).toFixed(0) : 0,
   };
 
   return (

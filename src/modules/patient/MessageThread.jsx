@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import ConsultationRatingAction from '../../components/common/ConsultationRatingAction';
 
 function formatTimestamp(value) {
@@ -15,7 +15,6 @@ function formatTimestamp(value) {
 export default function MessageThread({
   thread,
   onContinueConversation,
-  onConvert,
 }) {
   if (!thread) {
     return (
@@ -36,7 +35,6 @@ export default function MessageThread({
             <p className="mt-1 text-sm text-slate-500">{thread.doctor} • {thread.specialty}</p>
             <p className="mt-2 text-xs text-slate-400">{thread.notificationLabel}</p>
             <p className="mt-2 text-sm text-slate-600">Response Window: {thread.responseWindow}</p>
-            <p className="mt-1 text-sm text-slate-600">Recommended Next Mode: {thread.recommendedMode}</p>
             <p className="mt-1 text-sm text-slate-600">Attachments: {thread.attachments?.length || 0}</p>
           </div>
           <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${thread.statusTone}`}>
@@ -91,26 +89,14 @@ export default function MessageThread({
       </div>
 
       <div className="border-t border-slate-100 p-5">
-        <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <button
             onClick={onContinueConversation}
             className="rounded-2xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
           >
             Continue conversation
           </button>
-          <div className="grid grid-cols-3 gap-2">
-            {['Video', 'Audio', 'Chat'].map((mode) => (
-              <button
-                key={mode}
-                onClick={() => onConvert?.(mode)}
-                className="inline-flex items-center justify-center gap-1 rounded-2xl border border-slate-200 px-3 py-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-              >
-                {mode}
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            ))}
-          </div>
-          <div className="md:self-center">
+          <div>
             <ConsultationRatingAction
               consultationId={thread.id}
               buttonClassName="inline-flex items-center rounded-2xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"

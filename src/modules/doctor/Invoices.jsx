@@ -1,47 +1,8 @@
 import React, { useState } from 'react';
 import { Download, Eye } from 'lucide-react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
 
-const INVOICES = [
-  {
-    id: 1,
-    invoiceNo: 'INV-DOC-20260410-001',
-    patient: 'User4729',
-    consultType: 'Video',
-    concern: 'Premature Ejaculation',
-    date: 'Apr 10, 2026',
-    amount: 699,
-    platformFee: 140,
-    netAmount: 559,
-    status: 'paid',
-    paymentMethod: 'UPI',
-  },
-  {
-    id: 2,
-    invoiceNo: 'INV-DOC-20260409-002',
-    patient: 'User8822',
-    consultType: 'Audio',
-    concern: 'Testosterone & Energy',
-    date: 'Apr 9, 2026',
-    amount: 499,
-    platformFee: 100,
-    netAmount: 399,
-    status: 'paid',
-    paymentMethod: 'Credit Card',
-  },
-  {
-    id: 3,
-    invoiceNo: 'INV-DOC-20260408-003',
-    patient: 'User5501',
-    consultType: 'Chat',
-    concern: 'Performance Anxiety',
-    date: 'Apr 8, 2026',
-    amount: 399,
-    platformFee: 80,
-    netAmount: 319,
-    status: 'paid',
-    paymentMethod: 'Net Banking',
-  },
-];
+const INVOICES = [];
 
 const STATUS_INFO = {
   paid: { label: 'Paid', cls: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' },
@@ -52,6 +13,7 @@ const STATUS_INFO = {
 export default function DoctorInvoices() {
   const [invoices] = useState(INVOICES);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const invoicePagination = usePagination(invoices, 10);
 
   const totalAmount = invoices.reduce((sum, inv) => sum + inv.netAmount, 0);
   const totalPaid = invoices.filter(inv => inv.status === 'paid').length;
@@ -100,7 +62,7 @@ export default function DoctorInvoices() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {invoices.map(inv => {
+            {invoicePagination.paginatedItems.map(inv => {
               const status = STATUS_INFO[inv.status];
               return (
                 <tr key={inv.id} className="hover:bg-slate-50 transition">
@@ -131,6 +93,7 @@ export default function DoctorInvoices() {
             })}
           </tbody>
         </table>
+        <Pagination {...invoicePagination} onPageChange={invoicePagination.setPage} />
       </div>
 
       {/* Invoice Detail Modal */}

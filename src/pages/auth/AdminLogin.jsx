@@ -14,12 +14,12 @@ export default function AdminLogin() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    const ok = await login(email, password, 'admin');
+    const result = await login(email, password, 'admin');
     setLoading(false);
-    if (ok) {
+    if (result?.success) {
       navigate('/admin');
     } else {
-      setError('Invalid admin credentials. Please check your email and password.');
+      setError(result?.message || 'Invalid admin credentials. Please check your email and password.');
     }
   };
 

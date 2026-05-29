@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mens-health-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mens-health-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - mens-health-network
+
+networks:
+  mens-health-network:
+    driver: bridge

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
-  Calendar, Clock, Video, Phone, MessageSquare, Mail, 
-  Zap, CheckCircle, XCircle, ChevronDown, ChevronUp,
-  Save, RotateCcw, Sun, Moon, AlertCircle
+  Clock, Video, Phone, MessageSquare, Mail, 
+  Zap, CheckCircle, Save, Sun, AlertCircle
 } from 'lucide-react';
+import { doctorApi } from '../../apis/backendEndpoints';
 
 const DAYS = [
   { key: 'Monday', label: 'Mon', full: 'Monday' },
@@ -28,20 +28,16 @@ const MODES = [
   { key: 'Message', icon: Mail, label: 'Messaging', color: 'bg-orange-500', lightColor: 'bg-orange-50 text-orange-700 border-orange-200' },
 ];
 
-const QUICK_TEMPLATES = [
-  { name: 'Full Week (9-5)', schedule: { Monday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Tuesday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Wednesday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Thursday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Friday: { active: true, instantEnabled: false, modes: ['Video', 'Audio', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '09:00 AM' && t <= '05:00 PM') }, Saturday: { active: false, instantEnabled: false, modes: [], slots: [] }, Sunday: { active: false, instantEnabled: false, modes: [], slots: [] } } },
-  { name: 'Weekends Only', schedule: { Monday: { active: false, instantEnabled: false, modes: [], slots: [] }, Tuesday: { active: false, instantEnabled: false, modes: [], slots: [] }, Wednesday: { active: false, instantEnabled: false, modes: [], slots: [] }, Thursday: { active: false, instantEnabled: false, modes: [], slots: [] }, Friday: { active: false, instantEnabled: false, modes: [], slots: [] }, Saturday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '06:00 PM') }, Sunday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '06:00 PM') } } },
-  { name: 'Evenings Only', schedule: { Monday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Tuesday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Wednesday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Thursday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Friday: { active: true, instantEnabled: false, modes: ['Video', 'Chat'], slots: TIME_SLOTS.filter(t => t >= '06:00 PM' && t <= '09:00 PM') }, Saturday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '08:00 PM') }, Sunday: { active: true, instantEnabled: true, modes: ['Video', 'Audio', 'Chat', 'Message'], slots: TIME_SLOTS.filter(t => t >= '10:00 AM' && t <= '08:00 PM') } } },
-];
+const QUICK_TEMPLATES = [];
 
 const initialSchedule = {
-  Monday:    { active: true,  instantEnabled: true,  modes: ['Video', 'Audio', 'Chat'], slots: ['09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM', '04:00 PM'] },
-  Tuesday:   { active: true,  instantEnabled: false, modes: ['Video', 'Chat'],          slots: ['09:00 AM', '10:00 AM', '11:00 AM', '02:00 PM', '03:00 PM', '04:00 PM'] },
-  Wednesday: { active: false, instantEnabled: false, modes: [],                         slots: [] },
-  Thursday:  { active: true,  instantEnabled: true,  modes: ['Video', 'Audio', 'Chat'], slots: ['10:00 AM', '10:30 AM', '11:00 AM', '02:00 PM', '02:30 PM', '03:00 PM', '04:00 PM', '05:00 PM'] },
-  Friday:    { active: true,  instantEnabled: false, modes: ['Audio', 'Chat'],          slots: ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM'] },
-  Saturday:  { active: true,  instantEnabled: true,  modes: ['Chat', 'Message'],        slots: ['10:00 AM', '11:00 AM', '12:00 PM', '02:00 PM'] },
-  Sunday:    { active: false, instantEnabled: false, modes: [],                         slots: [] },
+  Monday:    { active: false, instantEnabled: false, modes: [], slots: [] },
+  Tuesday:   { active: false, instantEnabled: false, modes: [], slots: [] },
+  Wednesday: { active: false, instantEnabled: false, modes: [], slots: [] },
+  Thursday:  { active: false, instantEnabled: false, modes: [], slots: [] },
+  Friday:    { active: false, instantEnabled: false, modes: [], slots: [] },
+  Saturday:  { active: false, instantEnabled: false, modes: [], slots: [] },
+  Sunday:    { active: false, instantEnabled: false, modes: [], slots: [] },
 };
 
 function Toggle({ checked, onChange, size = 'md' }) {
@@ -59,64 +55,157 @@ function Toggle({ checked, onChange, size = 'md' }) {
 
 export default function DoctorSchedule() {
   const [schedule, setSchedule] = useState(initialSchedule);
+  const [timeSlots, setTimeSlots] = useState([]);
+  const [quickTemplates, setQuickTemplates] = useState(QUICK_TEMPLATES);
   const [saved, setSaved] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState(null);
-  const [showTips, setShowTips] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [backendSynced, setBackendSynced] = useState(false);
 
-  const toggleDay = day => setSchedule(p => ({ 
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadSchedule() {
+      try {
+        const [options, savedSchedule] = await Promise.all([
+          doctorApi.getScheduleOptions().catch(() => null),
+          doctorApi.getSchedule(),
+        ]);
+        if (!mounted) return;
+        if (options?.timeSlots?.length) setTimeSlots(options.timeSlots);
+        if (options?.templates?.length) setQuickTemplates(options.templates);
+        setSchedule(savedSchedule?.schedule || initialSchedule);
+        setActiveTemplate(savedSchedule?.templateName || null);
+        setNotice('');
+        setBackendSynced(true);
+      } catch (error) {
+        if (!mounted) return;
+        setNotice(error.message || 'Unable to load schedule from backend.');
+        setBackendSynced(false);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+
+    loadSchedule();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const markDraftChanged = (updater) => {
+    setSaved(false);
+    setSchedule((previous) => (typeof updater === 'function' ? updater(previous) : updater));
+  };
+
+  const showSavedState = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  };
+
+  const toggleDay = day => markDraftChanged(p => ({ 
     ...p, 
     [day]: { ...p[day], active: !p[day].active, modes: !p[day].active ? ['Video', 'Chat'] : [], slots: !p[day].active ? ['09:00 AM', '10:00 AM', '02:00 PM'] : [] } 
   }));
   
-  const toggleInstant = day => setSchedule(p => ({ ...p, [day]: { ...p[day], instantEnabled: !p[day].instantEnabled } }));
+  const toggleInstant = day => markDraftChanged(p => ({ ...p, [day]: { ...p[day], instantEnabled: !p[day].instantEnabled } }));
   
-  const toggleMode = (day, mode) => setSchedule(p => ({
+  const toggleMode = (day, mode) => markDraftChanged(p => ({
     ...p, [day]: { ...p[day], modes: p[day].modes.includes(mode) ? p[day].modes.filter(m => m !== mode) : [...p[day].modes, mode] }
   }));
   
-  const toggleSlot = (day, slot) => setSchedule(p => ({
+  const toggleSlot = (day, slot) => markDraftChanged(p => ({
     ...p, [day]: { ...p[day], slots: p[day].slots.includes(slot) ? p[day].slots.filter(s => s !== slot) : [...p[day].slots, slot] }
   }));
 
-  const applyTemplate = (template) => {
-    setSchedule(template.schedule);
+  const applyTemplate = async (template) => {
+    setSaving(true);
     setActiveTemplate(template.name);
-    setSaved(false);
+
+    try {
+      const response = await doctorApi.applyScheduleTemplate({ templateName: template.name, timezone: 'Asia/Kolkata' });
+      setSchedule(response.schedule || template.schedule);
+      setActiveTemplate(response.templateName || template.name);
+      setNotice(response.message || 'Template applied.');
+      setBackendSynced(true);
+      showSavedState();
+    } catch (error) {
+      setNotice(error.message || 'Unable to apply template on backend.');
+      setBackendSynced(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleSave = () => { 
-    setSaved(true); 
-    setTimeout(() => setSaved(false), 3000); 
+  const handleSave = async () => { 
+    setSaving(true);
+
+    try {
+      const response = await doctorApi.updateSchedule({ schedule, templateName: activeTemplate, timezone: 'Asia/Kolkata' });
+      setSchedule(response.schedule || schedule);
+      setActiveTemplate(response.templateName || activeTemplate);
+      setNotice(response.message || 'Schedule saved successfully.');
+      setBackendSynced(true);
+      showSavedState();
+    } catch (error) {
+      setNotice(error.message || 'Unable to save schedule on backend.');
+      setBackendSynced(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const resetSchedule = () => {
+  const resetSchedule = async () => {
     if (window.confirm('Reset to default schedule?')) {
-      setSchedule(initialSchedule);
-      setActiveTemplate(null);
-      setSaved(false);
+      setSaving(true);
+      try {
+        const response = await doctorApi.resetSchedule();
+        setSchedule(response.schedule || initialSchedule);
+        setActiveTemplate(null);
+        setNotice(response.message || 'Schedule reset.');
+        setBackendSynced(true);
+        showSavedState();
+      } catch (error) {
+        setNotice(error.message || 'Unable to reset schedule on backend.');
+        setBackendSynced(false);
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
   const activeCount = Object.values(schedule).filter(d => d.active).length;
   const totalSlots = Object.values(schedule).reduce((acc, d) => acc + (d.active ? d.slots.length : 0), 0);
-  const instantDays = Object.values(schedule).filter(d => d.active && d.instantEnabled).length;
 
   return (
     <div className="space-y-6">
+      {(loading || notice) && (
+        <div className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm ${
+          backendSynced
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+            : 'border-amber-200 bg-amber-50 text-amber-700'
+        }`}>
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{loading ? 'Loading schedule...' : notice}</span>
+        </div>
+      )}
       
       {/* Quick Templates */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <h3 className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Quick Templates</h3>
         <div className="flex flex-wrap gap-2">
-          {QUICK_TEMPLATES.map(template => (
+          {quickTemplates.map(template => (
             <button
               key={template.name}
               onClick={() => applyTemplate(template)}
+              disabled={saving || loading}
               className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all ${
                 activeTemplate === template.name
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50'
-              }`}
+              } disabled:cursor-not-allowed disabled:opacity-60`}
             >
               {template.name}
             </button>
@@ -136,7 +225,6 @@ export default function DoctorSchedule() {
 
         {DAYS.map(({ key, label, full }) => {
           const d = schedule[key];
-          const isExpanded = d.active;
           
           return (
             <div key={key} 
@@ -155,7 +243,7 @@ export default function DoctorSchedule() {
                   <div>
                     <h3 className={`text-sm sm:text-base font-semibold ${d.active ? 'text-slate-800' : 'text-slate-400'}`}>{full}</h3>
                     <p className="text-xs sm:text-sm text-slate-500">
-                      {d.active ? `${d.slots.length} slots · ${d.modes.length} modes` : 'Day off'}
+                      {d.active ? `${d.slots.length} slots / ${d.modes.length} modes` : 'Day off'}
                     </p>
                   </div>
                 </div>
@@ -191,21 +279,24 @@ export default function DoctorSchedule() {
                       Available Consultation Modes
                     </h4>
                     <div className="flex flex-wrap gap-2">
-                      {MODES.map(({ key: modeKey, icon: Icon, label, lightColor }) => (
-                        <button
-                          key={modeKey}
-                          onClick={() => toggleMode(key, modeKey)}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-medium transition-all ${
-                            d.modes.includes(modeKey)
-                              ? `${lightColor} border-current shadow-sm`
-                              : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                          {label}
-                          {d.modes.includes(modeKey) && <CheckCircle className="w-4 h-4 ml-1" />}
-                        </button>
-                      ))}
+                      {MODES.map((mode) => {
+                        const ModeIcon = mode.icon;
+                        return (
+                          <button
+                            key={mode.key}
+                            onClick={() => toggleMode(key, mode.key)}
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-medium transition-all ${
+                              d.modes.includes(mode.key)
+                                ? `${mode.lightColor} border-current shadow-sm`
+                                : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <ModeIcon className="w-4 h-4" />
+                            {mode.label}
+                            {d.modes.includes(mode.key) && <CheckCircle className="w-4 h-4 ml-1" />}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -219,7 +310,7 @@ export default function DoctorSchedule() {
                       </span>
                     </h4>
                     <div className="flex flex-wrap gap-2">
-                      {TIME_SLOTS.map(slot => {
+                      {timeSlots.map(slot => {
                         const isSelected = d.slots.includes(slot);
                         return (
                           <button
@@ -253,15 +344,17 @@ export default function DoctorSchedule() {
           </div>
           <div className="flex items-center gap-3">
             <button onClick={resetSchedule}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition-colors">
+              disabled={saving || loading}
+              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60">
               Reset
             </button>
             <button onClick={handleSave}
+              disabled={saving || loading}
               className={`px-6 py-2.5 rounded-xl font-semibold transition-all flex items-center gap-2 ${
                 saved ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg'
-              }`}>
+              } disabled:cursor-not-allowed disabled:opacity-60`}>
               {saved ? <CheckCircle className="w-5 h-5" /> : <Save className="w-5 h-5" />}
-              {saved ? 'Changes Saved!' : 'Save Schedule'}
+              {saving ? 'Saving...' : saved ? 'Changes Saved!' : 'Save Schedule'}
             </button>
           </div>
         </div>

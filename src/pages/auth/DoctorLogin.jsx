@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import ForgotPasswordModal from '../../components/common/ForgotPasswordModal';
 
 export default function DoctorLogin() {
   const { login } = useAuth();
@@ -9,6 +10,7 @@ export default function DoctorLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const handleSubmit = async e => {
     e.preventDefault();
@@ -17,15 +19,7 @@ export default function DoctorLogin() {
     const result = await login(email, password, 'doctor');
     setLoading(false);
     if (result.success) navigate('/doctor');
-    else setError(result.message || 'Invalid credentials. Use demo login below.');
-  };
-
-  const demoLogin = async () => {
-    setLoading(true);
-    const result = await login('doctor@demo.com', 'demo123', 'doctor');
-    setLoading(false);
-    if (result.success) navigate('/doctor');
-    else setError(result.message || 'Login failed');
+    else setError(result.message || 'Invalid credentials.');
   };
 
   return (
@@ -47,21 +41,17 @@ export default function DoctorLogin() {
               <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-200" placeholder="doctor@clinic.com" />
             </div>
             <div>
-              <label className="block text-base font-medium text-slate-700 mb-1">Password</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-base font-medium text-slate-700">Password</label>
+                <button type="button" onClick={() => setForgotOpen(true)} className="text-base text-emerald-500 hover:underline">Forgot?</button>
+              </div>
               <input type="password" required value={password} onChange={e => setPassword(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-200" placeholder="••••••••" />
             </div>
             <button type="submit" disabled={loading} className="w-full bg-emerald-600 text-white py-3 rounded-xl font-semibold text-base hover:bg-emerald-700 disabled:opacity-60">
               {loading ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
-          <div className="my-4 flex items-center gap-3">
-            <div className="flex-1 h-px bg-slate-100" />
-            <span className="text-base text-slate-400">or</span>
-            <div className="flex-1 h-px bg-slate-100" />
-          </div>
-          <button onClick={demoLogin} disabled={loading} className="w-full border-2 border-emerald-100 text-emerald-600 py-2.5 rounded-xl text-base font-semibold hover:bg-emerald-50">
-            Demo Doctor Login
-          </button>
+          
           <p className="text-center text-base text-slate-400 mt-6">
             Not registered yet? <Link to="/" className="text-emerald-600 hover:underline">Register as a Doctor</Link>
           </p>
@@ -70,6 +60,7 @@ export default function DoctorLogin() {
           <Link to="/" className="hover:underline">← Back to Home</Link>
         </p>
       </div>
+      <ForgotPasswordModal isOpen={forgotOpen} onClose={() => setForgotOpen(false)} role="doctor" />
     </div>
   );
 }

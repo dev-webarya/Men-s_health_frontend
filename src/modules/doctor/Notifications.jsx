@@ -1,179 +1,76 @@
-import React, { useState } from 'react';
-import { 
-  Bell, CheckCircle, Clock, Calendar, User, MessageSquare, 
-  Phone, Video, Pill, DollarSign, Star, AlertCircle, X,
-  Settings, Trash2, Archive, MoreVertical, ChevronRight
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Archive,
+  AlertCircle,
+  Bell,
+  Calendar,
+  CheckCircle,
+  Clock,
+  MessageSquare,
+  MoreVertical,
+  Phone,
+  Settings,
+  Trash2,
+  User,
+  Video,
 } from 'lucide-react';
+import Pagination, { usePagination } from '../../components/doctor/Pagination';
+import { doctorApi } from '../../apis/backendEndpoints';
 
-// ============================================================================
-// MOCK NOTIFICATIONS DATA
-// ============================================================================
-const NOTIFICATIONS = [
-  {
-    id: 1,
-    type: 'consultation',
-    subtype: 'new_request',
-    title: 'New Chat Consultation Request',
-    message: 'User4729 has requested a chat consultation for Erectile Dysfunction',
-    details: 'Patient age: 32 | Preferred language: English | Urgency: Medium',
-    time: '2 min ago',
-    isRead: false,
-    action: 'Accept',
-    actionLink: '/doctor/requests',
-    icon: MessageSquare,
-    iconColor: 'bg-teal-100 text-teal-700',
-  },
-  {
-    id: 2,
-    type: 'consultation',
-    subtype: 'waiting',
-    title: 'Patient in Waiting Room',
-    message: 'User8822 is waiting for your video consultation',
-    details: 'Scheduled for: 11:30 AM | Concern: Testosterone & Energy',
-    time: '5 min ago',
-    isRead: false,
-    action: 'Join Now',
-    actionLink: '/doctor/ongoing',
-    icon: Video,
-    iconColor: 'bg-blue-100 text-blue-700',
-  },
-  {
-    id: 3,
-    type: 'message',
-    subtype: 'new_message',
-    title: 'New Message from Patient',
-    message: 'User1234 replied to your consultation thread',
-    details: 'Hair Loss consultation follow-up',
-    time: '15 min ago',
-    isRead: false,
-    action: 'Reply',
-    actionLink: '/doctor/messages',
-    icon: MessageSquare,
-    iconColor: 'bg-indigo-100 text-indigo-700',
-  },
-  {
-    id: 4,
-    type: 'followup',
-    subtype: 'due',
-    title: 'Follow-up Due Today',
-    message: 'Follow-up with User5566 is scheduled for today',
-    details: 'Performance Anxiety | Preferred: Video | Notes: Check behavioral progress',
-    time: '30 min ago',
-    isRead: true,
-    action: 'View',
-    actionLink: '/doctor/followups',
-    icon: Calendar,
-    iconColor: 'bg-amber-100 text-amber-700',
-  },
-  {
-    id: 5,
-    type: 'prescription',
-    subtype: 'refill',
-    title: 'Prescription Refill Request',
-    message: 'User7891 requested a refill for Sildenafil 50mg',
-    details: 'Original prescription: Apr 6, 2026 | 5 days remaining',
-    time: '1 hr ago',
-    isRead: true,
-    action: 'Review',
-    actionLink: '/doctor/prescriptions',
-    icon: Pill,
-    iconColor: 'bg-purple-100 text-purple-700',
-  },
-  {
-    id: 6,
-    type: 'payment',
-    subtype: 'earnings',
-    title: 'Earnings Credited',
-    message: '₹2,450 has been credited to your account',
-    details: '4 consultations | Settlement ID: #SET-789456',
-    time: '3 hrs ago',
-    isRead: true,
-    action: 'View',
-    actionLink: '/doctor/earnings',
-    icon: DollarSign,
-    iconColor: 'bg-emerald-100 text-emerald-700',
-  },
-  {
-    id: 7,
-    type: 'rating',
-    subtype: 'new_review',
-    title: 'New 5-Star Review',
-    message: 'User9900 rated your consultation 5 stars',
-    details: '"Excellent doctor, very understanding and helpful"',
-    time: '5 hrs ago',
-    isRead: true,
-    action: 'View',
-    actionLink: '/doctor/profile',
-    icon: Star,
-    iconColor: 'bg-yellow-100 text-yellow-700',
-  },
-  {
-    id: 8,
-    type: 'system',
-    subtype: 'reminder',
-    title: 'Complete Your Profile',
-    message: 'Your profile is 85% complete. Add your availability schedule.',
-    details: 'Complete profile to get more consultation requests',
-    time: '1 day ago',
-    isRead: true,
-    action: 'Update',
-    actionLink: '/doctor/schedule',
-    icon: AlertCircle,
-    iconColor: 'bg-orange-100 text-orange-700',
-  },
-];
-
-// ============================================================================
-// FILTER CONFIG
-// ============================================================================
 const FILTERS = [
-  { key: 'all', label: 'All Notifications', count: null },
-  { key: 'unread', label: 'Unread', count: 3 },
-  { key: 'consultation', label: 'Consultations', count: null },
-  { key: 'message', label: 'Messages', count: null },
-  { key: 'payment', label: 'Payments', count: null },
+  { key: 'all', label: 'All Notifications' },
+  { key: 'unread', label: 'Unread' },
+  { key: 'consultation', label: 'Consultations' },
+  { key: 'message', label: 'Messages' },
 ];
 
-// ============================================================================
-// NOTIFICATION ITEM COMPONENT
-// ============================================================================
-function NotificationItem({ notification, onMarkRead, onDelete }) {
+const ICONS = {
+  chat: MessageSquare,
+  message: MessageSquare,
+  audio: Phone,
+  video: Video,
+  default: AlertCircle,
+};
+
+const ICON_COLORS = {
+  chat: 'bg-teal-100 text-teal-700',
+  message: 'bg-indigo-100 text-indigo-700',
+  audio: 'bg-orange-100 text-orange-700',
+  video: 'bg-blue-100 text-blue-700',
+  default: 'bg-slate-100 text-slate-700',
+};
+
+function NotificationItem({ notification, onMarkRead, onArchive }) {
   const [showActions, setShowActions] = useState(false);
-  const Icon = notification.icon;
+  const Icon = ICONS[notification.iconKey] || ICONS.default;
+  const iconColor = ICON_COLORS[notification.iconKey] || ICON_COLORS.default;
 
   return (
-    <div 
-      className={`relative p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors ${
-        !notification.isRead ? 'bg-blue-50/30' : ''
-      }`}
-    >
+    <div className={`relative border-b border-slate-100 p-4 transition-colors hover:bg-slate-50 ${!notification.isRead ? 'bg-blue-50/30' : ''}`}>
       <div className="flex gap-3">
-        {/* Icon */}
-        <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${notification.iconColor}`}>
-          <Icon className="w-5 h-5" />
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconColor}`}>
+          <Icon className="h-5 w-5" />
         </div>
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h4 className="text-sm font-semibold text-slate-800">{notification.title}</h4>
-                {!notification.isRead && (
-                  <span className="w-2 h-2 bg-blue-500 rounded-full" />
-                )}
+                {!notification.isRead && <span className="h-2 w-2 rounded-full bg-blue-500" />}
               </div>
-              <p className="text-sm text-slate-600 mt-0.5">{notification.message}</p>
-              <p className="text-xs text-slate-500 mt-1">{notification.details}</p>
-              <div className="flex items-center gap-3 mt-2">
-                <span className="text-xs text-slate-400 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
+              <p className="mt-0.5 text-sm text-slate-600">{notification.message}</p>
+              <p className="mt-1 text-xs text-slate-500">{notification.details}</p>
+              <div className="mt-2 flex items-center gap-3">
+                <span className="flex items-center gap-1 text-xs text-slate-400">
+                  <Clock className="h-3 w-3" />
                   {notification.time}
                 </span>
                 {!notification.isRead && (
-                  <button 
+                  <button
                     onClick={() => onMarkRead(notification.id)}
-                    className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                    className="text-xs font-medium text-blue-600 hover:text-blue-700"
                   >
                     Mark as read
                   </button>
@@ -181,42 +78,48 @@ function NotificationItem({ notification, onMarkRead, onDelete }) {
               </div>
             </div>
 
-            {/* Actions */}
             <div className="flex flex-col items-end gap-2">
               <div className="relative">
-                <button 
-                  onClick={() => setShowActions(!showActions)}
-                  className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400"
+                <button
+                  onClick={() => setShowActions(value => !value)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200"
                 >
-                  <MoreVertical className="w-4 h-4" />
+                  <MoreVertical className="h-4 w-4" />
                 </button>
-                
+
                 {showActions && (
-                  <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-10">
-                    <button 
-                      onClick={() => { onDelete(notification.id); setShowActions(false); }}
-                      className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                  <div className="absolute right-0 top-full z-10 mt-1 w-40 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                    <button
+                      onClick={() => {
+                        onArchive(notification.id);
+                        setShowActions(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-4 w-4" />
                       Delete
                     </button>
-                    <button 
-                      onClick={() => { setShowActions(false); }}
-                      className="w-full px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50 flex items-center gap-2"
+                    <button
+                      onClick={() => {
+                        onMarkRead(notification.id);
+                        setShowActions(false);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50"
                     >
-                      <Archive className="w-4 h-4" />
-                      Archive
+                      <Archive className="h-4 w-4" />
+                      Mark read
                     </button>
                   </div>
                 )}
               </div>
 
-              <a 
-                href={notification.actionLink}
-                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-medium whitespace-nowrap"
+              <Link
+                to={notification.actionLink}
+                onClick={() => onMarkRead(notification.id)}
+                className="whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
               >
                 {notification.action}
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -225,157 +128,202 @@ function NotificationItem({ notification, onMarkRead, onDelete }) {
   );
 }
 
-// ============================================================================
-// MAIN NOTIFICATIONS COMPONENT
-// ============================================================================
 export default function DoctorNotifications() {
-  const [notifications, setNotifications] = useState(NOTIFICATIONS);
   const [filter, setFilter] = useState('all');
-  const [selectedNotification, setSelectedNotification] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+  const [stats, setStats] = useState({ total: 0, unread: 0, consultation: 0, message: 0, waitingCount: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Filter notifications
-  const filteredNotifications = notifications.filter(n => {
+  const loadNotifications = () => {
+    setLoading(true);
+    setError('');
+    doctorApi.getNotifications({ filter })
+      .then((data) => {
+        setNotifications((data.notifications || []).map(normalizeNotification));
+        setStats({
+          ...(data.stats || {}),
+          unreadNotifications: data.unreadCount ?? data.stats?.unread ?? 0,
+          waitingCount: data.stats?.waitingCount || 0,
+        });
+      })
+      .catch((err) => {
+        setNotifications([]);
+        setStats({ total: 0, unread: 0, consultation: 0, message: 0, waitingCount: 0, unreadNotifications: 0 });
+        setError(err.message || 'Unable to load notifications.');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadNotifications();
+  }, [filter]);
+
+  const filteredNotifications = notifications.filter((notification) => {
     if (filter === 'all') return true;
-    if (filter === 'unread') return !n.isRead;
-    return n.type === filter;
+    if (filter === 'unread') return !notification.isRead;
+    if (filter === 'message') return notification.iconKey === 'message';
+    return notification.type === filter;
   });
+  const notificationPagination = usePagination(filteredNotifications, 10);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-  const consultationCount = notifications.filter(n => n.type === 'consultation' && !n.isRead).length;
-  const messageCount = notifications.filter(n => n.type === 'message' && !n.isRead).length;
+  const unreadCount = stats.unreadNotifications || stats.unread || 0;
+  const consultationCount = stats.consultation ?? notifications.filter(notification => notification.type === 'consultation' && !notification.isRead).length;
+  const messageCount = stats.message ?? notifications.filter(notification => notification.iconKey === 'message' && !notification.isRead).length;
 
-  // Mark as read
-  const handleMarkRead = (id) => {
-    setNotifications(prev => prev.map(n => 
-      n.id === id ? { ...n, isRead: true } : n
-    ));
+  const markNotificationRead = async (id) => {
+    await doctorApi.markNotificationRead(id);
+    loadNotifications();
   };
 
-  // Mark all as read
-  const handleMarkAllRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+  const archiveNotification = async (id) => {
+    await doctorApi.deleteNotification(id);
+    loadNotifications();
   };
 
-  // Delete notification
-  const handleDelete = (id) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
+  const markAllNotificationsRead = async () => {
+    await doctorApi.markAllNotificationsRead();
+    loadNotifications();
   };
 
-  // Clear all
+  const clearNotifications = async () => {
+    await doctorApi.clearNotifications();
+    loadNotifications();
+  };
+
   const handleClearAll = () => {
     if (window.confirm('Are you sure you want to clear all notifications?')) {
-      setNotifications([]);
+      clearNotifications();
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-800">Notifications</h1>
-          <p className="text-slate-500 text-xs sm:text-sm">
-            {unreadCount > 0 && <span className="text-blue-600 font-semibold">{unreadCount} unread </span>}
-            · {notifications.length} total
+          <h1 className="text-lg font-bold text-slate-800 sm:text-xl">Notifications</h1>
+          <p className="text-xs text-slate-500 sm:text-sm">
+            {unreadCount > 0 && <span className="font-semibold text-blue-600">{unreadCount} unread </span>}
+            {notifications.length} total
           </p>
         </div>
         <div className="flex gap-2">
           {unreadCount > 0 && (
-            <button 
-              onClick={handleMarkAllRead}
-              className="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-emerald-600 hover:bg-emerald-50 rounded-lg border border-emerald-200"
+            <button
+              onClick={markAllNotificationsRead}
+              className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-600 hover:bg-emerald-50 sm:px-3 sm:py-1.5 sm:text-sm"
             >
-              <CheckCircle className="w-4 h-4 inline mr-1" />
+              <CheckCircle className="mr-1 inline h-4 w-4" />
               Mark all read
             </button>
           )}
-          <button 
+          <button
             onClick={handleClearAll}
-            className="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200"
+            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 sm:px-3 sm:py-1.5 sm:text-sm"
           >
-            <Trash2 className="w-4 h-4 inline mr-1" />
+            <Trash2 className="mr-1 inline h-4 w-4" />
             Clear all
           </button>
         </div>
       </div>
 
-      {/* Notification Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: 'New Requests', value: consultationCount, icon: MessageSquare, color: 'bg-teal-100 text-teal-700' },
           { label: 'Unread Messages', value: messageCount, icon: User, color: 'bg-blue-100 text-blue-700' },
-          { label: 'Follow-ups Due', value: 2, icon: Calendar, color: 'bg-amber-100 text-amber-700' },
+          { label: 'Waiting Rooms', value: stats.waitingCount, icon: Calendar, color: 'bg-amber-100 text-amber-700' },
           { label: 'Total Unread', value: unreadCount, icon: Bell, color: 'bg-purple-100 text-purple-700' },
-        ].map(stat => (
-          <div key={stat.label} className="bg-white rounded-lg border border-slate-200 p-3 flex items-center gap-3">
-            <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center ${stat.color}`}>
-              <stat.icon className="w-4 h-4 sm:w-5 sm:h-5" />
+        ].map((stat) => (
+          <div key={stat.label} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className={`flex h-8 w-8 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${stat.color}`}>
+              <stat.icon className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div>
-              <p className="text-[10px] sm:text-xs text-slate-500">{stat.label}</p>
-              <p className="text-base sm:text-lg font-bold text-slate-800">{stat.value}</p>
+              <p className="text-[10px] text-slate-500 sm:text-xs">{stat.label}</p>
+              <p className="text-base font-bold text-slate-800 sm:text-lg">{stat.value}</p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap gap-2">
-        {FILTERS.map(f => (
+        {FILTERS.map((item) => (
           <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
-              filter === f.key 
-                ? 'bg-emerald-600 text-white' 
-                : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'
+            key={item.key}
+            onClick={() => setFilter(item.key)}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors sm:px-3 sm:py-1.5 sm:text-sm ${
+              filter === item.key
+                ? 'bg-emerald-600 text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
             }`}
           >
-            {f.label}
-            {f.count !== null && f.count > 0 && (
-              <span className="ml-1.5 bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full text-xs">
-                {f.count}
-              </span>
-            )}
+            {item.label}
           </button>
         ))}
       </div>
 
-      {/* Notifications List */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        {filteredNotifications.length === 0 ? (
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {loading ? (
           <div className="py-16 text-center text-slate-400">
-            <Bell className="w-12 h-12 mx-auto mb-4 opacity-30" />
+            <Bell className="mx-auto mb-4 h-12 w-12 opacity-30" />
+            <p className="text-lg font-medium text-slate-500">Loading notifications...</p>
+          </div>
+        ) : error ? (
+          <div className="py-10 text-center text-sm text-red-600">{error}</div>
+        ) : filteredNotifications.length === 0 ? (
+          <div className="py-16 text-center text-slate-400">
+            <Bell className="mx-auto mb-4 h-12 w-12 opacity-30" />
             <p className="text-lg font-medium text-slate-500">No notifications</p>
-            <p className="text-sm">You're all caught up!</p>
+            <p className="text-sm">You're all caught up.</p>
           </div>
         ) : (
-          <div>
-            {filteredNotifications.map(notification => (
-              <NotificationItem
-                key={notification.id}
-                notification={notification}
-                onMarkRead={handleMarkRead}
-                onDelete={handleDelete}
-              />
-            ))}
-          </div>
+          notificationPagination.paginatedItems.map((notification) => (
+            <NotificationItem
+              key={notification.id}
+              notification={notification}
+              onMarkRead={markNotificationRead}
+              onArchive={archiveNotification}
+            />
+          ))
         )}
+        <Pagination {...notificationPagination} onPageChange={notificationPagination.setPage} />
       </div>
 
-      {/* Notification Settings Hint */}
-      <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
         <div className="flex items-start gap-3">
-          <Settings className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+          <Settings className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" />
           <div>
             <p className="text-sm font-medium text-slate-700">Notification Preferences</p>
             <p className="text-sm text-slate-500">
-              Customize how you receive notifications in your <a href="/doctor/settings" className="text-emerald-600 hover:underline">Settings</a>.
-              You can choose email, SMS, or in-app notifications for different events.
+              Notification feed is synced from the backend and can be updated from Settings.
             </p>
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+function normalizeNotification(item) {
+  const type = item.type || 'system';
+  const subtype = item.subtype || item.iconKey || type;
+  return {
+    ...item,
+    id: item.id || item._id,
+    type,
+    iconKey: item.iconKey || subtype || 'default',
+    title: item.title || 'Notification',
+    message: item.message || '',
+    details: item.details || '',
+    time: item.time || formatNotificationTime(item.created_at),
+    isRead: Boolean(item.isRead ?? item.is_read),
+    action: item.action || 'Open',
+    actionLink: item.actionLink || item.action_link || '/doctor/dashboard',
+  };
+}
+
+function formatNotificationTime(value) {
+  if (!value) return '';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('en-IN');
 }

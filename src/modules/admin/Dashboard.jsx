@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { adminApi } from '../../apis/backendEndpoints';
 
 const recentActivity = [
   { icon: '✓', color: 'text-emerald-600', text: 'Dr. Rajesh Kumar approved', time: '2 min ago' },
@@ -17,6 +18,51 @@ const quickActions = [
 ];
 
 export default function AdminDashboard() {
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchDashboard = async () => {
+      setLoading(true);
+      try {
+        const data = await adminApi.getDashboard();
+        if (mounted) {
+          setDashboard(data);
+        }
+      } catch (error) {
+        if (mounted) {
+          setDashboard(null);
+        }
+        console.error('Failed to load admin dashboard', error);
+      }
+      if (mounted) {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const stats = dashboard?.stats || {};
+  const recentPatients = dashboard?.recentPatients || dashboard?.pendingPatients || [];
+  const pendingDoctors = dashboard?.pendingDoctors || [];
+  const latestRecentPatients = recentPatients.slice(0, 5);
+  const latestPendingDoctors = pendingDoctors.slice(0, 5);
+  const patientsTotal = stats.total_patients ?? stats.totalPatients ?? recentPatients.length;
+  const pendingDoctorsTotal = stats.pending_doctors ?? pendingDoctors.length;
+  const totalPending = pendingDoctorsTotal;
+  const quickActionsSource = dashboard?.quickActions || [];
+  const quickActionsLive = quickActionsSource.map(action => (
+    action.label === 'Approve Pending' ? { ...action, count: totalPending } : action
+  ));
+
+  if (loading) {
+    return <div className="py-16 text-center text-slate-500">Loading dashboard...</div>;
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -32,8 +78,8 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-sm">👥</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Patients</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">3</p>
-            <p className="text-xs text-slate-400">Pending</p>
+            <p className="text-2xl font-bold text-slate-800">{patientsTotal || 0}</p>
+            <p className="text-xs text-slate-400">Registered</p>
           </div>
         </Link>
         <Link to="/admin/doctors">
@@ -42,7 +88,7 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center text-sm">⚕️</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Doctors</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">2</p>
+            <p className="text-2xl font-bold text-slate-800">{pendingDoctorsTotal || 0}</p>
             <p className="text-xs text-slate-400">Pending</p>
           </div>
         </Link>
@@ -52,8 +98,8 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center text-sm">🏥</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Doctor Network</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">1</p>
-            <p className="text-xs text-slate-400">Pending</p>
+            <p className="text-2xl font-bold text-slate-800">{stats.total_doctors || pendingDoctors.length || 0}</p>
+            <p className="text-xs text-slate-400">Total</p>
           </div>
         </Link>
         <Link to="/admin/consultations">
@@ -62,7 +108,7 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center text-sm">📋</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Active</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">7</p>
+            <p className="text-2xl font-bold text-slate-800">{stats.active_consultations || 0}</p>
             <p className="text-xs text-slate-400">Consultations</p>
           </div>
         </Link>
@@ -72,7 +118,7 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center text-sm">⚠️</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Unassigned</p>
             </div>
-            <p className="text-2xl font-bold text-red-600">2</p>
+            <p className="text-2xl font-bold text-red-600">{quickActionsLive.find(action => action.label === 'Assign Doctor')?.count || 0}</p>
             <p className="text-xs text-red-400">Need action</p>
           </div>
         </Link>
@@ -82,8 +128,8 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center text-sm">💰</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Revenue</p>
             </div>
-            <p className="text-xl font-bold text-slate-800">₹12.3K</p>
-            <p className="text-xs text-slate-400">Today</p>
+            <p className="text-xl font-bold text-slate-800">{quickActionsLive.find(action => action.label === 'Check Payments')?.count || 0}</p>
+            <p className="text-xs text-slate-400">Pending</p>
           </div>
         </Link>
         <Link to="/admin/ratings">
@@ -92,8 +138,8 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-sm">⭐</div>
               <p className="text-xs font-medium text-slate-500 uppercase">Ratings</p>
             </div>
-            <p className="text-2xl font-bold text-slate-800">4</p>
-            <p className="text-xs text-slate-400">New</p>
+            <p className="text-2xl font-bold text-slate-800">{quickActionsLive.find(action => action.label === 'View Ratings')?.count || 0}</p>
+            <p className="text-xs text-slate-400">Flagged</p>
           </div>
         </Link>
         <Link to="/admin/pricing">
@@ -112,7 +158,7 @@ export default function AdminDashboard() {
       <div>
         <h2 className="text-lg font-bold text-slate-800 mb-3">Quick Actions</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {quickActions.map(action => (
+          {quickActionsLive.map(action => (
             <Link
               key={action.label}
               to={action.link}
@@ -135,14 +181,17 @@ export default function AdminDashboard() {
         <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200">
           <div className="p-6 border-b border-slate-200">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 text-lg">Pending Verifications</h3>
-              <span className="text-sm bg-orange-100 text-orange-700 px-3 py-1.5 rounded-full font-semibold">5 Total</span>
+              <h3 className="font-bold text-slate-800 text-lg">Recent Patients & Pending Doctors</h3>
+              <span className="text-sm bg-orange-100 text-orange-700 px-3 py-1.5 rounded-full font-semibold">{pendingDoctorsTotal || 0} pending doctors</span>
             </div>
           </div>
 
           {/* Patients Section */}
           <div className="p-6 border-b border-slate-200">
-            <h4 className="text-sm font-semibold text-slate-700 mb-4">Patients (3)</h4>
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-sm font-semibold text-slate-700">Patients ({patientsTotal || 0})</h4>
+              <span className="text-xs font-medium text-slate-500">Latest 5 registered</span>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200">
@@ -157,24 +206,25 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    { id: 'pat_001', name: 'Arjun Singh', email: 'arjun.singh@gmail.com', phone: '+91-9876543210', dob: '1990-05-15', gender: 'male', city: 'Bangalore' },
-                    { id: 'pat_002', name: 'Sneha Patel', email: 'sneha.patel@gmail.com', phone: '+91-9876543211', dob: '1992-08-22', gender: 'female', city: 'Pune' },
-                    { id: 'pat_003', name: 'Vikram Reddy', email: 'vikram.reddy@gmail.com', phone: '+91-8765432102', dob: '1988-09-10', gender: 'male', city: 'Hyderabad' },
-                  ].map(patient => (
+                  {latestRecentPatients.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-center text-slate-500">No patients registered yet</td>
+                    </tr>
+                  )}
+                  {latestRecentPatients.map(patient => (
                     <tr key={patient.id} className="border-b border-slate-200 hover:bg-slate-50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
                             <span className="text-xs font-bold text-blue-700">
-                              {patient.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                              {(patient.fullName || patient.name || patient.alias || 'P').split(' ').map(n => n[0]).join('').slice(0, 2)}
                             </span>
                           </div>
-                          <span className="font-medium text-slate-800">{patient.name}</span>
+                          <span className="font-medium text-slate-800">{patient.fullName || patient.name || patient.alias || '-'}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{patient.email}</td>
-                      <td className="px-4 py-3 text-slate-600 text-sm">{patient.phone}</td>
+                      <td className="px-4 py-3 text-slate-600 text-sm">{patient.mobile || patient.phone || '-'}</td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{patient.dob}</td>
                       <td className="px-4 py-3 text-slate-600 text-sm capitalize">{patient.gender}</td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{patient.city}</td>
@@ -192,7 +242,10 @@ export default function AdminDashboard() {
 
           {/* Doctors Section */}
           <div className="p-6">
-            <h4 className="text-sm font-semibold text-slate-700 mb-4">Doctors (2)</h4>
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-sm font-semibold text-slate-700">Doctors ({pendingDoctorsTotal || 0})</h4>
+              <span className="text-xs font-medium text-slate-500">Latest 5 pending</span>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200">
@@ -207,10 +260,12 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    { id: 'doc_001', name: 'Dr. Rajesh Kumar', email: 'rajesh.kumar@medical.com', specialty: 'Cardiology', experience: '12 years', hospital: 'Apollo Hospital', city: 'Mumbai' },
-                    { id: 'doc_002', name: 'Dr. Priya Sharma', email: 'priya.sharma@medical.com', specialty: 'Dermatology', experience: '8 years', hospital: 'Max Healthcare', city: 'Delhi' },
-                  ].map(doctor => (
+                  {latestPendingDoctors.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-center text-slate-500">No pending doctors</td>
+                    </tr>
+                  )}
+                  {latestPendingDoctors.map(doctor => (
                     <tr key={doctor.id} className="border-b border-slate-200 hover:bg-slate-50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
@@ -224,7 +279,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{doctor.email}</td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{doctor.specialty}</td>
-                      <td className="px-4 py-3 text-slate-600 text-sm">{doctor.experience}</td>
+                      <td className="px-4 py-3 text-slate-600 text-sm">{doctor.experience_years ? `${doctor.experience_years} years` : '-'}</td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{doctor.hospital}</td>
                       <td className="px-4 py-3 text-slate-600 text-sm">{doctor.city}</td>
                       <td className="px-4 py-3 text-center">

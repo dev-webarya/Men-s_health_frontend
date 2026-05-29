@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircleMore, ReceiptText, Stethoscope } from 'lucide-react';
 import ConsultationRatingAction from '../../components/common/ConsultationRatingAction';
+import ChatConsultRoom from '../../components/consultation/ChatConsultRoom';
+import { patientApi } from '../../apis/backendEndpoints';
+import { PROFILE_DEFAULTS } from './patientPanelData';
 import { useConsultationRatings } from '../../context/ConsultationRatingContext';
 import { buildChatHistoryConsultation } from '../../utils/consultationRatings';
 
@@ -11,6 +14,7 @@ const CHATS = [
     doctor: 'Dr. Rajiv Sharma',
     specialty: 'Sexual Health',
     date: 'Apr 6, 2026',
+    status: 'Active',
     summary: 'Discussed lower energy, sleep quality, and lab recommendations.',
     takeaways: ['Morning hormone panel', 'Improve sleep timing', 'Review in 2 weeks'],
     messages: [
@@ -28,6 +32,7 @@ const CHATS = [
     doctor: 'Dr. Priya Singh',
     specialty: 'Urology',
     date: 'Mar 28, 2026',
+    status: 'Completed',
     summary: 'Reviewed urinary urgency and discussed first-line monitoring steps.',
     takeaways: ['Reduce late fluids', 'Check PSA and urine flow', 'Monitor nocturia'],
     messages: [
@@ -44,6 +49,7 @@ const CHATS = [
     doctor: 'Dr. Ravi Mehta',
     specialty: "Men's Health",
     date: 'Mar 15, 2026',
+    status: 'Completed',
     summary: 'Hair-loss consult covering family history and long-term maintenance.',
     takeaways: ['Minoxidil + Finasteride', 'Track monthly photos', 'Review side effects'],
     messages: [
@@ -59,6 +65,76 @@ const CHATS = [
   },
 ];
 
+function normalizeHistoryItem(item) {
+  return {
+    id: item.id,
+    source: item.source || 'live_chat',
+    mode: item.mode || 'Chat',
+    doctorId: item.doctorId,
+    doctor: item.doctor || item.doctor_name || item.doctorName || 'Assigned Doctor',
+    specialty: item.specialty || "Men's Health",
+    date: item.date || (item.updated_at ? new Date(item.updated_at).toLocaleDateString('en-IN', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }) : 'Recent'),
+    status: item.status || 'Completed',
+    summary: item.summary || 'Transcript saved for follow-up.',
+    takeaways: Array.isArray(item.takeaways) ? item.takeaways : [],
+    messages: Array.isArray(item.messages)
+      ? item.messages.map((message) => ({
+        id: message.id,
+        sender: String(message.sender || '').toLowerCase() === 'doctor' ? 'doctor' : 'patient',
+        text: message.text || message.content || '',
+        timestamp: message.timestamp,
+        status: message.status,
+        attachmentName: message.attachment_name,
+        attachmentUrl: message.attachment_url,
+      }))
+      : [],
+  };
+}
+
+function isLiveChatHistoryItem(item) {
+  const source = String(item?.source || '').toLowerCase();
+  const mode = String(item?.mode || item?.type || '').toLowerCase();
+  return source === 'live_chat' || mode === 'chat';
+}
+
+function canJoinLiveChat(chat) {
+  const status = String(chat?.status || '').toLowerCase();
+  return ['active', 'ongoing', 'in_progress', 'provider_assigned', 'assigned', 'scheduled', 'upcoming'].includes(status);
+}
+
+function buildLiveChatPayload(chat) {
+  return {
+    consultationId: `chat-history-${chat.id}`,
+    doctor: {
+      id: chat.doctorId,
+      name: chat.doctor,
+      specialty: chat.specialty,
+      verified: true,
+      status: 'Available',
+    },
+    intakeData: {
+      fullName: PROFILE_DEFAULTS.name,
+      aliasName: PROFILE_DEFAULTS.alias,
+      concernCategory: chat.specialty,
+      issueTitle: chat.summary,
+      description: chat.summary,
+      duration: 'Live chat',
+      severity: 'Medium',
+      language: PROFILE_DEFAULTS.language,
+      files: [],
+    },
+    paymentData: {
+      status: 'success',
+      amount: 0,
+      paymentId: `chat-history-${chat.id}`,
+    },
+  };
+}
+
 function InitialAvatar({ name }) {
   const initials = name.split(' ').map((word) => word[0]).join('').slice(0, 2).toUpperCase();
   return (
@@ -70,22 +146,76 @@ function InitialAvatar({ name }) {
 
 export default function PatientChatHistory() {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState(1);
-  const chat = CHATS.find((item) => item.id === selected);
+  const [chats, setChats] = useState(CHATS);
+  const [selected, setSelected] = useState(CHATS[0]?.id || null);
+  const [activeChatRoom, setActiveChatRoom] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const chat = chats.find((item) => String(item.id) === String(selected)) || chats[0] || null;
   const { syncConsultations } = useConsultationRatings();
 
   const stats = useMemo(
-    () => [
-      { label: 'Completed Chats', value: String(CHATS.length), icon: MessageCircleMore, tone: 'bg-white' },
-      { label: 'Key Notes Saved', value: '8', icon: ReceiptText, tone: 'bg-white' },
-      { label: 'Doctors Consulted', value: '3', icon: Stethoscope, tone: 'bg-white' },
-    ],
-    []
+    () => {
+      const completed = chats.filter((item) => String(item.status || '').toLowerCase() === 'completed').length;
+      const notes = chats.reduce((total, item) => total + (item.takeaways?.length || 0), 0);
+      const doctors = new Set(chats.map((item) => item.doctorId || item.doctor).filter(Boolean)).size;
+
+      return [
+        { label: 'Completed Chats', value: String(completed), icon: MessageCircleMore, tone: 'bg-white' },
+        { label: 'Key Notes Saved', value: String(notes), icon: ReceiptText, tone: 'bg-white' },
+        { label: 'Doctors Consulted', value: String(doctors), icon: Stethoscope, tone: 'bg-white' },
+      ];
+    },
+    [chats]
   );
 
   useEffect(() => {
-    syncConsultations(CHATS.map((item) => buildChatHistoryConsultation(item)).filter(Boolean));
+    let isMounted = true;
+
+    patientApi.getChatHistory({ include_active: true })
+      .then((items) => {
+        if (!isMounted) return;
+        const normalizedItems = Array.isArray(items)
+          ? items.filter(isLiveChatHistoryItem).map(normalizeHistoryItem)
+          : [];
+        setChats(normalizedItems);
+        setSelected((current) => (
+          normalizedItems.some((item) => String(item.id) === String(current)) ? current : normalizedItems[0]?.id || null
+        ));
+        setLoadError('');
+        syncConsultations(normalizedItems.map((item) => buildChatHistoryConsultation(item)).filter(Boolean));
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+        setLoadError(error.message || 'Unable to load chat history.');
+        setChats(CHATS);
+        setSelected(CHATS[0]?.id || null);
+        syncConsultations(CHATS.map((item) => buildChatHistoryConsultation(item)).filter(Boolean));
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [syncConsultations]);
+
+  if (activeChatRoom) {
+    return (
+      <ChatConsultRoom
+        consultationId={activeChatRoom.consultationId}
+        doctor={activeChatRoom.doctor}
+        intakeData={activeChatRoom.intakeData}
+        paymentData={activeChatRoom.paymentData}
+        viewerRole="patient"
+        ignoreStoredCompleted
+        onBack={() => setActiveChatRoom(null)}
+        onBackHome={() => setActiveChatRoom(null)}
+        onConsultationComplete={() => setActiveChatRoom(null)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -96,12 +226,6 @@ export default function PatientChatHistory() {
             Review past live chat consultations, summary notes, and follow-up recommendations.
           </p>
         </div>
-        <button
-          onClick={() => navigate('/chat')}
-          className="rounded-2xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
-        >
-          Start new live chat
-        </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -116,14 +240,22 @@ export default function PatientChatHistory() {
         ))}
       </div>
 
+      {(loading || loadError) && (
+        <div className={`rounded-2xl border px-4 py-3 text-sm font-medium shadow-sm ${
+          loadError ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500'
+        }`}>
+          {loadError || 'Loading chat history...'}
+        </div>
+      )}
+
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-5 min-h-[500px] sm:min-h-[700px]">
         <div className="lg:col-span-2 overflow-y-auto rounded-[28px] border border-slate-200 bg-white shadow-sm">
-          {CHATS.map((item) => (
+          {chats.map((item) => (
             <button
               key={item.id}
               onClick={() => setSelected(item.id)}
               className={`w-full border-b border-slate-100 p-4 text-left transition-colors last:border-0 hover:bg-white ${
-                selected === item.id ? 'bg-white shadow-sm ring-1 ring-inset ring-teal-200' : 'bg-white'
+                String(selected) === String(item.id) ? 'bg-white shadow-sm ring-1 ring-inset ring-teal-200' : 'bg-white'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -139,6 +271,9 @@ export default function PatientChatHistory() {
               </div>
             </button>
           ))}
+          {!loading && chats.length === 0 && (
+            <div className="p-6 text-sm text-slate-400">No chat transcripts yet.</div>
+          )}
         </div>
 
         <div className="lg:col-span-3 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
@@ -154,7 +289,7 @@ export default function PatientChatHistory() {
                     </div>
                   </div>
                   <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                    Completed
+                    {chat.status || 'Completed'}
                   </span>
                 </div>
               </div>
@@ -193,16 +328,20 @@ export default function PatientChatHistory() {
 
               <div className="border-t border-slate-100 bg-white p-5">
                 <p className="text-sm text-slate-500">
-                  This consultation has ended. Your transcript and summary are stored here for future follow-up.
+                  {canJoinLiveChat(chat)
+                    ? 'This chat is available to join now. Your transcript stays synced while the room is active.'
+                    : 'This consultation has ended. Your transcript and summary are stored here for future follow-up.'}
                 </p>
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex gap-3">
-                    <button
-                      onClick={() => navigate('/chat')}
-                      className="rounded-2xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
-                    >
-                      Book follow-up chat
-                    </button>
+                    {canJoinLiveChat(chat) && (
+                      <button
+                        onClick={() => setActiveChatRoom(buildLiveChatPayload(chat))}
+                        className="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                      >
+                        Join Live Chat
+                      </button>
+                    )}
                     <button
                       onClick={() => navigate('/patient/reports')}
                       className="rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 transition-colors hover:bg-white"
