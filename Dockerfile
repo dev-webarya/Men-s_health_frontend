@@ -1,40 +1,46 @@
-# Build stage
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Copy package.json and package-lock.json
 COPY package*.json ./
-
-# Install dependencies
 RUN npm ci
 
-# Copy the entire project
 COPY . .
 
-# Build the application
+ARG VITE_API_URL
+ARG VITE_BACKEND_BASE_URL
+ARG VITE_RAZORPAY_KEY_ID
+ARG VITE_CLOUDINARY_CLOUD_NAME
+ARG VITE_CLOUDINARY_API_KEY
+ARG VITE_CLOUDINARY_API_SECRET
+ARG VITE_CLOUDINARY_FOLDER
+ARG VITE_TURN_URLS
+ARG VITE_TURN_URL
+ARG VITE_TURN_USERNAME
+ARG VITE_TURN_CREDENTIAL
+
+ENV VITE_API_URL=${VITE_API_URL} \
+    VITE_BACKEND_BASE_URL=${VITE_BACKEND_BASE_URL} \
+    VITE_RAZORPAY_KEY_ID=${VITE_RAZORPAY_KEY_ID} \
+    VITE_CLOUDINARY_CLOUD_NAME=${VITE_CLOUDINARY_CLOUD_NAME} \
+    VITE_CLOUDINARY_API_KEY=${VITE_CLOUDINARY_API_KEY} \
+    VITE_CLOUDINARY_API_SECRET=${VITE_CLOUDINARY_API_SECRET} \
+    VITE_CLOUDINARY_FOLDER=${VITE_CLOUDINARY_FOLDER} \
+    VITE_TURN_URLS=${VITE_TURN_URLS} \
+    VITE_TURN_URL=${VITE_TURN_URL} \
+    VITE_TURN_USERNAME=${VITE_TURN_USERNAME} \
+    VITE_TURN_CREDENTIAL=${VITE_TURN_CREDENTIAL}
+
 RUN npm run build
 
-# Production stage
-FROM node:18-alpine
+FROM nginx:1.27-alpine AS runtime
 
-WORKDIR /app
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Install a simple HTTP server to serve static files
-RUN npm install -g serve
+EXPOSE 80
 
-# Copy built files from builder stage
-COPY --from=builder /app/dist ./dist
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -qO- http://127.0.0.1/healthz || exit 1
 
-# Copy public assets if they exist
-COPY public ./public 2>/dev/null || true
-
-# Expose port 3000
-EXPOSE 3000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost:3000/ || exit 1
-
-# Start the application
-CMD ["serve", "-s", "dist", "-l", "3000"]
+CMD ["nginx", "-g", "daemon off;"]
