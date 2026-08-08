@@ -1,18 +1,18 @@
-services:
-  mens-health-frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-http://127.0.0.1:8000}
-        VITE_BACKEND_BASE_URL: ${VITE_BACKEND_BASE_URL:-http://127.0.0.1:8000}
-    container_name: mens-health-frontend
-    ports:
-      - "3001:80"
-    restart: unless-stopped
-    networks:
-      - mens-health-network
+  services:
+    mens-health-frontend:
+      build:
+        context: .
+        dockerfile: Dockerfile
+        args:
+          VITE_API_URL: ${VITE_API_URL:-http://127.0.0.1:8000}
+          VITE_BACKEND_BASE_URL: ${VITE_BACKEND_BASE_URL:-http://127.0.0.1:8000}
+      container_name: mens-health-frontend
+      ports:
+        - "3001:80"
+      restart: unless-stopped
+      networks:
+        - mens-health-network
 
-networks:
-  mens-health-network:
-    driver: bridge
+  networks:
+    mens-health-network:
+      driver: bridge
